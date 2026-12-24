@@ -1,0 +1,12 @@
+# Rinse: host builds and tests. The FM-1 build is ./build.sh or CI (Tessera's platform, the tessera/ submodule).
+test:
+	@mkdir -p build
+	$(CC) -O2 -w -ffp-contract=off -o build/render tests/render.c -lm
+	./build/render build
+	python3 tests/app_host.py tests/app_test.c build/app_test
+	./build/app_test
+sim:
+	web/sim/build.sh
+break:
+	python3 tools/make_break.py --wav build
+.PHONY: test sim break

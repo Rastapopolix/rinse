@@ -1,0 +1,7 @@
+build/
+out/
+*.wav
+*.mp3
+__pycache__/
+*.vis
+app/build_number.h

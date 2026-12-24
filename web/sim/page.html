@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rinse first test</title>
+<meta name="claude:search" content="A playable browser version of Rinse, a drum break chopper for the FM-1 synthesizer. Press play, then use the four knobs, the 16 slice keys and the held moves to chop, roll, stutter and drop a two-bar break. Black panel with a round yellow-green pixel screen; a breakbeat sampler or jungle groovebox simulator.">
+<!-- SPDX-License-Identifier: GPL-3.0-only. The firmware itself (app/app.c), built to WebAssembly by web/sim/build.sh -->
+<style>
+@font-face { font-family: "Tessera Mono"; src: url("data:font/woff;base64,@@FONT@@") format("woff"); }
+:root { color-scheme: dark; --bg: #0c0d08; --panel: #1b1c17; --key: #e9eadf; --ink: #dcff46; --text: #e9eadf; --soft: #aeb19c; --px: "Tessera Mono", ui-monospace, monospace; }
+* { box-sizing: border-box; min-width: 0; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.5 ui-sans-serif, system-ui, sans-serif; overflow-x: clip; }
+main { max-width: 760px; margin: 0 auto; padding: 16px; }
+h1 { font: 32px/1 var(--px); color: var(--ink); margin: 0 0 4px; }
+p { margin: 0 0 12px; max-width: 62ch; color: var(--soft); }
+button { font: 16px/1 var(--px); color: var(--text); background: #2c2e25; border: 0; border-radius: 4px; min-height: 44px; padding: 4px 2px; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; cursor: pointer; }
+button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+button.on, button.lit { background: var(--ink); color: #0c0d08; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+.fm { background: var(--panel); border-radius: 10px; padding: 12px; display: grid; gap: 12px; }
+.fm canvas { width: min(100%, 440px); aspect-ratio: 1; image-rendering: pixelated; background: #000; border-radius: 4px; justify-self: center; display: block; }
+.row { display: grid; gap: 6px; }
+.knobs { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.knob { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; }
+.knob button { font-size: 32px; min-height: 48px; }
+.knob button:first-child { border-radius: 4px 0 0 4px; } .knob button:last-child { border-radius: 0 4px 4px 0; }
+.top { grid-template-columns: 2fr 1fr 1fr 1fr; }
+.moves { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.slices { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+.slices button { background: var(--key); color: #0c0d08; min-height: 60px; }
+.slices button.lit { background: var(--ink); }
+.cap { font-size: 14px; color: var(--soft); margin: 0 0 -6px; }
+ul { padding-left: 20px; margin: 0 0 16px; color: var(--soft); max-width: 62ch; } li { margin: 6px 0; } b { color: var(--text); font-weight: 600; }
+h2 { font: 16px/1.2 var(--px); color: var(--ink); margin: 24px 0 8px; }
+</style>
+</head>
+<body>
+<main>
+<h1>RINSE</h1>
+<p>The first test build, running in the browser. Press PLAY, then turn CHOP up.</p>
+<div class="fm">
+<canvas id="scr" width="240" height="240" role="img" aria-label="The FM-1's screen: the break as a ring of 16 slices, with four knob values below"></canvas>
+<div class="row knobs" id="knobs"></div>
+<div class="row top"><button id="play">PLAY</button><button data-b="6">CHOP</button><button data-b="0">SOUND</button><button data-b="5">MIX</button></div>
+<div class="row knobs" style="grid-template-columns:1fr 1fr"><button id="last">LAST CHOP</button><button id="next">NEXT CHOP</button></div>
+<div class="cap">Hold these</div>
+<div class="row moves" id="moves"></div>
+<div class="cap">The 16 slices: hold one and it repeats</div>
+<div class="row slices" id="slices"></div>
+</div>
+<p id="err" role="alert"></p>
+<h2>ON A KEYBOARD</h2>
+<p>Space plays and stops. The slices are 1 to 8 and Q to I. The moves are A to K, in the order shown.</p>
+<h2>WHAT THE KNOBS DO</h2>
+<ul>
+<li><b>CHOP</b> swaps slices, kicks for kicks and snares for snares. Above 12, some swaps can be anything.</li>
+<li><b>ROLL</b> adds stutter fills, first at the ends of bars. <b>GAPS</b> leaves slices out.</li>
+<li><b>EDIT</b> is how often a new chop comes. LOCK keeps the one you have.</li>
+<li><b>BITS</b> on SOUND swaps the 8-bit break for the 4-bit one. CRSH, for crunch, is separate.</li>
+<li><b>SUB</b> on MIX puts a low sine under each kick. It starts at 0.</li>
+</ul>
+</main>
+<script>
+{
+const $ = i => document.getElementById(i), held = new Map();
+let x, ctx, node, btn = 0, keys = 0;
+const bin = atob("@@WASM@@"), bytes = Uint8Array.from(bin, c => c.charCodeAt(0));
+const WHITE = [], BLACK = [];
+for (let k = 0; k < 27; k++) ((0x54A >> ((k + 5) % 12)) & 1 ? BLACK : WHITE).push(k);
+const MOVES = ["THROW", "STUTTER", "REVERSE", "DROP", "CRUNCH", "PITCH", "FILTER", "SPACE", "HALF", "MUTE BRK", "MUTE SUB"];
+$("knobs").innerHTML = [0, 1, 2, 3].map(i => `<div class="knob"><button data-k="${i}" data-d="-1" aria-label="Knob ${i + 1} down">-</button><button data-k="${i}" data-d="1" aria-label="Knob ${i + 1} up">+</button></div>`).join("");
+$("moves").innerHTML = MOVES.map((m, i) => `<button data-n="${BLACK[i]}">${m}</button>`).join("");
+$("slices").innerHTML = WHITE.map((k, i) => `<button data-n="${k}" aria-label="Slice ${i + 1}">${i + 1}</button>`).join("");
+const c2 = $("scr").getContext("2d"), img = c2.createImageData(240, 240);
+
+function start() {                              // the sound can only start from a press
+  if (ctx) { if (ctx.state !== "running") ctx.resume(); return; }
+  const A = window.AudioContext || window.webkitAudioContext;
+  try { ctx = new A({ sampleRate: 44100 }); } catch (e) { ctx = new A(); }
+  const r = 44100 / ctx.sampleRate;
+  let pos = 1, a = [0, 0], b = [0, 0], L = [], R = [], at = 0;
+  const pull = () => {
+    if (at >= L.length) { x.web_render(256); L = new Float32Array(x.memory.buffer, x.web_out_l(), 256).slice(); R = new Float32Array(x.memory.buffer, x.web_out_r(), 256).slice(); at = 0; }
+    a = b; b = [L[at], R[at++]];
+  };
+  node = ctx.createScriptProcessor(1024, 0, 2);
+  node.onaudioprocess = e => {
+    const l = e.outputBuffer.getChannelData(0), q = e.outputBuffer.getChannelData(1);
+    for (let i = 0; i < l.length; i++) {        // (a device that isn't at 44.1 kHz: between two samples)
+      while (pos >= 1) { pull(); pos -= 1; }
+      l[i] = a[0] + (b[0] - a[0]) * pos; q[i] = a[1] + (b[1] - a[1]) * pos; pos += r;
+    }
+  };
+  node.connect(ctx.destination); ctx.resume();
+}
+const send = () => { x.web_buttons(btn); x.web_keys(keys); };
+const ROLE = [3, 4, 5, 6];
+function down(el) {
+  start();
+  const d = el.dataset;
+  if (d.n) keys |= 1 << d.n;
+  else if (d.b) btn |= 1 << d.b;
+  else if (el.id === "play") btn |= 1 << 10;
+  else if (el.id === "next") x.web_enc(1, 1);
+  else if (el.id === "last") x.web_enc(1, -1);
+  else if (d.k) {
+    const turn = () => x.web_enc(ROLE[d.k], +d.d);
+    turn(); clearTimeout(el.rep);
+    const again = n => { el.rep = setTimeout(() => { turn(); again(70); }, n); }; again(380);
+  }
+  el.classList.add("on"); send();
+}
+function up(el) {
+  const d = el.dataset;
+  clearTimeout(el.rep); el.classList.remove("on");
+  setTimeout(() => {                            // (a quick tap still lasts long enough to be read)
+    if (el.classList.contains("on")) return;
+    if (d.n) keys &= ~(1 << d.n); else if (d.b) btn &= ~(1 << d.b); else if (el.id === "play") btn &= ~(1 << 10);
+    send();
+  }, 50);
+}
+try {
+  x = new WebAssembly.Instance(new WebAssembly.Module(bytes), {}).exports;
+  x.web_boot(); x.web_master(1024); x.web_render(1024); for (let i = 0; i < 40; i++) x.web_render(1024);
+  document.addEventListener("pointerdown", e => { const b = e.target.closest("button"); if (!b) return; e.preventDefault(); held.set(e.pointerId, b); down(b); });
+  for (const t of ["pointerup", "pointercancel"]) document.addEventListener(t, e => { const b = held.get(e.pointerId); if (b) { held.delete(e.pointerId); up(b); } });
+  document.addEventListener("contextmenu", e => { if (e.target.closest("button")) e.preventDefault(); });
+  const KEY = { " ": $("play") };
+  [..."12345678qwertyui"].forEach((c, i) => KEY[c] = $("slices").children[i]);
+  [..."asdfghjk"].forEach((c, i) => KEY[c] = $("moves").children[i]);
+  const pick = e => (e.key === "Enter" || e.key === " ") && document.activeElement?.matches("button") ? document.activeElement : KEY[e.key.toLowerCase()];
+  document.addEventListener("keydown", e => { const b = !e.ctrlKey && !e.metaKey && !e.altKey && pick(e); if (!b) return; e.preventDefault(); if (!e.repeat) { held.set(e.code, b); down(b); } });
+  document.addEventListener("keyup", e => { const b = held.get(e.code); if (b) { held.delete(e.code); up(b); } });
+  addEventListener("blur", () => { for (const b of held.values()) up(b); held.clear(); });
+  const draw = () => {
+    if (!ctx || ctx.state !== "running") x.web_render(700);   // (before the sound starts, the screen's own time)
+    const s = new Uint8Array(x.memory.buffer, x.web_screen(), 115200), p = img.data;
+    for (let i = 0, j = 0; i < 115200; i += 2, j += 4) {
+      const v = s[i] << 8 | s[i + 1];
+      p[j] = (v >> 11) * 255 / 31; p[j + 1] = (v >> 5 & 63) * 255 / 63; p[j + 2] = (v & 31) * 255 / 31; p[j + 3] = 255;
+    }
+    c2.putImageData(img, 0, 0);
+    const k = x.web_lit_keys(), b = x.web_lit_buttons();
+    for (const el of document.querySelectorAll("[data-n]")) el.classList.toggle("lit", !!(k >> el.dataset.n & 1));
+    for (const el of document.querySelectorAll("[data-b]")) el.classList.toggle("lit", !!(b >> el.dataset.b & 1));
+    $("play").classList.toggle("lit", !!(b >> 10 & 1));
+    requestAnimationFrame(draw);
+  };
+  draw();
+} catch (e) { $("err").textContent = "This browser couldn't start the firmware: " + e.message; }
+}
+</script>
+</body>
+</html>
