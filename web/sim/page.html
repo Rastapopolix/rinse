@@ -27,6 +27,7 @@ button.on, button.lit { background: var(--ink); color: #0c0d08; }
 .knob button:first-child { border-radius: 4px 0 0 4px; } .knob button:last-child { border-radius: 0 4px 4px 0; }
 .top { grid-template-columns: 2fr 1fr 1fr 1fr; }
 .moves { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.moves button { font-size: 14px; }
 .slices { grid-template-columns: repeat(8, minmax(0, 1fr)); }
 .slices button { background: var(--key); color: #0c0d08; min-height: 60px; }
 .slices button.lit { background: var(--ink); }
@@ -44,7 +45,7 @@ h2 { font: 16px/1.2 var(--px); color: var(--ink); margin: 24px 0 8px; }
 <div class="row knobs" id="knobs"></div>
 <div class="row top"><button id="play">PLAY</button><button data-b="6">CHOP</button><button data-b="0">SOUND</button><button data-b="5">MIX</button></div>
 <div class="row knobs" style="grid-template-columns:1fr 1fr"><button id="last">LAST CHOP</button><button id="next">NEXT CHOP</button></div>
-<div class="cap">Hold these</div>
+<div class="cap">Tap THROW and the mutes, hold the rest</div>
 <div class="row moves" id="moves"></div>
 <div class="cap">The 16 slices: hold one and it repeats</div>
 <div class="row slices" id="slices"></div>

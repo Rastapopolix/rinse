@@ -10,7 +10,8 @@ head=$(git rev-parse HEAD)
 if [ "$(git rev-parse "$main")" = "$head" ] || [ "$GITHUB_REF" = refs/heads/main ]; then
     n=$(git rev-list --count --first-parent HEAD); text="BUILD $n"
 else
-    n="$(git rev-list --count --first-parent "$(git merge-base "$main" HEAD)")+$(git rev-parse --short=7 HEAD | tr a-f A-F)"; text="$n"
+    base=$(git merge-base "$main" HEAD 2>/dev/null || echo HEAD)      # (no main of its own here: counted from the start)
+    n="$(git rev-list --count --first-parent "$base")+$(git rev-parse --short=7 HEAD | tr a-f A-F)"; text="$n"
 fi
 printf '#define SW_BUILD "%s"\n' "$text" > app/build_number.h
 echo "$n"

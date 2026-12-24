@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
-"""Reel: the biggest objects in the FM-1's RAM (.data and .bss: the 96 KB the build checks), read straight from the
+"""Rinse: the biggest objects in the FM-1's RAM (.data and .bss: the 96 KB the build checks), read straight from the
 device build's ELF symbol table (no toolchain tools needed). CI prints it after each build.
 
   python3 tools/ram_top.py tessera/build/melodee.elf [N]
