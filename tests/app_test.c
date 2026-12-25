@@ -28,14 +28,15 @@ static void press(uint32_t b) { fm1_in.buttons |= 1u << b; fm1_in.pressed |= 1u 
 static void turn(uint32_t e, int n) { fm1_in.enc_steps[e] += n; run(40); }
 static void shot(const char *n)
 {
-    char p[99]; run(80); sprintf(p, "build/%s.ppm", n); FILE *f = fopen(p, "wb"); fprintf(f, "P6 240 240 255\n");
+    char p[99]; run(80); sprintf(p, rn_day ? "build/%s-day.ppm" : "build/%s.ppm", n); FILE *f = fopen(p, "wb"); fprintf(f, "P6 240 240 255\n");
     for (int i = 0; i < 240 * 240; i++) { uint16_t v = scr[i] >> 8 | scr[i] << 8; fputc((v >> 11) * 255 / 31, f); fputc((v >> 5 & 63) * 255 / 63, f); fputc((v & 31) * 255 / 31, f); } fclose(f);
 }
-int main(void)
+int main(int argc, char **argv)
 {
+    (void)argv;
     static const uint32_t IO[][2] = {{0x10000u, 0x60000u}, {0x1C00000u, 0x80000u}, {0x1EE0000u, 0x10000u}};
     for (int i = 0; i < 3; i++) mmap((void *)(uintptr_t)IO[i][0], IO[i][1], 3, MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED, -1, 0);
-    fm1_ms = 1000; app_boot_settings(); app_boot_storage(); app_boot_state(); app_master(1024);
+    fm1_ms = 1000; app_boot_settings(); app_boot_storage(); rn_day = argc > 1; app_boot_state(); app_master(1024);
     app_audio_block(o, RN_BLOCK, 0); ok(!peak, "silent at power-on");
     /* the power-on: the logo's inks only, the chopped slices, the logo; it ends by itself, or at any touch, and never holds a key back */
 enum { PINK_ = 0xD6FA, HOT_ = 0x9EF7, DIM_PINK_ = 0xCEA9 };    /* (as the canvas holds them) */
@@ -83,6 +84,17 @@ enum { PINK_ = 0xD6FA, HOT_ = 0x9EF7, DIM_PINK_ = 0xCEA9 };    /* (as the canvas
     /* SAVE + a white key: a slice's kind */
     fm1_in.buttons |= 1u << BTN_SAVE; run(40); fm1_in.notes = 1; run(60); ok(RN.cls[0] == 1, "SAVE + F: slice 1 a snare"); fm1_in.notes = 0; run(40); fm1_in.notes = 1; run(40); fm1_in.notes = 0; run(40); fm1_in.notes = 1; run(40); fm1_in.notes = 0; ok(RN.cls[0] == 0, "  round to a kick"); run(40);
     fm1_in.pressed |= 1u << BTN_SEQ; run(40); ok(uh.want, "SAVE + SEQ: USB HOST"); fm1_in.pressed |= 1u << BTN_SEQ; run(40); ok(!uh.want, "  and off"); fm1_in.buttons = 0; run(40);
+    /* the looks: SAVE + GLO, SAVE + OCT+ */
+    { int bad = 0, page = rn_page; uint32_t l, d, i, j;
+#define SAVED(b) do { fm1_in.buttons |= 1u << BTN_SAVE; run(40); fm1_in.buttons |= 1u << (b); fm1_in.pressed |= 1u << (b); run(40); fm1_in.buttons &= ~(1u << (b)); run(40); fm1_in.buttons = 0; run(40); } while (0)
+      int oct = bk_oct; SAVED(BTN_GLO); ok(rn_day && (int)rn_page == page && rn_said && !strcmp(rn_said, "DAY"), "SAVE + GLO: DAY, the page the same"); ok(scr[60 * 240 + 1] == c_ground && c_ground == 0x5BEF, "  on paper");
+      SAVED(BTN_GLO); ok(!rn_day && !c_ground, "  and NIGHT"); SAVED(1); ok(rn_look == 1 && bk_oct == oct, "SAVE + OCT+: SUNSET, the keys' octave the same");
+      for (l = 2; l < LOOKS + 1u; l++) SAVED(1); ok(rn_look == 0, "  round to MOSAIC");
+      for (d = 0; d < 2; d++) for (l = 0; l < LOOKS; l++) { static const uint8_t PG[] = {PG_CHOP, PG_MIX, PG_BASS, PG_BSTEP, PG_PAD, PG_MIDI, PG_ABOUT};
+        rn_day = d; rn_look = l; look_set(); for (j = 0; j < 7; j++) { rn_page = PG[j]; run(120); for (i = 0; i < 57600; i++) { int k, in = scr[i] == c_ground; for (k = 0; k < 9 && !in; k++) in = scr[i] == c_inks[k]; bad += !in; } }
+        for (i = 0; i < 4; i++) for (j = 0; j < i && l < 4; j++) bad += c_inks[2 * i] == c_inks[2 * j]; }
+      ok(!bad, "  every page, in every look: its inks, their dims and the ground, nothing else; a set's four all differ");
+      rn_look = 0; rn_day = argc > 1; look_set(); rn_page = (uint8_t)page; run(60); }
     press(BTN_GLO); shot("midi"); press(BTN_GLO); ok(rn_page == PG_PARTS, "GLO twice: PARTS"); shot("parts"); press(BTN_GLO); turn(2, 4); turn(3, 8); turn(4, 9); turn(5, 10); shot("crow"); press(BTN_GLO); turn(2, 1); turn(3, K_SOUNDS + 1); turn(4, 1); turn(5, 2); shot("crow2");
     memset(kn + K_CW_OUT1, 0, 8);
     press(BTN_GLO); ok(rn_page == PG_CROW3, "GLO: CROW 3"); press(BTN_GLO); ok(rn_page == PG_ABOUT, "GLO: ABOUT"); shot("about");

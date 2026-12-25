@@ -51,6 +51,25 @@ code, kbd { font: 14px var(--body); color: var(--hot); border: 1px solid var(--l
 
 /* by day: the pictures that are the page's own. The FM-1's screens stay as they are: Rinse has no light look */
 :root.day img[src$="/hero.png"] { content: url("img/hero-day.png"); }
+/* the screens by day: tools/gen_screens.py */
+@media screen {
+:root.day img[src$="/screen-about.png"] { content: url("img/screen-about-day.png"); }
+:root.day img[src$="/screen-bass.png"] { content: url("img/screen-bass-day.png"); }
+:root.day img[src$="/screen-bass2.png"] { content: url("img/screen-bass2-day.png"); }
+:root.day img[src$="/screen-bstep.png"] { content: url("img/screen-bstep-day.png"); }
+:root.day img[src$="/screen-bstep_play.png"] { content: url("img/screen-bstep_play-day.png"); }
+:root.day img[src$="/screen-chopped.png"] { content: url("img/screen-chopped-day.png"); }
+:root.day img[src$="/screen-crow.png"] { content: url("img/screen-crow-day.png"); }
+:root.day img[src$="/screen-crow2.png"] { content: url("img/screen-crow2-day.png"); }
+:root.day img[src$="/screen-midi.png"] { content: url("img/screen-midi-day.png"); }
+:root.day img[src$="/screen-mix.png"] { content: url("img/screen-mix-day.png"); }
+:root.day img[src$="/screen-pad.png"] { content: url("img/screen-pad-day.png"); }
+:root.day img[src$="/screen-parts.png"] { content: url("img/screen-parts-day.png"); }
+:root.day img[src$="/screen-start.png"] { content: url("img/screen-start-day.png"); }
+:root.day img[src$="/screen-straight.png"] { content: url("img/screen-straight-day.png"); }
+:root.day img[src$="/screen-time.png"] { content: url("img/screen-time-day.png"); }
+}
+/* (end of the screens by day) */
 :root.day img[src$="/mark.png"] { content: url("img/mark-day.png"); }
 :root.day img[src$="/brand.svg"] { content: url("img/brand-day.svg"); }
 

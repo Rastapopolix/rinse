@@ -15,6 +15,7 @@ A Tessera edition, after Soft Wax and Reel. This is the first test build: one br
 - **BSTEP**: a ring, a bar a turn. STEP (OCT- held: 32nds), NOTE, LEN, FEEL; a white key places its note, again takes it off.
 - **MIDI out** (USB, or USB HOST: SAVE + SEQ): the clock; slices, bass and pad each LOCAL, MIDI alone or both (+), to all
   devices or one. MAP OCTA: slices as notes 12-27, the Octatrack's SLICES map (OS 1.40 on); PADS: 36-51.
+- **Looks**: SAVE + GLO: NIGHT or DAY (on paper). SAVE + OCT+: the inks, Tessera's: MOSAIC, SUNSET, OCEAN, NEON, or one ink.
 - **crow, Just Friends, W/**: as Soft Wax. IN 1 and 2 move any sound knob or hold a move.
 - **MIDI in** (USB, TRS): the clock, Start, Stop; the bass on its channel, the pad on its, slices on any other (12-27 or
   36-51); CC 20 up the sound's knobs in page order, CC 102-110 the moves.

@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 Theo Dainis */
-/* The screen, in Tessera's 1-bit look: its 120 x 120 grid of 2 x 2 px cells, one 5x7 face, flat inks on black, fills
- * (solid, striped, dotted) in place of shades. The inks are Tessera's MOSAIC, a part each: the break yellow, the bass
+/* The screen, in Tessera's 1-bit look: its 120 x 120 grid of 2 x 2 px cells, one 5x7 face, flat inks on black (or paper), fills
+ * (solid, striped, dotted) in place of shades. The inks are Tessera's, MOSAIC at power-on, a part each: the break yellow, the bass
  * hot pink, the pad blue, MIDI and crow green; the value being turned in ACCENT.
  *
  * CHOP and BSTEP are rings, their four knobs in the corners. CHOP: the break's 16 slices as they were recorded, each its
@@ -10,16 +10,49 @@
  * the break's kicks and snares round the outside, to place notes by. Every other page is Tessera's: four dials over a
  * picture, here the two bars as they play: the chop, the bass, the pad. */
 #define C_N 120
-#define C_INK(r, g, b) ((uint16_t)((RGB(r, g, b) >> 8 | RGB(r, g, b) << 8) & 0xFFFF))   /* (the canvas holds the panel's byte order) */
-#define INK_BRK C_INK(0xFF, 0xD0, 0x20)
-#define INK_BASS C_INK(0xFF, 0x58, 0xB0)
-#define INK_PAD C_INK(0x88, 0xC0, 0xFF)
-#define INK_OUT C_INK(0x60, 0xFF, 0x80)
-#define DIM_BRK C_INK(0xAA, 0x8A, 0x15)
-#define DIM_BASS C_INK(0xAA, 0x3A, 0x75)
-#define DIM_PAD C_INK(0x5A, 0x80, 0xAA)
-#define DIM_OUT C_INK(0x40, 0xAA, 0x55)
-#define C_HOT C_INK(0xF0, 0xF0, 0xF0)
+/* the looks, Tessera's (tools/gen_ui_palettes.py): four sets of inks, a part each, and six of one ink; each on black (NIGHT)
+ * or in its paper inks (DAY). In the order break, bass, pad, MIDI and crow; then ACCENT, in one ink that ink. A dim is worked
+ * out, two thirds of the way from the ground. SAVE + GLO: NIGHT or DAY, SAVE + OCT+: the inks, as on Reel. */
+enum { LOOKS = 10 };
+static const char *const LOOK_NAME[2][LOOKS] = {{"MOSAIC", "SUNSET", "OCEAN", "NEON", "YELLOW", "WHITE", "GREEN", "BLUE", "PINK", "LILAC"},
+    {"MOSAIC", "SUNSET", "OCEAN", "NEON", "YELLOW", "BLACK", "GREEN", "BLUE", "PINK", "LILAC"}};   /* (WHITE on paper is BLACK, as Tessera's) */
+static const uint32_t LOOK[2][LOOKS][5] = {
+    {{0xFFD020u, 0xFF58B0u, 0x88C0FFu, 0x60FF80u, 0xF0F0F0u}, {0xFF9028u, 0xFF58B0u, 0xC096FFu, 0xFFD020u, 0xF0F0F0u},
+     {0x88C0FFu, 0xC096FFu, 0x40E0D0u, 0x60FF80u, 0xF0F0F0u}, {0x00E6FFu, 0xFF5AE6u, 0xB4FF00u, 0xFF8C00u, 0xF0F0F0u},
+     {0xFFD020u}, {0xF0F0F0u}, {0x60FF80u}, {0x88C0FFu}, {0xFF58B0u}, {0xC096FFu}},
+    {{0x643C08u, 0x8C102Eu, 0x1E328Cu, 0x105422u, 0x222222u}, {0x643C08u, 0x8C102Eu, 0x642882u, 0x222222u, 0x222222u},
+     {0x1E328Cu, 0x642882u, 0x005054u, 0x105422u, 0x222222u}, {0x005054u, 0x642882u, 0x105422u, 0x643C08u, 0x222222u},
+     {0x643C08u}, {0x000000u}, {0x105422u}, {0x1E328Cu}, {0x8C102Eu}, {0x642882u}}};
+static uint8_t rn_day, rn_look;
+static uint16_t c_inks[10], c_ground;                   /* each part's ink and its dim, ACCENT's; the ground: in the canvas's byte order */
+static uint16_t look_565(uint32_t c) { return (uint16_t)RGB(c >> 16 & 255u, c >> 8 & 255u, c & 255u); }
+static uint32_t look_dim(uint32_t c, uint32_t g)
+{
+    uint32_t i, o = 0;
+    for (i = 0; i < 24u; i += 8u) o |= ((c >> i & 255u) * 2u + (g >> i & 255u)) / 3u << i;
+    return o;
+}
+static void look_set(void)
+{
+    const uint32_t g = rn_day ? 0xECE8DCu : 0u, *k = LOOK[rn_day][rn_look];
+    uint32_t i;
+    for (i = 0; i < 5u; i++) {
+        const uint32_t c = rn_look < 4u ? k[i] : k[0];
+        const uint16_t a = look_565(c), d = look_565(look_dim(c, g));
+        c_inks[2u * i] = (uint16_t)(a >> 8 | a << 8); c_inks[2u * i + 1u] = (uint16_t)(d >> 8 | d << 8);
+        if (!i) ux.theme = ux.text = ux.ink = a;
+    }
+    ux.bg = look_565(g); c_ground = (uint16_t)(ux.bg >> 8 | ux.bg << 8);
+}
+#define INK_BRK c_inks[0]
+#define DIM_BRK c_inks[1]
+#define INK_BASS c_inks[2]
+#define DIM_BASS c_inks[3]
+#define INK_PAD c_inks[4]
+#define DIM_PAD c_inks[5]
+#define INK_OUT c_inks[6]
+#define DIM_OUT c_inks[7]
+#define C_HOT c_inks[8]
 static int32_t c_oy;                                    /* the half drawn: 0 or 60, cells */
 static uint16_t c_ink, c_dim;
 static struct { uint32_t step, head, ph, play, hx; } c_at;   /* where it plays, taken as the top half is drawn: both halves the same moment */
@@ -53,7 +86,7 @@ static void c_fit(char *d, uint32_t m)                  /* past m letters: its v
     if (n > m) d[m] = 0;
 }
 static void c_mid(int32_t cx, int32_t y, const char *s, uint16_t c) { char b[16]; str_cpy(b, s, sizeof b); c_fit(b, 5); c_text(cx - c_tw(b) / 2, y, b, 1, c); }
-static void c_tag(int32_t x, int32_t y, const char *s, uint16_t c) { c_box(x - 1, y - 1, c_tw(s) + 2, 9, c); c_text(x, y, s, 1, RN_BG); }
+static void c_tag(int32_t x, int32_t y, const char *s, uint16_t c) { c_box(x - 1, y - 1, c_tw(s) + 2, 9, c); c_text(x, y, s, 1, c_ground); }
 static int c_fill(uint32_t cls, int32_t x, int32_t y) { return cls == 0u || (cls == 1u ? (y & 1) : ((x + y) & 1) == 0 && (y & 1)); }   /* a kick solid, a snare striped, a hat dotted */
 
 /* ---- the polar table: each cell of an eighth of a disc, its angle off the axis (0 .. 128: 45 degrees) and its distance in
@@ -123,13 +156,13 @@ static void ring_corners(void)
         c_text(right ? C_N - c_tw(nm) : 0, low ? 113 : 0, nm, 1, c);
         if (kn_list(k)) {
             const int32_t bw = w + 4 < 27 ? 27 : w + 4, x = right ? C_N - bw : 0, y = low ? 101 : 9;
-            c_box(x - 1, y - 1, bw + 2, 13, RN_BG);
+            c_box(x - 1, y - 1, bw + 2, 13, c_ground);
             if (on) c_box(x, y, bw, 11, C_HOT); else c_frame(x, y, bw, 11, c);
-            c_text(x + (bw - w) / 2, y + 2, b, 1, on ? RN_BG : c);
+            c_text(x + (bw - w) / 2, y + 2, b, 1, on ? c_ground : c);
             continue;
         }
         c_dial(cx, cy, kn_ratio(k), c);
-        if (on) { const int32_t x = right ? cx - 9 - w : cx + 10; c_box(x - 2, cy - 5, w + 4, 11, RN_BG); c_tag(x, cy - 3, b, C_HOT); }
+        if (on) { const int32_t x = right ? cx - 9 - w : cx + 10; c_box(x - 2, cy - 5, w + 4, 11, c_ground); c_tag(x, cy - 3, b, C_HOT); }
     }
 }
 static void ring_middle(const char *top, const char *big, const char *foot, uint16_t c, uint16_t d)
@@ -137,7 +170,7 @@ static void ring_middle(const char *top, const char *big, const char *foot, uint
     const char *w = rn_said && fm1_ms - rn_said_ms < 1100u ? rn_said : 0;
     int32_t n = (int32_t)str_len(big);
     c_mid(R_X, 44, top, d);
-    if (w) c_mid(R_X, 57, w, C_HOT); else c_text(R_X + 1 - 6 * n, 53, big, 2, c);
+    if (w) { char v[16]; str_cpy(v, w, sizeof v); c_fit(v, 6); c_text(R_X - c_tw(v) / 2, 57, v, 1, C_HOT); } else c_text(R_X + 1 - 6 * n, 53, big, 2, c);
     c_mid(R_X, 70, foot, d);
 }
 
@@ -299,7 +332,7 @@ static void draw_score(void)
             }
             if (v == 99) continue;
             y = 90 - v / 2; if (y < 79) y = 79; if (y > 97) y = 97;
-            if (end > x0) c_px(x0 - 1, y, RN_BG);
+            if (end > x0) c_px(x0 - 1, y, c_ground);
             end = x0 + (int32_t)(l * 7u / 4u) - 1; if (end > 116) end = 116;
             for (x = x0; x < end; x++) { const int now = play && hx >= x0 && hx < end; c_px(x, y, INK_BASS); c_px(x, y + 1, INK_BASS); if (now) { c_px(x, y - 1, INK_BASS); c_px(x, y + 2, INK_BASS); } }
         }
@@ -347,7 +380,7 @@ static void c_knobs(void)                               /* the row of four: rows
         c_text(cx - c_tw(kn_name(k)) / 2, 12, kn_name(k), 1, on ? C_HOT : c_dim);
         if (box[i]) {
             if (on) c_box(x[i], 21, w[i], 15, C_HOT); else c_frame(x[i], 21, w[i], 15, c);
-            c_text(x[i] + (w[i] - c_tw(v[i])) / 2, 25, v[i], 1, on ? RN_BG : c);
+            c_text(x[i] + (w[i] - c_tw(v[i])) / 2, 25, v[i], 1, on ? c_ground : c);
             continue;
         }
         c_dial(cx, 28, kn_ratio(k), c);
@@ -390,7 +423,7 @@ static void draw_page(void)
 static uint8_t ab_words;
 static void draw_about(void)
 {
-    static const uint16_t INK[16] = {0, INK_BRK, DIM_BRK, INK_BASS, DIM_BASS, INK_PAD, DIM_PAD, C_HOT};
+    const uint16_t INK[16] = {0, INK_BRK, DIM_BRK, INK_BASS, DIM_BASS, INK_PAD, DIM_PAD, C_HOT};
     static const char *const BY[] = {"BY THEO DAINIS", "ON TESSERA'S", "PLATFORM, FROM", "MELODEE, FELUCCA", "AND FM1-BASE"};
     char b[16];
     int32_t x, y, i;
@@ -408,9 +441,9 @@ static void draw_about(void)
     for (y = c_oy; y < c_oy + 60; y++)
         for (x = 0; x < C_N; x++) { const uint32_t v = MARK[(y * C_N + x) >> 1] >> (x & 1 ? 4 : 0) & 15u; if (v) c_px(x, y, INK[v]); }
     x = C_N - 1 - c_tw(SW_BUILD);
-    c_box(0, 0, 31, 9, RN_BG); c_text(1, 1, "RINSE", 1, INK_BRK);
-    c_box(x - 1, 0, C_N - x + 1, 9, RN_BG); c_text(x, 1, SW_BUILD, 1, DIM_BRK);
-    c_box(71, 10, 49, 9, RN_BG); c_text(72, 11, "KNOB 1 >", 1, DIM_BRK);
+    c_box(0, 0, 31, 9, c_ground); c_text(1, 1, "RINSE", 1, INK_BRK);
+    c_box(x - 1, 0, C_N - x + 1, 9, c_ground); c_text(x, 1, SW_BUILD, 1, DIM_BRK);
+    c_box(71, 10, 49, 9, c_ground); c_text(72, 11, "KNOB 1 >", 1, DIM_BRK);
 }
 #include "boot.c"
 static void draw_half(int32_t oy)
@@ -424,7 +457,7 @@ static void draw_half(int32_t oy)
         c_at.step = RN.step; c_at.head = RN.head; c_at.play = RN.play; c_at.ph = RN.head_rev ? 255u - (RN.head_ph & 255u) : RN.head_ph & 255u;
         c_at.hx = 4u + (RN.play ? c_at.step * 7u + (q < len ? q : len - 1u) * 7u / len : 0u);
     }
-    cv_begin(240, 120, RN_BG);
+    cv_begin(240, 120, ux.bg);
     if (rn_page >= PG_BASS && rn_page <= PG_BSTEP) { c_ink = INK_BASS; c_dim = DIM_BASS; }
     else if (rn_page == PG_PAD) { c_ink = INK_PAD; c_dim = DIM_PAD; }
     else if (rn_page >= PG_MIDI) { c_ink = INK_OUT; c_dim = DIM_OUT; }

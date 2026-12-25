@@ -54,7 +54,7 @@ static void draw_boot(uint32_t t)                       /* t < BOOT_END; from BO
         }
         return;
     }
-    if (from) for (y = c_oy; y < c_oy + 60; y++) for (x = 0; x < C_N; x++) if (c_polar((x - R_X) / 2, (y - R_Y) / 2, &d) >= from) c_px(x, y, RN_BG);
+    if (from) for (y = c_oy; y < c_oy + 60; y++) for (x = 0; x < C_N; x++) if (c_polar((x - R_X) / 2, (y - R_Y) / 2, &d) >= from) c_px(x, y, c_ground);
     for (i = 0; i < 16u; i++) {
         d = i == 2u ? (int32_t)((t - BOOT_JUMP) / 30u + 1u) * 10 : 0;
         boot_slice(i, (int32_t)i * 64, d > 30 ? 30 : d, i == 2u && t < BOOT_JUMP + 100u ? C_HOT : INK_BASS, from);
