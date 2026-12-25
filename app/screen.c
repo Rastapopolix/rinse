@@ -45,17 +45,14 @@ static void c_text(int32_t x, int32_t y, const char *s, int32_t k, uint16_t c)  
         for (r = 0; r < 7; r++) for (b = 0; b < 5; b++) if (MO_FONT[ch - 32u][r] & (16u >> b)) c_box(x + b * k, y + r * k, k, k, c);
     }
 }
-static void c_small(int32_t cx, int32_t y, const char *s, uint16_t c)   /* past five letters: half as wide, centred on cell cx */
+static int c_vowel(char c) { return c == 'A' || c == 'E' || c == 'I' || c == 'O' || c == 'U'; }
+static void c_fit(char *d, uint32_t m)                  /* past m letters: its vowels out from the end, then cut (as Tessera's mo_fit: nothing squeezed) */
 {
-    int32_t r, b, n = (int32_t)str_len(s), x = 2 * cx + 1 - 3 * n;
-    for (; *s; s++, x += 6) {
-        uint32_t ch = (uint8_t)*s;
-        if (ch < 32u || ch > 122u) ch = '?';
-        for (r = 0; r < 7; r++) for (b = 0; b < 5; b++)
-            if (MO_FONT[ch - 32u][r] & (16u >> b)) { const int32_t yy = 2 * (y + r - c_oy); if (yy >= 0 && yy < 120 && x + b >= 0 && x + b < 240) cv_px[yy * cv_w + x + b] = cv_px[(yy + 1) * cv_w + x + b] = c; }
-    }
+    uint32_t n = str_len(d), i, j;
+    for (i = n; n > m && i-- > 1u;) if (c_vowel(d[i])) { for (j = i; j < n; j++) d[j] = d[j + 1u]; n--; }
+    if (n > m) d[m] = 0;
 }
-static void c_mid(int32_t cx, int32_t y, const char *s, uint16_t c) { if (str_len(s) > 5u) c_small(cx, y, s, c); else c_text(cx - c_tw(s) / 2, y, s, 1, c); }
+static void c_mid(int32_t cx, int32_t y, const char *s, uint16_t c) { char b[16]; str_cpy(b, s, sizeof b); c_fit(b, 5); c_text(cx - c_tw(b) / 2, y, b, 1, c); }
 static void c_tag(int32_t x, int32_t y, const char *s, uint16_t c) { c_box(x - 1, y - 1, c_tw(s) + 2, 9, c); c_text(x, y, s, 1, RN_BG); }
 static int c_fill(uint32_t cls, int32_t x, int32_t y) { return cls == 0u || (cls == 1u ? (y & 1) : ((x + y) & 1) == 0 && (y & 1)); }   /* a kick solid, a snare striped, a hat dotted */
 
@@ -85,7 +82,31 @@ static int32_t c_polar(int32_t dx, int32_t dy, int32_t *d4)   /* a cell's angle,
     return dx < 0 ? (1024 - a) & 1023 : a;
 }
 
-/* ---- the corners: a ring page's four knobs ---- */
+/* ---- a knob, as Tessera draws it: an amount is a dial, its value under it; a choice its word in a box, no dial. The one
+ * turning in ACCENT: the value inverted (a box filled), never the name ---- */
+static int kn_list(uint32_t k)                          /* a choice, not an amount */
+{
+    return k == K_EDIT || k == K_BITS || k == K_RATE || k == K_HALF || k == K_KEY || k == K_MOVE || k == K_LINE || k == K_PHRS || k == K_CHORD ||
+           (k >= K_MO_CLOCK && k <= K_CW_WS) || k == K_BT + 3u;
+}
+static uint32_t kn_ratio(uint32_t k)                    /* how far round its dial is, 0 .. 1000 */
+{
+    uint32_t v = kn[k], m = KN[k].max;
+    if (k == K_BT) v = bt_pos, m = bt_n() - 1u;
+    else if (k == K_BT + 1u) v = RN.bt_note[bt_pos], m = BT_TOP;
+    else if (k == K_BT + 2u) v = (RN.bt_note[bt_pos] ? RN.bt_len[bt_pos] : bt_l) - 1u, m = 15u;
+    return m ? (v > m ? m : v) * 1000u / m : 0u;
+}
+static void c_dial(int32_t cx, int32_t cy, uint32_t v, uint16_t c)   /* v 0 .. 1000: 270 degrees from the lower left; the pointer meets the ring */
+{
+    const float t = ((float)v * 0.001f - 0.5f) * 4.712389f, s = fm_sinf(t), k = fm_cosf(t);
+    int32_t x, y;
+    for (y = -7; y <= 7; y++) for (x = -7; x <= 7; x++) { const int32_t q = 4 * (x * x + y * y); if (q > 169 && q < 225) c_px(cx + x, cy + y, c); }
+    for (y = 0; y <= 7; y++) { const float r = y == 7 ? 6.6f : (float)y; c_px((int32_t)((float)cx + 0.5f + r * s), (int32_t)((float)cy + 0.5f - r * k), c); }
+}
+
+/* ---- the corners: a ring page's four knobs, a dial (or a box) and its name, as Reel's deck; an amount's value beside its
+ * dial while it turns ---- */
 static void ring_corners(void)
 {
     char b[16];
@@ -93,14 +114,22 @@ static void ring_corners(void)
     for (i = 0; i < 4u; i++) {
         const uint32_t k = page_knob(i);
         const char *nm = kn_name(k);
-        const int on = c_mark == i + 1u;
-        const uint16_t c = on ? C_HOT : c_ink, d = on ? C_HOT : c_dim;
-        const int32_t y = i < 2u ? 1 : 103;
+        const int on = c_mark == i + 1u, right = (int)(i & 1u), low = i > 1u;
+        const uint16_t c = on ? C_HOT : c_ink;
+        const int32_t cx = right ? 112 : 7, cy = low ? 104 : 16;
         int32_t w;
-        kn_text(k, b);
-        w = str_len(b) > 5u ? 3 * (int32_t)str_len(b) : c_tw(b);
-        if (on) c_tag(i & 1u ? C_N - 1 - c_tw(nm) : 1, y, nm, c); else c_text(i & 1u ? C_N - 1 - c_tw(nm) : 1, y, nm, 1, d);
-        if (str_len(b) > 5u) c_small(i & 1u ? C_N - 1 - w / 2 : 1 + w / 2, y + 9, b, c); else c_text(i & 1u ? C_N - 1 - w : 1, y + 9, b, 1, c);
+        kn_text(k, b); c_fit(b, 5);
+        w = c_tw(b);
+        c_text(right ? C_N - c_tw(nm) : 0, low ? 113 : 0, nm, 1, c);
+        if (kn_list(k)) {
+            const int32_t bw = w + 4 < 27 ? 27 : w + 4, x = right ? C_N - bw : 0, y = low ? 101 : 9;
+            c_box(x - 1, y - 1, bw + 2, 13, RN_BG);
+            if (on) c_box(x, y, bw, 11, C_HOT); else c_frame(x, y, bw, 11, c);
+            c_text(x + (bw - w) / 2, y + 2, b, 1, on ? RN_BG : c);
+            continue;
+        }
+        c_dial(cx, cy, kn_ratio(k), c);
+        if (on) { const int32_t x = right ? cx - 9 - w : cx + 10; c_box(x - 2, cy - 5, w + 4, 11, RN_BG); c_tag(x, cy - 3, b, C_HOT); }
     }
 }
 static void ring_middle(const char *top, const char *big, const char *foot, uint16_t c, uint16_t d)
@@ -280,12 +309,50 @@ static void draw_score(void)
     else for (x = 4; x < 116; x += 7) c_px(x, 104, DIM_PAD);
     for (y = 52; y < 108; y++) c_px(hx, y, C_HOT);
 }
-static void c_dial(int32_t cx, int32_t cy, uint32_t v, uint32_t max, uint16_t c)
+static void c_knobs(void)                               /* the row of four: rows 12 .. 46 */
 {
-    const float t = max ? ((float)v / (float)max - 0.5f) * 4.712389f : 0.0f, s = fm_sinf(t), k = fm_cosf(t);
-    int32_t x, y;
-    for (y = -7; y <= 7; y++) for (x = -7; x <= 7; x++) { const int32_t q = 4 * (x * x + y * y); if (q > 169 && q < 225) c_px(cx + x, cy + y, c); }
-    for (y = 0; y <= 6; y++) c_px((int32_t)((float)cx + 0.5f + (float)y * s), (int32_t)((float)cy + 0.5f - (float)y * k), c);
+    char v[4][16];
+    int32_t x[4], w[4], n;
+    uint8_t box[4];
+    uint32_t i, p;
+    for (i = 0; i < 4u; i++) {
+        const uint32_t k = page_knob(i);
+        v[i][0] = 0; box[i] = 0;
+        if (kn_name(k)[0]) { kn_text(k, v[i]); c_fit(v[i], 5); box[i] = (uint8_t)kn_list(k); }
+    }
+    for (i = 0; i < 3u; i++) if (box[i] && box[i + 1u] && str_len(v[i]) > 4u && str_len(v[i + 1u]) > 4u) { c_fit(v[i], 4); c_fit(v[i + 1u], 4); }   /* (two long words side by side) */
+    for (i = 0; i < 4u; i++) {
+        w[i] = c_tw(v[i]) + (box[i] ? 4 : 0);
+        if (box[i] && w[i] < 27) w[i] = 27;
+        x[i] = 15 + 30 * (int32_t)i - w[i] / 2;
+        if (x[i] < 0) x[i] = 0;
+        if (x[i] + w[i] > C_N) x[i] = C_N - w[i];
+    }
+    for (p = 0; p < 3u; p++) for (i = 0; i < 3u; i++) {   /* a clear cell between two: a box narrows toward its word, else one moves a cell */
+        if (!v[i][0] || !v[i + 1u][0]) continue;
+        while ((n = x[i + 1u] - x[i] - w[i]) < 2) {
+            if (box[i] && w[i] - c_tw(v[i]) >= 6) { x[i]++; w[i] -= 2; }
+            else if (box[i + 1u] && w[i + 1u] - c_tw(v[i + 1u]) >= 6) { x[i + 1u]++; w[i + 1u] -= 2; }
+            else if (n < 1 && x[i] > 0 && (!i || x[i] - x[i - 1u] - w[i - 1u] > 1)) x[i]--;
+            else if (n < 1 && x[i + 1u] + w[i + 1u] < C_N) { x[i + 1u]++; }
+            else break;
+        }
+    }
+    for (i = 0; i < 4u; i++) {
+        const uint32_t k = page_knob(i);
+        const int on = c_mark == i + 1u;
+        const int32_t cx = 15 + 30 * (int32_t)i;
+        const uint16_t c = on ? C_HOT : c_ink;
+        if (!v[i][0]) continue;
+        c_text(cx - c_tw(kn_name(k)) / 2, 12, kn_name(k), 1, on ? C_HOT : c_dim);
+        if (box[i]) {
+            if (on) c_box(x[i], 21, w[i], 15, C_HOT); else c_frame(x[i], 21, w[i], 15, c);
+            c_text(x[i] + (w[i] - c_tw(v[i])) / 2, 25, v[i], 1, on ? RN_BG : c);
+            continue;
+        }
+        c_dial(cx, 28, kn_ratio(k), c);
+        if (on) c_tag(x[i], 39, v[i], C_HOT); else c_text(x[i], 39, v[i], 1, c);
+    }
 }
 static void draw_page(void)
 {
@@ -304,28 +371,17 @@ static void draw_page(void)
         c_text(C_N - 1 - c_tw(b), 1, b, 1, c_ink);
         if (RN.play) for (i = 0; i < 4u; i++) c_box(C_N - 7 - c_tw(b) + (int32_t)i, 1 + (int32_t)i, 1, 7 - 2 * (int32_t)i, c_ink);
         c_box(0, 9, C_N, 1, c_ink);
-        for (i = 0; i < 4u; i++) {
-            const uint32_t k = page_knob(i);
-            const int on = c_mark == i + 1u;
-            const int32_t cx = 15 + 30 * (int32_t)i;
-            const char *nm = kn_name(k);
-            if (!nm[0]) continue;
-            kn_text(k, b);
-            if (on) c_tag(cx - c_tw(nm) / 2, 12, nm, C_HOT); else c_text(cx - c_tw(nm) / 2, 12, nm, 1, c_dim);
-            c_dial(cx, 28, kn[k], KN[k].max, on ? C_HOT : c_ink);
-            c_mid(cx, 39, b, on ? C_HOT : c_ink);
-        }
+        c_knobs();
         for (i = 0; i < C_N; i += 2u) c_px((int32_t)i, 50, c_dim);
     }
     draw_score();
     if (c_oy) {                                         /* the foot: this button's pages, the one shown inverted */
-        int32_t w = 0, x;
+        int32_t x;
         c_box(0, 109, C_N, 1, c_ink);
         for (j = 0; j < 6u && !(rn_page >= PGB[j].first && rn_page < (uint32_t)PGB[j].first + PGB[j].n); j++) {}
         if (j < 6u) {
-            for (i = 0; i < PGB[j].n; i++) w += c_tw(TAB_NAME[PGB[j].first + i]) + 4;
-            x = 62 - w / 2;
-            for (i = 0; i < PGB[j].n; i++) { const char *t = TAB_NAME[PGB[j].first + i]; if (PGB[j].first + i == rn_page) c_tag(x, 112, t, c_ink); else c_text(x, 112, t, 1, c_dim); x += c_tw(t) + 4; }
+            x = 2;                                      /* (from the left, five cells apart: Tessera's) */
+            for (i = 0; i < PGB[j].n; i++) { const char *t = TAB_NAME[PGB[j].first + i]; if (PGB[j].first + i == rn_page) c_tag(x, 112, t, c_ink); else c_text(x, 112, t, 1, c_dim); x += c_tw(t) + 5; }
         }
     }
 }
