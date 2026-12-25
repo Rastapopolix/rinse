@@ -1,13 +1,16 @@
 /* SPDX-License-Identifier: GPL-3.0-only
- * Rinse's look on the web: the FM-1's own. Tessera's 1-bit style, ink on black in MOSAIC's inks, as the screen draws
+ * Rinse's look on the web: the FM-1's own. Tessera's 1-bit style in MOSAIC's inks (night on
+ * Tessera's page grey, the screens black; day, theme.js, on paper in MOSAIC's light inks), as the screen draws
  * them: the break yellow, the bass pink, the pad blue, MIDI and the outside world green, what you turn white. The one
  * pixel face for everything that is the instrument's; a plain monospace for reading. The break's sixteen slices run
  * across the top of every page (img/slices.svg, from the firmware's built-in break). */
 @font-face { font-family: "Tessera Mono"; font-display: block; src: url("tessera-mono.woff") format("woff"); }
-:root { --bg: #000000; --ink: #FFD020; --text: #E6E6E6; --soft: #A8A8A8; --dim: #5A4A10; --line: #2A2A2A;
+:root { --bg: #111111; --ink: #FFD020; --text: #E6E6E6; --soft: #A8A8A8; --dim: #5A4A10; --line: #2A2A2A;
         --bass: #FF58B0; --pad: #88C0FF; --out: #60FF80; --hot: #F0F0F0;
         --px: "Tessera Mono", ui-monospace, monospace;
         --body: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace; color-scheme: dark; }
+:root.day { --bg: #ece4d0; --ink: #643c08; --text: #222222; --soft: #5c5344; --dim: #b8a98a; --line: #cbbf9f; --bass: #8c102e; --pad: #1e328c;
+            --out: #105422; --hot: #222222; color-scheme: light; }
 * { box-sizing: border-box; }
 html { background: var(--bg); scroll-padding-top: 16px; }
 body { margin: 0; color: var(--text); font: 15px/1.7 var(--body); -webkit-font-smoothing: antialiased; }
@@ -21,11 +24,14 @@ img.pix, canvas.pix { image-rendering: pixelated; image-rendering: crisp-edges; 
 
 /* the slices: the break across the top, and again at the foot */
 .slices { display: block; width: 100%; height: 24px; background: url("img/slices.svg") 0 0 / 100% 100% no-repeat; image-rendering: pixelated; }
+:root.day .slices { background: var(--ink); -webkit-mask: url("img/slices.svg") 0 0 / 100% 100% no-repeat; mask: url("img/slices.svg") 0 0 / 100% 100% no-repeat; }
 .wrap { max-width: 980px; margin: 0 auto; padding: 0 24px; }
 header.top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; padding: 20px 0 24px;
              font: 16px/1 var(--px); color: var(--ink); }
 header.top .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; padding: 2px 4px; }
 header.top .brand img { width: 24px; height: 24px; }
+header.top nav button { font: inherit; color: inherit; background: none; border: 0; padding: 2px 4px; cursor: pointer; text-transform: uppercase; }
+header.top nav button:hover, header.top nav button:focus-visible { background: var(--ink); color: var(--bg); outline: none; }
 header.top nav { display: flex; flex-wrap: wrap; gap: 6px 20px; }
 header.top nav a { text-decoration: none; padding: 2px 4px; }
 header.top nav a[aria-current] { background: var(--ink); color: var(--bg); }
@@ -42,6 +48,11 @@ p, li { max-width: 66ch; }
 .tag { display: inline-block; font: 14px/1 var(--px); background: var(--ink); color: var(--bg); padding: 4px 6px 3px; }
 .tag.bass { background: var(--bass); } .tag.pad { background: var(--pad); } .tag.out { background: var(--out); }
 code, kbd { font: 14px var(--body); color: var(--hot); border: 1px solid var(--line); padding: 0 4px; }
+
+/* by day: the pictures that are the page's own. The FM-1's screens stay as they are: Rinse has no light look */
+:root.day img[src$="/hero.png"] { content: url("img/hero-day.png"); }
+:root.day img[src$="/mark.png"] { content: url("img/mark-day.png"); }
+:root.day img[src$="/brand.svg"] { content: url("img/brand-day.svg"); }
 
 /* buttons: the FM-1's own keys, pixel letters in a box; the one that matters filled */
 .btn { display: inline-block; font: 18px/1 var(--px); text-transform: uppercase; padding: 10px 14px 8px; border: 2px solid var(--ink);

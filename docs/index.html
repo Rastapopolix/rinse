@@ -8,10 +8,11 @@
 <link rel="icon" href="img/icon.svg" type="image/svg+xml">
 <link rel="icon" href="img/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="img/icon-180.png">
-<meta name="theme-color" content="#000000">
+<meta name="theme-color" content="#111111">
 <meta property="og:title" content="Rinse">
 <meta property="og:description" content="Drum breaks, chopped, for the M-VAVE FM-1: sixteen slices, an 808 and a pad. Your own break, cut in the browser.">
 <meta property="og:image" content="https://rastapopolix.github.io/rinse/img/og.png">
+<script src="theme.js"></script>
 <link rel="stylesheet" href="rinse.css">
 <style>
 .hero { display: grid; grid-template-columns: 480px 1fr; gap: 48px; align-items: center; margin: 16px 0 8px; }
@@ -31,15 +32,16 @@
 .keys small { display: block; color: var(--soft); font-size: 10px; margin-top: 4px; }
 .state { border: 2px solid var(--ink); padding: 16px 20px; }
 @media (max-width: 900px) { .hero { grid-template-columns: 1fr; } .hero .screen { width: 100%; max-width: 480px; height: auto; } .cols { grid-template-columns: 1fr; } .gallery { grid-template-columns: repeat(2, 1fr); } .keys { grid-template-columns: repeat(6, 1fr); } }
+@media (max-width: 480px) { .keys { grid-template-columns: repeat(4, 1fr); } }
 </style>
 <style>
-.by { display: flex; flex-wrap: wrap; gap: 24px; align-items: center; } .by img { width: 184px; height: 184px; flex: none; border: 2px solid #FF58B0; image-rendering: pixelated; } .by > div { flex: 1 1 320px; } .by .px { display: block; font-size: 16px; line-height: 1; margin-bottom: 8px; } .by p { margin: 0; max-width: none; } .by p + p { margin-top: 16px; max-width: 48ch; }   /* (the picture as tall as its words: tessera-notes makers-mark.md) */
+.by { display: flex; flex-wrap: wrap; gap: 24px; align-items: center; } .by img { width: 184px; height: 184px; flex: none; border: 2px solid var(--bass); image-rendering: pixelated; } .by > div { flex: 1 1 320px; } .by .px { display: block; font-size: 16px; line-height: 1; margin-bottom: 8px; } .by p { margin: 0; max-width: none; } .by p + p { margin-top: 16px; max-width: 48ch; }   /* (the picture as tall as its words: tessera-notes makers-mark.md) */
 </style>
 </head>
 <body>
 <span class="slices" aria-hidden="true"></span>
 <div class="wrap">
-<header class="top"><a class="brand" href="./"><img src="img/icon.svg" alt="">RINSE</a><nav aria-label="Pages"><a href="install/">INSTALL</a><a href="editor/">BREAK EDITOR</a><a href="sim/">TRY</a><a href="manual/">MANUAL</a><a href="https://github.com/Rastapopolix/rinse">SOURCE</a></nav></header>
+<header class="top"><a class="brand" href="./"><img src="img/brand.svg" alt="">RINSE</a><nav aria-label="Pages"><a href="install/">INSTALL</a><a href="editor/">BREAK EDITOR</a><a href="sim/">TRY</a><a href="manual/">MANUAL</a><a href="https://github.com/Rastapopolix/rinse">SOURCE</a><button type="button" id="theme">DAY</button></nav></header>
 
 <div class="hero">
   <img class="screen pix" src="img/hero.png" width="240" height="240" alt="Rinse's CHOP ring: sixteen slices of a break round a ring, the one playing lit, the chop drawn inside">
@@ -85,7 +87,7 @@
     <span class="mute">BRK<small>POLY</small></span><span class="mute">BASS<small>&nbsp;</small></span>
   </div>
   <p class="note">THROW sends the next snare into the echo; STUTTER repeats the slice sounding; DROP leaves the bass alone
-  until the next bar. The five outlined in white work while you hold them. The last two mute the break and the bass.</p>
+  until the next bar. The five in the middle (OP5 to MONO) work while you hold them. The last two mute the break and the bass.</p>
   <div class="gallery">
     <figure><img class="pix" src="img/screen-mix.png" alt="The MIX page"><figcaption>MIX: the break, bass, pad, echo</figcaption></figure>
     <figure><img class="pix" src="img/screen-bass.png" alt="The BASS page"><figcaption>BASS: the made line</figcaption></figure>

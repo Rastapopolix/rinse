@@ -8,13 +8,14 @@
 <link rel="icon" href="../img/icon.svg" type="image/svg+xml">
 <link rel="icon" href="../img/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="../img/icon-180.png">
-<meta name="theme-color" content="#000000">
+<meta name="theme-color" content="#111111">
+<script src="../theme.js"></script>
 <link rel="stylesheet" href="../rinse.css">
 <style>
 .hero { display: grid; grid-template-columns: 240px 1fr; gap: 40px; align-items: center; }
 #ring { width: 240px; height: 240px; display: block; }
 .choice { display: grid; grid-template-columns: auto 1fr; gap: 10px 14px; align-items: start; margin: 8px 0 20px; }
-.choice input { margin-top: 6px; accent-color: #FFD020; }
+.choice input { margin-top: 6px; accent-color: var(--ink); }
 .choice label { cursor: pointer; }
 .choice .px { color: var(--ink); }
 #brk-name { color: var(--hot); }
@@ -24,7 +25,7 @@
 <body>
 <span class="slices" aria-hidden="true"></span>
 <div class="wrap">
-<header class="top"><a class="brand" href="../"><img src="../img/icon.svg" alt="">RINSE</a><nav aria-label="Pages"><a href="./" aria-current="page">INSTALL</a><a href="../editor/">BREAK EDITOR</a><a href="../sim/">TRY</a><a href="../manual/">MANUAL</a></nav></header>
+<header class="top"><a class="brand" href="../"><img src="../img/brand.svg" alt="">RINSE</a><nav aria-label="Pages"><a href="./" aria-current="page">INSTALL</a><a href="../editor/">BREAK EDITOR</a><a href="../sim/">TRY</a><a href="../manual/">MANUAL</a><button type="button" id="theme">DAY</button></nav></header>
 <div class="hero">
   <canvas id="ring" class="pix" width="120" height="120" role="img" aria-label="The break's sixteen slices round a ring. While installing they light one by one."></canvas>
   <div>
@@ -92,19 +93,20 @@ addEventListener("beforeunload", (e) => { if (writing) { e.preventDefault(); e.r
 const cx = $("ring").getContext("2d");
 let ringOf = null, kindsOf = null;
 function draw() {
-  cx.fillStyle = "#000"; cx.fillRect(0, 0, 120, 120);
+  const css = getComputedStyle(document.documentElement), C = (n) => css.getPropertyValue(n).trim();   /* the page's inks: day or night */
+  cx.clearRect(0, 0, 120, 120);
   for (let s = 0; s < 16; s++) for (let b = 0; b < 6; b++) {
     const v = ringOf ? ringOf[s * 6 + b] / 255 : 0.55 + 0.3 * Math.sin(s * 1.7 + b);
     const a0 = ((s * 6 + b) / 96 * 2 - 0.5) * Math.PI, a1 = ((s * 6 + b + 0.8) / 96 * 2 - 0.5) * Math.PI;
     const lit = pct === null ? true : s < Math.floor(pct / 100 * 16 + 0.0001);
     const snare = kindsOf ? kindsOf[s] === 1 : s % 4 === 2;
-    cx.fillStyle = lit ? (snare ? "#FF58B0" : "#FFD020") : "#2A2410";
+    cx.fillStyle = lit ? (snare ? C("--bass") : C("--ink")) : C("--line");
     cx.beginPath(); cx.arc(60, 60, 26 + 30 * v, a0, a1); cx.arc(60, 60, 24, a1, a0, true); cx.fill();
   }
-  cx.fillStyle = "#FFD020"; cx.font = '8px "Tessera Mono", monospace'; cx.textAlign = "center";
+  cx.fillStyle = C("--ink"); cx.font = '8px "Tessera Mono", monospace'; cx.textAlign = "center";
   cx.fillText(pct === null ? "RINSE" : `${Math.floor(pct)}%`, 60, 63);
 }
-document.fonts.ready.then(draw); draw();
+document.fonts.ready.then(draw); draw(); addEventListener("themechange", draw);
 const bar = (p) => { $("bar").hidden = p === null; if (p !== null) $("bar").firstChild.style.width = `calc(${p}% - 4px)`; pct = p; draw(); };
 
 /* a package is Rinse's: its identity, intact blocks (Package checks the CRCs), Tessera's update loader, a break block */

@@ -7,14 +7,19 @@
 <link rel="icon" href="../img/icon.svg" type="image/svg+xml">
 <link rel="icon" href="../img/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="../img/icon-180.png">
-<meta name="theme-color" content="#000000">
+<meta name="theme-color" content="#111111">
 <meta name="claude:search" content="A playable browser version of Rinse, a drum break chopper for the FM-1 synthesizer. Press play, then use the four knobs, the 16 slice keys and the held moves to chop, roll, stutter and drop a two-bar break. A bass step sequencer drawn as a turning ring, an 808 bass and a pad. Black panel with a coloured 1-bit pixel screen; a breakbeat sampler or jungle groovebox simulator.">
 <!-- SPDX-License-Identifier: GPL-3.0-only. The firmware itself (app/app.c), built to WebAssembly by web/sim/build.sh -->
+<script src="../theme.js"></script>
 <style>
 @font-face { font-family: "Tessera Mono"; src: url("data:font/woff;base64,@@FONT@@") format("woff"); }
 @font-face { font-family: "Tessera Mono Px"; src: url("data:font/woff;base64,@@FONT@@") format("woff"); }
-:root { color-scheme: dark; --bg: #000; --panel: #0E0E0E; --line: #2A2A2A; --key: #F0F0F0; --ink: #FFD020; --bass: #FF58B0; --pad: #88C0FF; --out: #60FF80;
+:root { color-scheme: dark; --bg: #111; --panel: #0A0A0A; --line: #2A2A2A; --key: #F0F0F0; --ink: #FFD020; --bass: #FF58B0; --pad: #88C0FF; --out: #60FF80;
   --text: #E6E6E6; --soft: #A8A8A8; --px: "Tessera Mono Px", ui-monospace, monospace; }
+:root.day { color-scheme: light; --bg: #ece4d0; --line: #cbbf9f; --ink: #643c08; --bass: #8c102e; --pad: #1e328c; --out: #105422; --text: #222222; --soft: #5c5344; }
+:root.day .fm { color-scheme: dark; --line: #2A2A2A; --ink: #FFD020; --bass: #FF58B0; --pad: #88C0FF; --out: #60FF80; --text: #E6E6E6; --soft: #A8A8A8; }   /* the FM-1 itself stays black */
+:root.day .strip { background: var(--ink); -webkit-mask: url("data:image/svg+xml,@@SLICES@@") repeat-x left center / auto 12px; mask: url("data:image/svg+xml,@@SLICES@@") repeat-x left center / auto 12px; }
+:root.day header.top .brand img { content: url("../img/brand-day.svg"); }
 * { box-sizing: border-box; min-width: 0; }
 body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.55 ui-sans-serif, system-ui, sans-serif; overflow-x: clip; }
 .strip { display: block; height: 12px; background: url("data:image/svg+xml,@@SLICES@@") repeat-x left center / auto 12px; image-rendering: pixelated; }
@@ -22,6 +27,7 @@ main { max-width: 760px; margin: 0 auto; padding: 16px; }
 header.top { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; padding: 8px 0 20px; }
 header.top a { color: var(--ink); text-decoration: none; font: 18px/1 var(--px); }
 header.top nav { display: flex; gap: 18px; flex-wrap: wrap; }
+header.top nav button { min-height: 0; padding: 0; border: 0; background: none; color: var(--soft); font-size: 15px; } header.top nav button:hover { color: var(--ink); }
 header.top nav a { color: var(--soft); font-size: 15px; } header.top nav a:hover, header.top nav a[aria-current] { color: var(--ink); }
 header.top .brand { display: flex; align-items: center; gap: 10px; font-size: 22px; } header.top .brand img { width: 24px; height: 24px; }
 h1 { font: 40px/1 var(--px); color: var(--ink); margin: 0 0 8px; }
@@ -49,7 +55,7 @@ button.on, button.lit { background: var(--ink); border-color: var(--ink); color:
 .cap { font: 13px/1.2 var(--px); color: var(--soft); margin: 0 0 -6px; text-transform: uppercase; }
 .brk { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin: 0 0 14px; font: 15px/1.2 var(--px); color: var(--soft); }
 .brk b { color: var(--bass); font-weight: 400; }
-.brk button { font-size: 13px; min-height: 34px; padding: 4px 10px; }
+.brk button { background: var(--bg); font-size: 13px; min-height: 34px; padding: 4px 10px; }
 ul { padding-left: 20px; margin: 0 0 16px; color: var(--soft); max-width: 62ch; } li { margin: 6px 0; } b { color: var(--text); font-weight: 600; }
 h2 { font: 18px/1.2 var(--px); color: var(--ink); margin: 32px 0 10px; padding-top: 12px; border-top: 2px solid var(--ink); }
 h2:nth-of-type(2) { color: var(--bass); border-color: var(--bass); } h2:nth-of-type(3) { color: var(--pad); border-color: var(--pad); }
@@ -59,7 +65,7 @@ footer { margin: 40px 0 20px; color: var(--soft); font-size: 14px; }
 <body>
 <span class="strip" aria-hidden="true"></span>
 <main>
-<header class="top"><a class="brand" href="../"><img src="../img/icon.svg" alt="">RINSE</a><nav aria-label="Pages"><a href="../install/">INSTALL</a><a href="../editor/">BREAK EDITOR</a><a href="./" aria-current="page">TRY</a><a href="../manual/">MANUAL</a></nav></header>
+<header class="top"><a class="brand" href="../"><img src="../img/brand.svg" alt="">RINSE</a><nav aria-label="Pages"><a href="../install/">INSTALL</a><a href="../editor/">BREAK EDITOR</a><a href="./" aria-current="page">TRY</a><a href="../manual/">MANUAL</a><button type="button" id="theme">DAY</button></nav></header>
 <h1>TRY IT</h1>
 <p>The firmware itself, running in the browser. Press PLAY and turn CHOP up (knob 1). Press BASS four times for the step ring.</p>
 <div class="brk" id="brk" hidden><span>BREAK: <b id="brk-name"></b></span><button id="brk-mine" hidden>YOURS</button><button id="brk-in">THE BUILT-IN ONE</button><a href="../editor/">EDIT</a></div>
