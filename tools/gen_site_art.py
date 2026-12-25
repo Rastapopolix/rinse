@@ -66,10 +66,10 @@ def text(im, s, x, y, k, col):
 og = Image.new("RGB", (1200, 630), "#000000")
 shot = ROOT / "build/chopped.ppm"
 if shot.exists():
-    # the project page's picture and the card's: the ring alone, its corners' knobs off and the ground see-through (Theo 2026-12-25)
+    # the project page's picture and the card's: the ring alone, its corners' knobs off (past the slices only the pink arcs stay) and the ground see-through (Theo 2026-12-25)
     hero = Image.open(shot).convert("RGBA")
     g = hero.getpixel((120, 1))
-    hero.putdata([(0, 0, 0, 0) if p == g or (i % 240 - 121) ** 2 + (i // 240 - 121) ** 2 > 108 ** 2 else p for i, p in enumerate(hero.getdata())])
+    hero.putdata([(0, 0, 0, 0) if p == g or (p[2] < 100 or p[1] > 200) and (i % 240 - 121) ** 2 + (i // 240 - 121) ** 2 > 102 ** 2 else p for i, p in enumerate(hero.getdata())])
     hero.save(IMG / "hero.png")
     deck = hero.resize((480, 480), Image.NEAREST)
     og.paste(deck, (75, 75), deck)
