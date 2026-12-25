@@ -51,7 +51,7 @@ int main(void)
     press(BTN_LFO); ok(rn_page == PG_BASS, "LFO: BASS"); run(1800); shot("bass"); press(BTN_LFO); ok(rn_page == PG_BASS2, "  again: 808"); shot("bass2");
     fm1_in.notes = 1u << 4; run(60); ok(RN.bass_note == rinse_note(&RN, 2, 1), "a white key on BASS: the third degree"); ok(!hand_keys, "  and no slice"); fm1_in.notes = 0; run(60);
     /* BSTEP, stopped: the made line copied, a place edited, a 32nd, keys, CLEAR, UNDO, PHRS */
-    press(BTN_PLAY); ok(!RN.play, "stopped"); press(BTN_LFO); press(BTN_LFO); ok(rn_page == PG_BSTEP, "LFO: BSTEP");
+    press(BTN_PLAY); ok(!RN.play, "stopped"); press(BTN_LFO); press(BTN_LFO); ok(rn_page == PG_BSTEP, "LFO: BSTEP"); shot("bstep_made");
     press(BTN_LFO); ok(rn_page == PG_BASS, "  round to BASS"); turn(2, 2); ok(kn[K_LINE] == LINE_STEPS && bt_count(), "LINE to STEPS: the made line copied"); { int c = bt_count(); turn(3, 1); ok((int)bt_count() == 2 * c && RN.phrase == 2, "PHRS 2BAR: the bar copied on"); }
     turn(2, 1); turn(2, 1); ok(!bt_count(), "CLEAR? CLEARED"); fm1_in.buttons |= 1u << BTN_SAVE; fm1_in.pressed |= 1u; run(40); fm1_in.buttons = 0; run(40); ok(bt_count(), "SAVE + OCT-: UNDO"); turn(2, 1); turn(2, 1); turn(3, -1);
     press(BTN_LFO); press(BTN_LFO); press(BTN_LFO); ok(rn_page == PG_BSTEP, "BSTEP"); bt_pos = 0;

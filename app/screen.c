@@ -156,21 +156,33 @@ static void draw_steps(void)
     static struct { int16_t at, len; uint8_t r; uint8_t from, feel, live; } nt[BT_BAR];   /* the bar's notes: angle, length, their ring */
     static uint32_t bar, rot, n;
     static char big[8], top[8], foot[8];
+    static uint8_t gv[BT_BAR], gl[BT_BAR], gf[BT_BAR], made;   /* the bar's notes: the steps, or while LINE makes them, the made line (dim) */
     const int still = bt_still();
     int32_t x, y;
     uint32_t i;
     if (!c_oy) {                                        /* (the top half is drawn first: the lower one the same moment) */
         uint32_t fr = 0, at = still ? bt_pos : rinse_place(&RN, &fr), lo = BT_TOP, hi = 1, prev = 0, v = 0;
+        made = RN.line != LINE_STEPS && !(still && RN.play);
+        if (made && RN.play) at = at % BT_BAR + (RN.step >> 3) * BT_BAR;
         bar = at / BT_BAR; rot = (at % BT_BAR) * 32u + (fr >> 3);
-        for (i = 0; i < BT_MAX && i < RN.phrase * BT_BAR; i++) if (RN.bt_note[i]) { if (RN.bt_note[i] < lo) lo = RN.bt_note[i]; if (RN.bt_note[i] > hi) hi = RN.bt_note[i]; }
+        for (i = 0; i < BT_BAR; i++) {
+            const uint32_t p = (bar * BT_BAR + i) % BT_MAX, j = (bar & 1u) * 8u + i / 4u;
+            gv[i] = made ? 0u : RN.bt_note[p]; gl[i] = RN.bt_len[p]; gf[i] = RN.bt_feel[p];
+            if (made && !(i & 3u) && RN.bline[j].deg != RN_REST) {
+                uint32_t e = j + 1u;
+                while (e < (bar & 1u) * 8u + 8u && RN.bline[e].deg == RN_REST) e++;
+                gv[i] = (uint8_t)(BT_ROOT + rinse_note(&RN, RN.root + RN.bline[j].deg, 1) - rinse_note(&RN, RN.root, 1)); gl[i] = (uint8_t)(2u * (e - j)); gf[i] = RN.bline[j].slide ? BF_SLIDE : 0u;
+            }
+            if (gv[i]) { if (gv[i] < lo) lo = gv[i]; if (gv[i] > hi) hi = gv[i]; }
+        }
+        for (i = 0; i < RN.phrase * BT_BAR && !made; i++) if (RN.bt_note[i]) { if (RN.bt_note[i] < lo) lo = RN.bt_note[i]; if (RN.bt_note[i] > hi) hi = RN.bt_note[i]; }
         if (lo > hi) lo = hi = BT_ROOT;
         while (hi - lo < 12u) { if (hi < BT_TOP) hi++; if (hi - lo < 12u && lo > 1u) lo--; }   /* (an octave at the least) */
         for (i = 0, n = 0; i < BT_BAR; i++) {
-            const uint32_t p = bar * BT_BAR + i;
-            v = RN.bt_note[p];
+            v = gv[i];
             if (!v) continue;
-            nt[n].at = (int16_t)(i * 32u); nt[n].len = (int16_t)(RN.bt_len[p] * 64u - 8u > 1000u ? 1000u : RN.bt_len[p] * 64u - 8u);
-            nt[n].r = (uint8_t)(24u + (16u * (v - lo) + (hi - lo) / 2u) / (hi - lo)); nt[n].feel = RN.bt_feel[p];
+            nt[n].at = (int16_t)(i * 32u); nt[n].len = (int16_t)(gl[i] * 64u - 8u > 1000u ? 1000u : gl[i] * 64u - 8u);
+            nt[n].r = (uint8_t)(24u + (16u * (v - lo) + (hi - lo) / 2u) / (hi - lo)); nt[n].feel = gf[i];
             nt[n].from = (uint8_t)(prev ? prev : nt[n].r); prev = nt[n].r;
             nt[n].live = (uint8_t)(!still && rot >= i * 32u && rot < i * 32u + (uint32_t)nt[n].len);
             n++;
@@ -179,9 +191,10 @@ static void draw_steps(void)
         num(top, (int32_t)bar + 1); str_cpy(top + str_len(top), ":", 2); num(top + str_len(top), (int32_t)(at % BT_BAR) / 2 + 1);
         if (still && at & 1u) str_cpy(top + str_len(top), "+", 2);
         v = still ? RN.bt_note[at] : 0;
-        for (i = 0; i < n && !still; i++) if (nt[i].live) v = RN.bt_note[bar * BT_BAR + (uint32_t)nt[i].at / 32u];
+        for (i = 0; i < n && !still; i++) if (nt[i].live) v = gv[(uint32_t)nt[i].at / 32u];
         if (v) { int m = rinse_step_note(&RN, v); if (m < 0) m = 0; str_cpy(big, KEY_NAME[m % 12], 4); if (str_len(big) < 2u || m >= 12) num(big + str_len(big), m / 12 - 1); } else str_cpy(big, "-", 2);
-        num(foot, (int32_t)bar + 1); str_cpy(foot + str_len(foot), "/", 2); num(foot + str_len(foot), RN.phrase);
+        num(foot, (int32_t)bar + 1); str_cpy(foot + str_len(foot), "/", 2); num(foot + str_len(foot), made ? 2 : RN.phrase);
+        if (made) str_cpy(foot, LINE_NAME[kn[K_LINE]], 6);
     }
     for (y = c_oy; y < c_oy + 60; y++) {
         const int32_t dy = y - R_Y;
@@ -206,9 +219,8 @@ static void draw_steps(void)
                 const int32_t e = (u - nt[i].at) & 1023, t = d - 4 * nt[i].r, r4 = 4 * nt[i].from;
                 const int32_t half = nt[i].feel & BF_ACCENT ? 9 : 5;
                 int on = e < nt[i].len && t >= -half && t <= half;
-                if (on && !nt[i].live && !(nt[i].feel & BF_ACCENT) && 0) on = 0;
                 if (!on && nt[i].feel & BF_SLIDE && e < 9 && d >= (r4 < 4 * nt[i].r ? r4 : 4 * nt[i].r) && d <= (r4 < 4 * nt[i].r ? 4 * nt[i].r : r4)) on = 1;   /* a slide: a line from the note before */
-                if (on) { c_px(x, y, nt[i].live ? C_HOT : INK_BASS); break; }
+                if (on) { c_px(x, y, nt[i].live ? C_HOT : made ? DIM_BASS : INK_BASS); break; }
             }
             if (i == n && still && off * d >= 32 * 4 * 42 && off < 40 && off * d < 32 * 4 * 42 + 700) c_px(x, y, C_HOT);   /* the place under the head */
             else if (i == n && !still && off * d < 330 && (d >> 2 & 1)) c_px(x, y, DIM_BASS);
