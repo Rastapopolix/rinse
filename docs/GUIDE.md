@@ -19,7 +19,7 @@ the MIDI and crow set-up start again at power-on. The break you install stays.
 3. **Turn KNOB 1, CHOP.** Steps start to play other slices. Turn ALGORITHM for another chop, back for the one before.
 4. **Press the white keys.** Each plays its slice; held, it repeats every eighth.
 5. **Press the black keys.** THROW, STUTTER, REVERSE and DROP, then five held moves, then the two mutes.
-6. **Bring in the bass.** HOME twice for MIX: BASS is up already. LFO for its line.
+6. **Bring in the bass.** HOME twice for MIX: BASS is up already. ARP for its line.
 
 Want your own break? The [break editor](https://rastapopolix.github.io/rinse/editor/) cuts one in your browser and
 installs Rinse with it ([Your own break](#your-own-break)).
@@ -32,7 +32,7 @@ installs Rinse with it ([Your own break](#your-own-break)).
 | **SELECT** | Turns through every page in order |
 | **ALGORITHM** | Right: the next chop. Left: the one before. The same turn gives the same chop again |
 | **KNOB 1-4** | The page's four settings, top left to bottom right |
-| **HOME, FX, SEQ, LFO, ENV, GLO** | Their pages; pressed again, the next of theirs |
+| **HOME, FX, SEQ, ARP, ENV, GLO** | Their pages; pressed again, the next of theirs |
 | **REC** | On the BASS pages: record the white keys into the bass steps |
 | **SAVE** + a white key | What that slice starts with: KICK, SNARE or HAT (the chopper swaps like for like) |
 | **SAVE + SEQ** | USB HOST on or off |
@@ -115,7 +115,7 @@ More CHOP adds edits to the ones there; turned back, it takes them away again.
 The break plays at its own pitch at its own tempo (136 BPM for the built-in one); faster, it is higher, as on a
 sampler.
 
-### LFO: BASS
+### ARP: BASS
 
 | Knob | Setting | What it does |
 | --- | --- | --- |
@@ -127,7 +127,7 @@ sampler.
 KICK, LONG and RIFF are made from the chop: a new chop, a new line, and LOCK keeps it. Turn LINE past STEPS twice to
 clear your steps (CLEAR? then CLEARED); SAVE + OCT- brings them back.
 
-### LFO again: 808
+### ARP again: 808
 
 | Knob | Setting | What it does |
 | --- | --- | --- |
@@ -136,7 +136,7 @@ clear your steps (CLEAR? then CLEARED); SAVE + OCT- brings them back.
 | 3 | PNCH | The attack's knock |
 | 4 | DRIV | Drive |
 
-### LFO a third time: TONE
+### ARP a third time: TONE
 
 | Knob | Setting | What it does |
 | --- | --- | --- |
@@ -145,7 +145,7 @@ clear your steps (CLEAR? then CLEARED); SAVE + OCT- brings them back.
 | 3 | ACNT | How much louder an accented note is |
 | 4 | OCT | The bass an octave down or up, -1 to +1 |
 
-### LFO a fourth time: BSTEP
+### ARP a fourth time: BSTEP
 
 <p align="center"><img src="img/screen-bstep.png" width="240" alt="BSTEP: the bass steps as a ring, a bar a turn"></p>
 

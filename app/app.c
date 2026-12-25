@@ -109,7 +109,7 @@ static uint32_t rn_dec, rn_room;                        /* 4-bit blocks unpacked
 enum { RN_BLKS = (BRK_N + 503u) / 504u };
 static volatile uint32_t rn_cpu_q8, rn_cpu_top;         /* the audio's load: 256 = all of a block's time; the most since PLAY */
 
-/* ---- the knobs: four a page; SELECT turns the pages; HOME, FX, SEQ, LFO, ENV and GLO go to theirs, pressed again to the next ---- */
+/* ---- the knobs: four a page; SELECT turns the pages; HOME, FX, SEQ, ARP, ENV and GLO go to theirs, pressed again to the next ---- */
 enum { K_CHOP, K_ROLLS, K_GAPS, K_EDIT, K_BREAK, K_BASS, K_PAD, K_ECHO, K_TUNE, K_BITS, K_CRUNCH, K_RATE, K_BPM, K_HALF, K_KEY, K_MOVE,
        K_LINE, K_PHRS, K_WNDR, K_DENS, K_DECAY, K_GLIDE, K_PUNCH, K_DRIVE, K_BTONE, K_BDUCK, K_ACNT, K_BOCT, K_CHORD, K_PTONE, K_SWELL, K_PDUCK,
        K_SOUNDS,                                        /* (from here on: the FM-1's, not the sound's) */
@@ -304,14 +304,14 @@ static int key_black(uint32_t k) { return (int)((0x54Au >> ((k + 5u) % 12u)) & 1
 #define BTN_FX 2u
 #define BTN_GLO 7u
 #define BTN_ENV 4u
-#define BTN_LFO 5u
+#define BTN_ARP 10u                                     /* BASS, beside SEQ, PLAY and the REC that records it, as in Soft Wax 1.3 (LFO before) */
 #define BTN_SAVE 9u
 #define BTN_SEQ 11u
 #define BTN_REC 13u
 static uint32_t midi_keys;                              /* slices held over MIDI (the audio's) */
 static volatile uint32_t hand_keys;
 static const struct { uint8_t btn, first, n; } PGB[6] = {   /* each page button, its pages */
-    {BTN_HOME, PG_CHOP, 2}, {BTN_FX, PG_SOUND, 1}, {BTN_SEQ, PG_TIME, 1}, {BTN_LFO, PG_BASS, 4}, {BTN_ENV, PG_PAD, 1}, {BTN_GLO, PG_MIDI, 6}};       /* (GLO past CROW 3, SELECT's last: ABOUT) */
+    {BTN_HOME, PG_CHOP, 2}, {BTN_FX, PG_SOUND, 1}, {BTN_SEQ, PG_TIME, 1}, {BTN_ARP, PG_BASS, 4}, {BTN_ENV, PG_PAD, 1}, {BTN_GLO, PG_MIDI, 6}};       /* (GLO past CROW 3, SELECT's last: ABOUT) */
 
 static uint32_t page_knob(uint32_t i) { return i == 0u && RN.h_stutter ? (uint32_t)K_RATE : PG_K[rn_page] + i; }   /* (STUTTER held: KNOB 1 its rate) */
 #include "bstep.c"

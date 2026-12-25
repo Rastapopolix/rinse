@@ -75,7 +75,7 @@ img.pix { display: block; width: 480px; max-width: 100%; height: auto; margin: 2
 <p>This guide is for the first test builds. Nothing is kept when you switch off yet: the settings, your bass steps and the MIDI and crow set-up start again at power-on. The break you install stays.</p>
 <p class="shot"><img class="pix" src="../img/screen-chopped.png" alt="Rinse's CHOP page: sixteen slices round a ring, the chop inside them"></p>
 <h2 id="getting-started">Getting started</h2>
-<ol><li><b>Install it.</b> Open the <a href="https://rastapopolix.github.io/rinse/install/">install page</a> in Chrome or Edge, connect the FM-1 by USB and press Install. Rinse goes on over Tessera; an FM-1 on the official firmware needs Tessera first.</li><li><b>Press PLAY.</b> The break plays straight through, slice after slice, at 170 BPM.</li><li><b>Turn KNOB 1, CHOP.</b> Steps start to play other slices. Turn ALGORITHM for another chop, back for the one before.</li><li><b>Press the white keys.</b> Each plays its slice; held, it repeats every eighth.</li><li><b>Press the black keys.</b> THROW, STUTTER, REVERSE and DROP, then five held moves, then the two mutes.</li><li><b>Bring in the bass.</b> HOME twice for MIX: BASS is up already. LFO for its line.</li></ol>
+<ol><li><b>Install it.</b> Open the <a href="https://rastapopolix.github.io/rinse/install/">install page</a> in Chrome or Edge, connect the FM-1 by USB and press Install. Rinse goes on over Tessera; an FM-1 on the official firmware needs Tessera first.</li><li><b>Press PLAY.</b> The break plays straight through, slice after slice, at 170 BPM.</li><li><b>Turn KNOB 1, CHOP.</b> Steps start to play other slices. Turn ALGORITHM for another chop, back for the one before.</li><li><b>Press the white keys.</b> Each plays its slice; held, it repeats every eighth.</li><li><b>Press the black keys.</b> THROW, STUTTER, REVERSE and DROP, then five held moves, then the two mutes.</li><li><b>Bring in the bass.</b> HOME twice for MIX: BASS is up already. ARP for its line.</li></ol>
 <p>Want your own break? The <a href="https://rastapopolix.github.io/rinse/editor/">break editor</a> cuts one in your browser and installs Rinse with it (<a href="#your-own-break">Your own break</a>).</p>
 <h2 id="the-panel">The panel</h2>
 <div class="tbl"><table>
@@ -84,7 +84,7 @@ img.pix { display: block; width: 480px; max-width: 100%; height: auto; margin: 2
 <tr><td><b>SELECT</b></td><td>Turns through every page in order</td></tr>
 <tr><td><b>ALGORITHM</b></td><td>Right: the next chop. Left: the one before. The same turn gives the same chop again</td></tr>
 <tr><td><b>KNOB 1-4</b></td><td>The page's four settings, top left to bottom right</td></tr>
-<tr><td><b>HOME, FX, SEQ, LFO, ENV, GLO</b></td><td>Their pages; pressed again, the next of theirs</td></tr>
+<tr><td><b>HOME, FX, SEQ, ARP, ENV, GLO</b></td><td>Their pages; pressed again, the next of theirs</td></tr>
 <tr><td><b>REC</b></td><td>On the BASS pages: record the white keys into the bass steps</td></tr>
 <tr><td><b>SAVE</b> + a white key</td><td>What that slice starts with: KICK, SNARE or HAT (the chopper swaps like for like)</td></tr>
 <tr><td><b>SAVE + SEQ</b></td><td>USB HOST on or off</td></tr>
@@ -142,7 +142,7 @@ img.pix { display: block; width: 480px; max-width: 100%; height: auto; margin: 2
 <tr><td>3</td><td>KEY</td><td>The bass and pad's key, a minor key: C to B (FM: F minor)</td></tr>
 <tr><td>4</td><td>MOVE</td><td>The harmony moves away and home: <b>OFF</b>, every <b>2BAR</b>, <b>4BAR</b> or <b>8BAR</b></td></tr></table></div>
 <p>The break plays at its own pitch at its own tempo (136 BPM for the built-in one); faster, it is higher, as on a sampler.</p>
-<h3 id="lfo-bass">LFO: BASS</h3>
+<h3 id="arp-bass">ARP: BASS</h3>
 <div class="tbl"><table>
 <tr><th>Knob</th><th>Setting</th><th>What it does</th></tr>
 <tr><td>1</td><td>LINE</td><td><b>KICK</b>: the root under every kick. <b>LONG</b>: a note a bar left to ring, sometimes a slide in at the end. <b>RIFF</b>: on the kicks, moving through the scale. <b>STEPS</b>: your own, from BSTEP</td></tr>
@@ -150,21 +150,21 @@ img.pix { display: block; width: 480px; max-width: 100%; height: auto; margin: 2
 <tr><td>3</td><td>WNDR</td><td>How often the made line leaves the root (0: never)</td></tr>
 <tr><td>4</td><td>DENS</td><td>How many notes the made line plays</td></tr></table></div>
 <p>KICK, LONG and RIFF are made from the chop: a new chop, a new line, and LOCK keeps it. Turn LINE past STEPS twice to clear your steps (CLEAR? then CLEARED); SAVE + OCT- brings them back.</p>
-<h3 id="lfo-again-808">LFO again: 808</h3>
+<h3 id="arp-again-808">ARP again: 808</h3>
 <div class="tbl"><table>
 <tr><th>Knob</th><th>Setting</th><th>What it does</th></tr>
 <tr><td>1</td><td>DEC</td><td>How long a note rings</td></tr>
 <tr><td>2</td><td>SLID</td><td>How long a slide takes</td></tr>
 <tr><td>3</td><td>PNCH</td><td>The attack's knock</td></tr>
 <tr><td>4</td><td>DRIV</td><td>Drive</td></tr></table></div>
-<h3 id="lfo-a-third-time-tone">LFO a third time: TONE</h3>
+<h3 id="arp-a-third-time-tone">ARP a third time: TONE</h3>
 <div class="tbl"><table>
 <tr><th>Knob</th><th>Setting</th><th>What it does</th></tr>
 <tr><td>1</td><td>TONE</td><td>Dark to bright</td></tr>
 <tr><td>2</td><td>DUCK</td><td>How far the break ducks under each bass note</td></tr>
 <tr><td>3</td><td>ACNT</td><td>How much louder an accented note is</td></tr>
 <tr><td>4</td><td>OCT</td><td>The bass an octave down or up, -1 to +1</td></tr></table></div>
-<h3 id="lfo-a-fourth-time-bstep">LFO a fourth time: BSTEP</h3>
+<h3 id="arp-a-fourth-time-bstep">ARP a fourth time: BSTEP</h3>
 <p class="shot"><img class="pix" src="../img/screen-bstep.png" alt="BSTEP: the bass steps as a ring, a bar a turn"></p>
 <p>The bass steps, as Soft Wax's: a ring, a bar a turn, a step a sixteenth (or a 32nd with OCT- held). The made line shows dim in it until you write your own.</p>
 <div class="tbl"><table>

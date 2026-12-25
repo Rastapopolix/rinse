@@ -52,7 +52,7 @@ footer { margin: 40px 0 20px; color: var(--soft); font-size: 14px; }
 <main>
 <header class="top"><a class="brand" href="../"><img src="../img/brand.svg" alt="">RINSE</a><nav aria-label="Pages"><a href="../install/">INSTALL</a><a href="../editor/">BREAK EDITOR</a><a href="./" aria-current="page">TRY</a><a href="../manual/">MANUAL</a><button type="button" id="theme">DAY</button></nav></header>
 <h1>TRY IT</h1>
-<p>The firmware itself, running in the browser. Switch it on, press PLAY and turn KNOB 1 up. Press LFO four times for the step ring.</p>
+<p>The firmware itself, running in the browser. Switch it on, press PLAY and turn KNOB 1 up. Press ARP four times for the step ring.</p>
 <div class="brk" id="brk" hidden><span>BREAK: <b id="brk-name"></b></span><button id="brk-mine" hidden>YOURS</button><button id="brk-in">THE BUILT-IN ONE</button><a href="../editor/">EDIT</a></div>
 <div class="stage"><div id="fm"></div></div>
 <p class="note">Shift-click holds a button or a key down: SAVE and a white key, for one. No sound on an iPhone? Turn silent mode off.</p>
@@ -62,7 +62,7 @@ footer { margin: 40px 0 20px; color: var(--soft); font-size: 14px; }
 <dt>BOTTOM ROW</dt><dd>The 16 slices of the break</dd>
 <dt>TOP ROW</dt><dd>The moves: throw, stutter, reverse, drop, crunch, pitch, filter, space, half, then mute the break and mute the bass. Tap throw and the mutes, hold the rest</dd>
 <dt>HOME, FX, SEQ</dt><dd>The pages CHOP, SOUND and TIME; press again for the next one</dd>
-<dt>LFO, ENV, GLO</dt><dd>The pages BASS, PAD and MIDI</dd>
+<dt>ARP, ENV, GLO</dt><dd>The pages BASS, PAD and MIDI</dd>
 <dt>SELECT</dt><dd>Every page in order</dd>
 <dt>ALGORITHM</dt><dd>Right for the next chop, left for the last one</dd>
 <dt>KNOB 1 TO 4</dt><dd>The four settings on the screen</dd>
@@ -71,7 +71,7 @@ footer { margin: 40px 0 20px; color: var(--soft); font-size: 14px; }
 <p>Space plays and stops. The slices are 1 to 8 and Q to I. The moves are A to L and the two keys after it, left to right. Left and right arrows change the chop.</p>
 <h2>THE STEP RING</h2>
 <ul>
-<li>Turn <b>LINE</b> to STEPS on BASS, then press <b>LFO</b> until the ring shows. It's easiest stopped. The place you're editing sits under the white mark at the top.</li>
+<li>Turn <b>LINE</b> to STEPS on BASS, then press <b>ARP</b> until the ring shows. It's easiest stopped. The place you're editing sits under the white mark at the top.</li>
 <li><b>Knob 1</b> moves a 16th. Hold <b>OCT-</b> while turning for 32nds.</li>
 <li>A <b>white key</b> puts its note there, and the same key takes it off. Key 1 is the root. Tap OCT- or OCT+ to shift the keys.</li>
 <li><b>LEN</b> and <b>FEEL</b> set how long it lasts, and whether it's accented or slides in.</li>
@@ -103,7 +103,7 @@ const press = (kind, i, on) => {                 // (a quick tap still lasts lon
 };
 const fm = fm1($("fm"), {
   screen: "The FM-1's screen: the break as a ring of 16 slices, with four knob values below", hint: "Turn ALGORITHM for the next chop",
-  names: { btn: ["SOUND", "", "PAD", "BASS", "", "MIDI", "CHOP", "A SLICE'S KIND, WITH ITS KEY", "", "TIME", "", "BASS STEPS"], key, knob: ["PAGE", "NEXT, LAST CHOP"] },
+  names: { btn: ["SOUND", "", "PAD", "", "", "MIDI", "CHOP", "A SLICE'S KIND, WITH ITS KEY", "BASS", "TIME", "", "BASS STEPS"], key, knob: ["PAGE", "NEXT, LAST CHOP"] },
   start: () => start(), button: (b, on) => press("b", b, on), key: (k, on) => press("k", k, on),
   turn: (role, n) => { start(); x.web_enc(role, n); }, master: v => x.web_master(Math.round(v * 1024)),
 });

@@ -63,13 +63,13 @@ enum { PINK_ = 0xD6FA, HOT_ = 0x9EF7, DIM_PINK_ = 0xCEA9 };    /* (as the canvas
     fm1_in.notes = 1u << BK[1]; run(100); ok(RN.h_stutter, "the second black key: STUTTER"); turn(2, 2); ok(RN.stutter_div == 3, "  KNOB 1 its rate"); fm1_in.notes = 0; run(60);
     /* the bass and the pad */
     press(BTN_SEQ); ok(rn_page == PG_TIME, "SEQ: TIME"); turn(5, 2); shot("time");
-    press(BTN_LFO); ok(rn_page == PG_BASS, "LFO: BASS"); run(1800); shot("bass"); press(BTN_LFO); ok(rn_page == PG_BASS2, "  again: 808"); shot("bass2");
+    press(BTN_ARP); ok(rn_page == PG_BASS, "ARP: BASS"); run(1800); shot("bass"); press(BTN_ARP); ok(rn_page == PG_BASS2, "  again: 808"); shot("bass2");
     fm1_in.notes = 1u << 4; run(60); ok(RN.bass_note == rinse_note(&RN, 2, 1), "a white key on BASS: the third degree"); ok(!hand_keys, "  and no slice"); fm1_in.notes = 0; run(60);
     /* BSTEP, stopped: the made line copied, a place edited, a 32nd, keys, CLEAR, UNDO, PHRS */
-    press(BTN_PLAY); ok(!RN.play, "stopped"); press(BTN_LFO); press(BTN_LFO); ok(rn_page == PG_BSTEP, "LFO: BSTEP"); shot("bstep_made");
-    press(BTN_LFO); ok(rn_page == PG_BASS, "  round to BASS"); turn(2, 2); ok(kn[K_LINE] == LINE_STEPS && bt_count(), "LINE to STEPS: the made line copied"); { int c = bt_count(); turn(3, 1); ok((int)bt_count() == 2 * c && RN.phrase == 2, "PHRS 2BAR: the bar copied on"); }
+    press(BTN_PLAY); ok(!RN.play, "stopped"); press(BTN_ARP); press(BTN_ARP); ok(rn_page == PG_BSTEP, "ARP: BSTEP"); shot("bstep_made");
+    press(BTN_ARP); ok(rn_page == PG_BASS, "  round to BASS"); turn(2, 2); ok(kn[K_LINE] == LINE_STEPS && bt_count(), "LINE to STEPS: the made line copied"); { int c = bt_count(); turn(3, 1); ok((int)bt_count() == 2 * c && RN.phrase == 2, "PHRS 2BAR: the bar copied on"); }
     turn(2, 1); turn(2, 1); ok(!bt_count(), "CLEAR? CLEARED"); fm1_in.buttons |= 1u << BTN_SAVE; fm1_in.pressed |= 1u; run(40); fm1_in.buttons = 0; run(40); ok(bt_count(), "SAVE + OCT-: UNDO"); turn(2, 1); turn(2, 1); turn(3, -1);
-    press(BTN_LFO); press(BTN_LFO); press(BTN_LFO); ok(rn_page == PG_BSTEP, "BSTEP"); bt_pos = 0;
+    press(BTN_ARP); press(BTN_ARP); press(BTN_ARP); ok(rn_page == PG_BSTEP, "BSTEP"); bt_pos = 0;
     static const int8_t PL[7][4] = {{0, 0, 4, 1}, {3, 0, 2, 0}, {6, 2, 2, 0}, {8, 4, 1, 0}, {10, 3, 2, 2}, {13, 7, 1, 0}, {14, 1, 2, 2}};   /* 16th, key, length, feel */
     static const uint8_t WK[16] = {0, 2, 4, 6, 7, 9, 11, 12, 14, 16, 18, 19, 21, 23, 24, 26};
     for (int i = 0; i < 7; i++) { turn(2, PL[i][0] - (int)bt_pos / 2); fm1_in.notes = 1u << WK[PL[i][1]]; run(40); fm1_in.notes = 0; run(40); RN.bt_len[bt_pos] = PL[i][2]; RN.bt_feel[bt_pos] = PL[i][3]; }
