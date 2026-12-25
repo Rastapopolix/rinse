@@ -71,6 +71,11 @@ int main(void)
     fm1_in.pressed |= 1u << BTN_SEQ; run(40); ok(uh.want, "SAVE + SEQ: USB HOST"); fm1_in.pressed |= 1u << BTN_SEQ; run(40); ok(!uh.want, "  and off"); fm1_in.buttons = 0; run(40);
     press(BTN_GLO); shot("midi"); press(BTN_GLO); ok(rn_page == PG_PARTS, "GLO twice: PARTS"); shot("parts"); press(BTN_GLO); turn(2, 4); turn(3, 8); turn(4, 9); turn(5, 10); shot("crow"); press(BTN_GLO); turn(2, 1); turn(3, K_SOUNDS + 1); turn(4, 1); turn(5, 2); shot("crow2");
     memset(kn + K_CW_OUT1, 0, 8);
+    press(BTN_GLO); ok(rn_page == PG_CROW3, "GLO: CROW 3"); press(BTN_GLO); ok(rn_page == PG_ABOUT, "GLO: ABOUT"); shot("about");
+    { int off = 0, lit = 0, k0 = kn[K_BT]; for (int y = 20; y < 120; y++) for (int x = 0; x < 120; x++) { uint32_t v = MARK[(y * 120 + x) >> 1] >> (x & 1 ? 4 : 0) & 15; uint16_t c = scr[2 * y * 240 + 2 * x]; lit += v != 0; off += (v != 0) != (c != 0) || c != scr[(2 * y + 1) * 240 + 2 * x + 1]; }
+      ok(!off && lit > 3000, "  the mark, cell for cell");
+      turn(2, 1); ok(ab_words == 1, "  KNOB 1 right: who made it"); shot("about2"); turn(3, 3); turn(4, 3); turn(5, 3); ok(kn[K_BT] == k0 && !kn[K_X1], "  KNOB 2-4: nothing"); turn(2, -1); ok(!ab_words, "  left: the mark"); }
+    press(BTN_GLO); ok(rn_page == PG_MIDI, "GLO: round to MIDI");
     /* MIDI out: play 4 bars and read what leaves */
     if (RN.play) press(BTN_PLAY);
     kn[K_CHOP] = 10; kn[K_ROLLS] = 10; kn[K_GAPS] = 6; kn[K_MO_CLOCK] = 1; kn[K_MP_SLICE] = MP_MIDI; kn[K_MP_BASS] = MP_BOTH; kn[K_MP_PAD] = MP_MIDI; run(200);

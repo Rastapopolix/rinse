@@ -329,6 +329,33 @@ static void draw_page(void)
         }
     }
 }
+/* ---- ABOUT: the maker's mark (mark.h) under the name and the build; KNOB 1: who made it ---- */
+#include "mark.h"
+static uint8_t ab_words;
+static void draw_about(void)
+{
+    static const uint16_t INK[16] = {0, INK_BRK, DIM_BRK, INK_BASS, DIM_BASS, INK_PAD, DIM_PAD, C_HOT};
+    static const char *const BY[] = {"BY THEO DAINIS", "ON TESSERA'S", "PLATFORM, FROM", "MELODEE, FELUCCA", "AND FM1-BASE"};
+    char b[16];
+    int32_t x, y, i;
+    if (ab_words) {
+        c_text(60 - (6 * 5 - 1), 4, "RINSE", 2, INK_BRK);
+        c_text(60 - c_tw(SW_BUILD) / 2, 22, SW_BUILD, 1, C_HOT);
+        str_cpy(b, "LOAD ", 8); num(b + 5, (int32_t)(rn_cpu_q8 * 100u >> 8)); str_cpy(b + str_len(b), "%", 2);
+        c_text(60 - c_tw(b) / 2, 32, b, 1, DIM_BRK);
+        for (i = 0; i < 120; i += 2) c_px(i, 43, DIM_BRK);
+        for (i = 0; i < 5; i++) c_text(60 - c_tw(BY[i]) / 2, 49 + 10 * i, BY[i], 1, i ? INK_PAD : INK_BASS);
+        c_text(60 - c_tw("GPL-3.0") / 2, 100, "GPL-3.0", 1, DIM_BRK);
+        c_text(60 - c_tw("KNOB 1: BACK") / 2, 112, "KNOB 1: BACK", 1, DIM_BRK);
+        return;
+    }
+    for (y = c_oy; y < c_oy + 60; y++)
+        for (x = 0; x < C_N; x++) { const uint32_t v = MARK[(y * C_N + x) >> 1] >> (x & 1 ? 4 : 0) & 15u; if (v) c_px(x, y, INK[v]); }
+    x = C_N - 1 - c_tw(SW_BUILD);
+    c_box(0, 0, 31, 9, RN_BG); c_text(1, 1, "RINSE", 1, INK_BRK);
+    c_box(x - 1, 0, C_N - x + 1, 9, RN_BG); c_text(x, 1, SW_BUILD, 1, DIM_BRK);
+    c_box(71, 10, 49, 9, RN_BG); c_text(72, 11, "KNOB 1 >", 1, DIM_BRK);
+}
 static void draw_half(int32_t oy)
 {
     static uint8_t have;
@@ -345,6 +372,6 @@ static void draw_half(int32_t oy)
     else if (rn_page == PG_PAD) { c_ink = INK_PAD; c_dim = DIM_PAD; }
     else if (rn_page >= PG_MIDI) { c_ink = INK_OUT; c_dim = DIM_OUT; }
     else { c_ink = INK_BRK; c_dim = DIM_BRK; }
-    if (rn_page == PG_CHOP) draw_chop(); else if (rn_page == PG_BSTEP) draw_steps(); else draw_page();
+    if (rn_page == PG_CHOP) draw_chop(); else if (rn_page == PG_BSTEP) draw_steps(); else if (rn_page == PG_ABOUT) draw_about(); else draw_page();
     cv_blit(0, (uint32_t)oy);
 }
