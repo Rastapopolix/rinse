@@ -12,6 +12,6 @@ font = base64.b64encode(open('web/sim/tessera-mono.woff', 'rb').read()).decode()
 wasm = base64.b64encode(open('build/sim/rinse.wasm', 'rb').read()).decode()
 import urllib.parse
 slices = urllib.parse.quote(open('docs/img/slices.svg').read().strip())
-open('build/sim/index.html', 'w').write(h.replace('@@FONT@@', font).replace('@@WASM@@', wasm).replace('@@SLICES@@', slices))
+open('build/sim/index.html', 'w').write(h.replace('@@FONT@@', font).replace('@@WASM@@', wasm).replace('@@SLICES@@', slices).replace('@@SHELL@@', open('web/sim/shell.js').read()))
 P
 ls -l build/sim
