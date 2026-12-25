@@ -32,6 +32,9 @@
 .state { border: 2px solid var(--ink); padding: 16px 20px; }
 @media (max-width: 900px) { .hero { grid-template-columns: 1fr; } .hero .screen { width: 100%; max-width: 480px; height: auto; } .cols { grid-template-columns: 1fr; } .gallery { grid-template-columns: repeat(2, 1fr); } .keys { grid-template-columns: repeat(6, 1fr); } }
 </style>
+<style>
+.by { display: flex; flex-wrap: wrap; gap: 24px; align-items: center; } .by img { width: 184px; height: 184px; flex: none; border: 2px solid #FF58B0; image-rendering: pixelated; } .by p { flex: 1 1 320px; margin: 0; max-width: 66ch; }
+</style>
 </head>
 <body>
 <span class="slices" aria-hidden="true"></span>
@@ -122,10 +125,10 @@
   </div>
 </section>
 
-<footer>Rinse is by Theo Dainis, GPL-3.0, built on <a href="https://github.com/Rastapopolix/tessera">Tessera</a>'s FM-1
+<footer class="by"><img class="pix" src="img/mark.png" width="184" height="184" alt="Theo Dainis's maker's mark: a herdboy playing a flute, riding an ox home, cut into sixteen slices"><p>Rinse is by Theo Dainis, GPL-3.0, built on <a href="https://github.com/Rastapopolix/tessera">Tessera</a>'s FM-1
 platform (from Melodee, Felucca and fm1-base). Its bass steps and pad come from Soft Wax. The built-in break is
 programmed from nothing (<code>tools/make_break.py</code>), so it can ship. M-VAVE and FM-1 are trademarks of their
-respective owners.</footer>
+respective owners.</p></footer>
 </div>
 <span class="slices" aria-hidden="true"></span>
 </body>
