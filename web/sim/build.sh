@@ -10,6 +10,8 @@ import base64
 h = open('web/sim/page.html').read()
 font = base64.b64encode(open('web/sim/tessera-mono.woff', 'rb').read()).decode()
 wasm = base64.b64encode(open('build/sim/rinse.wasm', 'rb').read()).decode()
-open('build/sim/index.html', 'w').write(h.replace('@@FONT@@', font).replace('@@WASM@@', wasm))
+import urllib.parse
+slices = urllib.parse.quote(open('docs/img/slices.svg').read().strip())
+open('build/sim/index.html', 'w').write(h.replace('@@FONT@@', font).replace('@@WASM@@', wasm).replace('@@SLICES@@', slices))
 P
 ls -l build/sim

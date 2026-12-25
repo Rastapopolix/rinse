@@ -1,6 +1,7 @@
 name: Device build
 
-# Builds Rinse's FM-1 package with Tessera's platform and keeps it as an artifact.
+# Builds Rinse's FM-1 package with Tessera's platform and keeps it as an artifact; on main, the dev pre-release and the
+# site (docs/ with the simulator and the newest package beside it).
 on:
   push:
   workflow_dispatch:
@@ -73,6 +74,11 @@ jobs:
         if: always()
         run: |
           python3 tools/audio_calls.py tessera/build/melodee.dis | while IFS= read -r line; do echo "::notice title=audio::$line"; done
+      - name: The break block (one, where the install page looks) and baking a break into this build
+        run: |
+          python -m pip install numpy scipy
+          make break
+          node web/break_test.mjs "$(ls tessera/build/rinse*.fwsc | head -1)"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -80,3 +86,113 @@ jobs:
           path: |
             tessera/build/rinse*.fwsc
             build.log
+
+  publish-dev:
+    needs: build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-22.04
+    concurrency: dev-release
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: rinse
+      - name: Publish the dev pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          NUMBER: ${{ needs.build.outputs.number }}
+        run: |
+          set -e
+          f=$(find . -name 'rinse*.fwsc' | head -1)
+          [ -n "$f" ] || { echo "no package in the artifact"; exit 1; }
+          cp "$f" rinse.fwsc
+          notes="Build $NUMBER, the newest Rinse build from main ($(echo "$GITHUB_SHA" | cut -c1-7), $(date -u '+%Y-%m-%d %H:%M UTC')). Not a release: replaced at every merge. Install rinse.fwsc with the web installer's local file option."
+          if gh release view dev >/dev/null 2>&1; then
+            gh api -X PATCH "repos/$GH_REPO/git/refs/tags/dev" -f sha="$GITHUB_SHA" -F force=true >/dev/null
+            gh release edit dev --prerelease --title "Rinse build $NUMBER (dev)" --notes "$notes"
+            gh release upload dev rinse.fwsc --clobber
+          else
+            gh release create dev rinse.fwsc --prerelease --target "$GITHUB_SHA" --title "Rinse build $NUMBER (dev)" --notes "$notes"
+          fi
+
+  # Every merge to main: the site (docs/) with the newest package beside it, so the install page
+  # (https://rastapopolix.github.io/rinse/install/) can load it from its own address (GitHub's release downloads
+  # can't be read by a page on another site). Needs Settings > Pages > Source: GitHub Actions.
+  sim:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libharfbuzz-dev libfribidi-dev libraqm-dev
+          python -m pip install Pillow
+      - name: clang for WebAssembly
+        run: sudo apt-get install -y clang lld
+      - name: Build the web simulator
+        run: web/sim/build.sh
+      - name: The simulator takes a break from the editor (Node, no browser)
+        run: node web/sim_break_test.mjs build/sim/rinse.wasm
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sim
+          path: build/sim
+
+  pages:
+    needs: [build, sim]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-22.04
+    concurrency: pages
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      # Merges close together can finish out of order: a run no longer main's newest deploys nothing, so it can't put
+      # an older site over a newer one (pages-check.yml then makes sure the newest one did deploy)
+      - name: Still main's newest?
+        id: newest
+        run: |
+          head=$(git ls-remote "https://github.com/$GITHUB_REPOSITORY" refs/heads/main | cut -f1)
+          if [ "$head" = "$GITHUB_SHA" ]; then echo "go=1" >> "$GITHUB_OUTPUT"; else echo "main is at $head now: not deploying $GITHUB_SHA"; fi
+      - if: steps.newest.outputs.go == '1'
+        uses: actions/checkout@v4
+      - if: steps.newest.outputs.go == '1'
+        uses: actions/download-artifact@v4
+        with:
+          name: rinse
+          path: pkg
+      - if: steps.newest.outputs.go == '1'
+        uses: actions/download-artifact@v4
+        with:
+          name: sim
+          path: site/sim
+      - name: Lay out the site
+        if: steps.newest.outputs.go == '1'
+        env:
+          NUMBER: ${{ needs.build.outputs.number }}
+        run: |
+          set -e
+          mkdir -p site
+          cp -r docs/. site/
+          f=$(find pkg -name 'rinse*.fwsc' | head -1)
+          [ -n "$f" ] || { echo "no package in the artifact"; exit 1; }
+          cp "$f" site/rinse.fwsc
+          printf '{"build":"%s","commit":"%s","builtAt":"%s"}\n' "$NUMBER" "$GITHUB_SHA" "$(date -u '+%Y-%m-%d %H:%M UTC')" > site/build.json
+      - if: steps.newest.outputs.go == '1'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deploy
+        if: steps.newest.outputs.go == '1'
+        uses: actions/deploy-pages@v4
