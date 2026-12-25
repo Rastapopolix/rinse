@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
-"""The site's pictures, from the firmware's own: the built-in break's slices (dsp/break_data.h's ring) as the strip
-across each page and as the icon, and the card for links (og.png) with the CHOP screen and Tessera's 5 x 7 letters.
+"""The site's pictures: the built-in break's slices (dsp/break_data.h's ring) as the strip across each page, the card for
+links (og.png) with the CHOP screen and Tessera's 5 x 7 letters, and the icon, Rinse's logo.
 
   python3 tools/gen_site_art.py      (Pillow; after tests/app_test has written build/chopped.ppm)"""
 import math
@@ -31,17 +31,33 @@ for s in range(16):
 <g fill="{YEL}">{"".join(cells)}</g></svg>
 ''')
 
-# the icon: the ring of 16 slices, each as loud as its first bar
+# the icon: Rinse's logo, hot pink on black (one of Tessera's inks; the family's logos have one each). A bar of sixteen
+# slices: kicks solid, snares in three bands, hats short, and one kick jumped out of line
+def wedges():                                            # (from, to, inner, outer, pushed out by), degrees, 32 x 32
+    for s in range(16):
+        a0 = -90 + s * 22.5 + 2.5 - 11.25
+        if s in (4, 7, 9, 12):
+            for r0, r1 in ((4.6, 6.6), (8.1, 10.1), (11.6, 13.6)):
+                yield a0, a0 + 17.5, r0, r1, 0
+        elif s in (0, 2, 10, 11):
+            yield a0, a0 + 17.5, 4.6, 13.6, 2 if s == 2 else 0
+        else:
+            yield a0, a0 + 17.5, 9.4, 13.6, 0
+
+
+def at(r, a, mid, out):
+    return (16 + r * math.cos(math.radians(a)) + out * math.cos(math.radians(mid)),
+            16 + r * math.sin(math.radians(a)) + out * math.sin(math.radians(mid)))
+
+
 seg = []
-for s in range(16):
-    a0, a1 = (s * 22.5 + 2 - 90) * math.pi / 180, ((s + 1) * 22.5 - 2 - 90) * math.pi / 180
-    r0, r1 = 5.5, 7 + 8.5 * ring[s * 6] / 255
-    p = [(16 + r * math.cos(a), 16 + r * math.sin(a)) for r, a in ((r0, a0), (r1, a0), (r1, a1), (r0, a1))]
-    col = PINK if cls[s] == 1 else YEL
-    seg.append(f'<path fill="{col}" d="M{p[0][0]:.2f} {p[0][1]:.2f}L{p[1][0]:.2f} {p[1][1]:.2f}A{r1:.2f} {r1:.2f} 0 0 1 {p[2][0]:.2f} {p[2][1]:.2f}L{p[3][0]:.2f} {p[3][1]:.2f}A{r0} {r0} 0 0 0 {p[0][0]:.2f} {p[0][1]:.2f}Z"/>')
+for a0, a1, r0, r1, out in wedges():
+    p = [at(r, a, (a0 + a1) / 2, out) for r, a in ((r1, a0), (r1, a1), (r0, a1), (r0, a0))]
+    q = [f"{x:.2f} {y:.2f}" for x, y in p]
+    seg.append(f"M{q[0]}A{r1} {r1} 0 0 1 {q[1]}L{q[2]}A{r0} {r0} 0 0 0 {q[3]}z")
 (IMG / "icon.svg").write_text(f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
-<!-- Made by tools/gen_site_art.py: Rinse's ring, the snares pink -->
-<rect width="32" height="32" rx="4" fill="#000"/>{"".join(seg)}</svg>
+<!-- Made by tools/gen_site_art.py: Rinse's logo -->
+<rect width="32" height="32" fill="#000"/><path fill="{PINK}" d="{"".join(seg)}"/></svg>
 ''')
 
 # the card: the CHOP screen, and the name in the FM-1's letters
@@ -83,18 +99,14 @@ for s in range(16):
         og.paste(PINK if cls[s] == 1 else YEL, (640 + s * 30 + b * 4, 540 - hh, 640 + s * 30 + b * 4 + 3, 540))
 og.save(IMG / "og.png")
 
-# the icon as pictures too (a phone's home screen, browsers without SVG icons): drawn large, the ring's 16 slices
+# the icon as pictures too (a phone's home screen, browsers without SVG icons): drawn eight times as large, then reduced
 for size, name in ((180, "icon-180.png"), (32, "favicon-32.png")):
-    k = 8
-    big = Image.new("RGB", (size * k, size * k), "#000000")
     from PIL import ImageDraw
+    k = size * 8 / 32
+    big = Image.new("RGB", (size * 8, size * 8), "#000000")
     d = ImageDraw.Draw(big)
-    c, R = size * k / 2, size * k / 2
-    for s in range(16):
-        a0, a1 = s * 22.5 + 2 - 90, (s + 1) * 22.5 - 2 - 90
-        r1 = R * (7 + 8.5 * ring[s * 6] / 255) / 16
-        d.pieslice([c - r1, c - r1, c + r1, c + r1], a0, a1, fill=PINK if cls[s] == 1 else YEL)
-    r0 = R * 5.5 / 16
-    d.ellipse([c - r0, c - r0, c + r0, c + r0], fill="#000000")
+    for a0, a1, r0, r1, out in wedges():
+        arc = [a0 + (a1 - a0) * n / 24 for n in range(25)]
+        d.polygon([(x * k, y * k) for x, y in [at(r1, a, (a0 + a1) / 2, out) for a in arc] + [at(r0, a, (a0 + a1) / 2, out) for a in reversed(arc)]], fill=PINK)
     big.resize((size, size), Image.LANCZOS).save(IMG / name)
 print("slices.svg, icon.svg, og.png, icon-180.png, favicon-32.png")
