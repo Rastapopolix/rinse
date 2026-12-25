@@ -27,7 +27,7 @@
 <div class="wrap">
 <header class="top"><a class="brand" href="../"><img src="../img/brand.svg" alt="">RINSE</a><nav aria-label="Pages"><a href="./" aria-current="page">INSTALL</a><a href="../editor/">BREAK EDITOR</a><a href="../sim/">TRY</a><a href="../manual/">MANUAL</a><button type="button" id="theme">DAY</button></nav></header>
 <div class="hero">
-  <canvas id="ring" class="pix" width="120" height="120" role="img" aria-label="The break's sixteen slices round a ring. While installing they light one by one."></canvas>
+  <canvas id="ring" class="pix" width="120" height="120" role="img" aria-label="Rinse's logo: sixteen slices round a ring. While installing they fill one by one."></canvas>
   <div>
     <span class="tag">OVER USB, FROM THIS PAGE</span>
     <h1>INSTALL</h1>
@@ -80,34 +80,44 @@ page uses Tessera installer's update code (fm1ota.js, fm1pkg.js); your break goe
 import { Updater, TESSERA_LOADER, STOCK_LOADER } from "./fm1ota.js";
 import { Package, productOf, logicalImage } from "./fm1pkg.js";
 import { bakeIn, builtIn, readBlock } from "../rinsebreak.js";
+import { logo, paint, OUT } from "../logo.js";
 const RINSE = "FM-1_746";
 const LOADER_MARK = Array.from("FELUCCA-LOADER-1", (c) => c.charCodeAt(0));
 const $ = (id) => document.getElementById(id);
 const say = (s) => { $("status").textContent = s; };
 const log = (s) => { $("log").textContent += s + "\n"; };
-let pkg = null, mine = null, writing = false, pct = null;
+let pkg = null, mine = null, writing = false;
 const lock = (on) => { writing = on; $("go").disabled = on || !pkg; $("local").disabled = on; $("brk-file").disabled = on; };
 addEventListener("beforeunload", (e) => { if (writing) { e.preventDefault(); e.returnValue = ""; } });
 
-/* the ring: the break's sixteen slices, each as loud as its ring says; installing, they light one by one */
-const cx = $("ring").getContext("2d");
-let ringOf = null, kindsOf = null;
-function draw() {
-  const css = getComputedStyle(document.documentElement), C = (n) => css.getPropertyValue(n).trim();   /* the page's inks: day or night */
-  cx.clearRect(0, 0, 120, 120);
-  for (let s = 0; s < 16; s++) for (let b = 0; b < 6; b++) {
-    const v = ringOf ? ringOf[s * 6 + b] / 255 : 0.55 + 0.3 * Math.sin(s * 1.7 + b);
-    const a0 = ((s * 6 + b) / 96 * 2 - 0.5) * Math.PI, a1 = ((s * 6 + b + 0.8) / 96 * 2 - 0.5) * Math.PI;
-    const lit = pct === null ? true : s < Math.floor(pct / 100 * 16 + 0.0001);
-    const snare = kindsOf ? kindsOf[s] === 1 : s % 4 === 2;
-    cx.fillStyle = lit ? (snare ? C("--bass") : C("--ink")) : C("--line");
-    cx.beginPath(); cx.arc(60, 60, 26 + 30 * v, a0, a1); cx.arc(60, 60, 24, a1, a0, true); cx.fill();
-  }
-  cx.fillStyle = C("--ink"); cx.font = '8px "Tessera Mono", monospace'; cx.textAlign = "center";
-  cx.fillText(pct === null ? "RINSE" : `${Math.floor(pct)}%`, 60, 63);
+/* the ring: the logo's sixteen slices fill as the install goes (logo.js), gliding to where it is. Done: one jumps out of line, as in
+   the logo, and the name. Failed: the ring dims and the slice it stopped at blinks */
+const cx = $("ring").getContext("2d"), calm = matchMedia("(prefers-reduced-motion: reduce)");
+const way = { to: null, at: 0, end: 0, stop: 0 };             /* to: per cent, null at rest; at: where it has glided to; end, stop: when it was done, or failed */
+function look(now) {
+  const { to, at, end, stop } = way, css = getComputedStyle(document.documentElement), C = (n) => css.getPropertyValue(n).trim();
+  const st = stop ? { pct: at, stopped: true, blink: calm.matches || now - stop > 3000 || Math.floor((now - stop) / 350) % 2 === 0, word: "STOP" }
+    : to === null || end ? { pct: 100, jump: end && !calm.matches ? Math.min(OUT, Math.ceil((now - end) / 30) * 0.7) : OUT, word: "RINSE" }
+    : { pct: Math.min(99.9, at), word: `${Math.floor(to)}%` };
+  paint(cx, logo(st), document.documentElement.classList.contains("day") ? [C("--bass"), "#b07a78", C("--hot")] : [C("--bass"), "#aa3a75", C("--hot")]);
 }
-document.fonts.ready.then(draw); draw(); addEventListener("themechange", draw);
-const bar = (p) => { $("bar").hidden = p === null; if (p !== null) $("bar").firstChild.style.width = `calc(${p}% - 4px)`; pct = p; draw(); };
+let last = 0, going = false;
+function frame(now) {
+  if (way.to !== null && !way.stop && !way.end) {
+    way.at = calm.matches ? way.to : way.at + (way.to - way.at) * (1 - Math.exp(-Math.min(100, now - last) / 250));
+    if (way.to >= 100 && way.at > 99.5) way.end = now;
+  }
+  last = now; look(now);
+  going = way.to !== null && !(way.end && now - way.end > 200) && !(way.stop && now - way.stop > 3000);
+  if (going) requestAnimationFrame(frame);
+}
+function ring(pct, failed) {
+  if (failed) way.stop = performance.now();
+  else { if (pct === null || way.to === null || way.stop || pct < way.to - 1) Object.assign(way, { at: 0, end: 0, stop: 0 }); way.to = pct; }
+  if (!going) { going = true; last = performance.now(); requestAnimationFrame(frame); }
+}
+ring(null); addEventListener("themechange", () => look(performance.now()));
+const bar = (p) => { $("bar").hidden = p === null; if (p !== null) $("bar").firstChild.style.width = `calc(${p}% - 4px)`; ring(p); };
 
 /* a package is Rinse's: its identity, intact blocks (Package checks the CRCs), Tessera's update loader, a break block */
 function check(raw) {
@@ -121,7 +131,7 @@ function check(raw) {
   return raw;
 }
 function useBuiltIn(raw) {
-  try { const b = builtIn(raw); if (!mine) { ringOf = b.ring; kindsOf = b.kinds; draw(); } return b; }
+  try { return builtIn(raw); }
   catch (e) { log(`the package's break: ${e.message}`); return null; }
 }
 (async () => {
@@ -150,7 +160,7 @@ $("local").addEventListener("change", async () => {
 /* your break: from the editor (this tab's sessionStorage), or a .rinse file */
 function haveMine(b, from) {
   const r = readBlock(b);
-  mine = b; ringOf = r.ring; kindsOf = r.kinds; draw();
+  mine = b;
   $("brk-name").textContent = `${r.name || "MY BREAK"} · ${r.bpm} BPM · ${from}`;
   $("b-own").disabled = false; $("b-own").checked = true;
 }
@@ -164,11 +174,6 @@ $("brk-file").addEventListener("change", async () => {
   try { haveMine(new Uint8Array(await f.arrayBuffer()), f.name); say(""); }
   catch (e) { say(`${f.name}: ${e.message}`); }
 });
-document.querySelectorAll('input[name="brk"]').forEach((r) => r.addEventListener("change", () => {
-  if ($("b-in").checked && pkg) { const b = useBuiltIn(pkg); if (b) { ringOf = b.ring; kindsOf = b.kinds; draw(); } }
-  else if (mine) { const r2 = readBlock(mine); ringOf = r2.ring; kindsOf = r2.kinds; draw(); }
-}));
-
 const WORDS = {
   start: "Asking the FM-1 to update...", verify: "The FM-1 checks the package...", loader: "Starting the update loader...",
   write: "Writing. Don't unplug the FM-1.", reboot: "Restarting...", done: "Done. The FM-1 runs Rinse.",
@@ -219,7 +224,7 @@ async function flash() {
     else say((e && ERR[e.code] ? ERR[e.code] + (e.code === "mismatch" ? e.detail : "") : `Error: ${e && e.message}`));
     log(String(e && e.stack || e));
   }
-  if (!done) bar(null);
+  if (!done) { $("bar").hidden = true; ring(null, true); }
   lock(false);
 }
 $("go").addEventListener("click", flash);

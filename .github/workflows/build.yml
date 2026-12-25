@@ -141,6 +141,8 @@ jobs:
         run: web/sim/build.sh
       - name: The simulator takes a break from the editor (Node, no browser)
         run: node web/sim_break_test.mjs build/sim/rinse.wasm
+      - name: The install page's logo
+        run: node web/logo_test.mjs
       - uses: actions/upload-artifact@v4
         with:
           name: sim
