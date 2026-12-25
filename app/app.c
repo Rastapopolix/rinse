@@ -320,7 +320,8 @@ static void app_frame(uint32_t m)
 {
     static uint32_t drawn, dirty, black_was, white_was, latched, fine, oct_used;
     const uint32_t save = fm1_in.buttons >> BTN_SAVE & 1u;
-    uint32_t press = fm1_input_edges(0), notes = fm1_in.notes, white = 0, black = 0, k, w = 0, bk = 0, i, down;
+    uint32_t press = fm1_input_edges(0), notes = fm1_in.notes, white = 0, black = 0, k, w = 0, bk = 0, i, down, hand = press | notes;   /* (hand: something touched: the power-on ends) */
+    if (!boot_ms) boot_ms = fm1_ms ? fm1_ms : 1u;
     if (rn_ram[1] && rn_dec < RN_BLKS) { uint32_t to = rn_dec + 8u > RN_BLKS ? RN_BLKS : rn_dec + 8u; rinse_decode4(rinse_break()->ad, rn_ram[1], rn_dec, to); rn_dec = to; }
     (void)fm1_input_note_edges();
     for (k = 0; k < 27u; k++) { if (key_black(k)) black |= (notes >> k & 1u) << bk++; else white |= (notes >> k & 1u) << w++; }
@@ -374,12 +375,15 @@ static void app_frame(uint32_t m)
     {
         int32_t t = pn_take(0, fm1_enc_take(0)), p = (int32_t)rn_page + t;
         rn_page = (uint8_t)(p < 0 ? 0 : p >= (int32_t)PAGES ? (int32_t)PAGES - 1 : p);
+        hand |= (uint32_t)t;
         t = pn_take(1, fm1_enc_take(1));                /* ALGORITHM: the next chop, the one before */
+        hand |= (uint32_t)t;
         if (t) { RN.seed += (uint32_t)t; say(t > 0 ? "NEXT" : "LAST"); }
-        (void)pn_take(6, fm1_enc_take(6));
+        hand |= (uint32_t)pn_take(6, fm1_enc_take(6));
         for (i = 0; i < 4u; i++) {
             t = pn_take(2u + i, fm1_enc_take(2u + i));
             if (!t) continue;
+            hand = 1;
             if (rn_page == PG_ABOUT) { ab_words = !i ? t > 0 : ab_words; continue; }   /* KNOB 1 right: the words; left: the mark */
             k = page_knob(i);
             c_mark = (uint8_t)(i + 1u); c_mark_ms = fm1_ms;
@@ -399,7 +403,8 @@ static void app_frame(uint32_t m)
         else { i = w++; on = RN.bkeys >> i & 1u || RN.pkeys >> i & 1u || (!bass && rn_page != PG_PAD && RN.head == i) || (rn_page == PG_BSTEP && RN.bt_note[bt_pos] && bt_key_note(i) == RN.bt_note[bt_pos]); }
         fm1_led_key(14u + k, on);
     }
-    if (dirty || !drawn || fm1_ms - drawn >= 50u) {     /* the top half, and the lower one the frame after: a moving line hardly breaks */
+    if (!boot_done && (hand || RN.play)) { boot_done = 1; dirty = drawn = 0; }
+    if (dirty || !drawn || fm1_ms - drawn >= (boot_done ? 50u : 33u)) {     /* the top half, and the lower one the frame after: a moving line hardly breaks */
         if (!dirty) drawn = fm1_ms ? fm1_ms : 1u;
         gfx_frame(1); draw_half(dirty ? 120 : 0); gfx_frame(0);
         dirty ^= 1u;
