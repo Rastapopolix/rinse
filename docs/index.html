@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rinse: drum breaks, chopped, for the FM-1 (test build)</title>
+<meta name="description" content="Rinse: a firmware for the M-VAVE FM-1 that chops and layers drum breaks, with an 808 bass and a pad. Your own break, cut in the browser. A Tessera edition, in testing.">
+<link rel="icon" href="img/icon.svg" type="image/svg+xml">
+<link rel="icon" href="img/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="img/icon-180.png">
+<meta name="theme-color" content="#000000">
+<meta property="og:title" content="Rinse">
+<meta property="og:description" content="Drum breaks, chopped, for the M-VAVE FM-1: sixteen slices, an 808 and a pad. Your own break, cut in the browser.">
+<meta property="og:image" content="https://rastapopolix.github.io/rinse/img/og.png">
+<link rel="stylesheet" href="rinse.css">
+<style>
+.hero { display: grid; grid-template-columns: 480px 1fr; gap: 48px; align-items: center; margin: 16px 0 8px; }
+.hero .screen { width: 480px; height: 480px; display: block; }
+.hero .row { margin-top: 28px; }
+.cols { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; }
+.cols h3 { margin-top: 8px; }
+.cols .bass { color: var(--bass); } .cols .pad { color: var(--pad); }
+.gallery { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-top: 8px; }
+.gallery figure { margin: 0; }
+.gallery img { width: 100%; display: block; }
+.gallery figcaption { font: 13px/1.3 var(--px); text-transform: uppercase; color: var(--soft); margin-top: 6px; }
+.keys { display: grid; grid-template-columns: repeat(11, 1fr); gap: 4px; margin: 20px 0 8px; }
+.keys span { font: 12px/1.2 var(--px); text-transform: uppercase; border: 2px solid var(--ink); padding: 10px 2px 8px; text-align: center; color: var(--ink); }
+.keys span.held { border-color: var(--hot); color: var(--hot); }
+.keys span.mute { border-color: var(--bass); color: var(--bass); }
+.keys small { display: block; color: var(--soft); font-size: 10px; margin-top: 4px; }
+.state { border: 2px solid var(--ink); padding: 16px 20px; }
+@media (max-width: 900px) { .hero { grid-template-columns: 1fr; } .hero .screen { width: 100%; max-width: 480px; height: auto; } .cols { grid-template-columns: 1fr; } .gallery { grid-template-columns: repeat(2, 1fr); } .keys { grid-template-columns: repeat(6, 1fr); } }
+</style>
+</head>
+<body>
+<span class="slices" aria-hidden="true"></span>
+<div class="wrap">
+<header class="top"><a class="brand" href="./"><img src="img/icon.svg" alt="">RINSE</a><nav aria-label="Pages"><a href="install/">INSTALL</a><a href="editor/">BREAK EDITOR</a><a href="sim/">TRY</a><a href="manual/">MANUAL</a><a href="https://github.com/Rastapopolix/rinse">SOURCE</a></nav></header>
+
+<div class="hero">
+  <img class="screen pix" src="img/screen-chopped.png" width="240" height="240" alt="Rinse's CHOP page on the FM-1: sixteen slices of a break round a ring, the one playing lit, the chop drawn inside">
+  <div>
+    <span class="tag">A TESSERA EDITION · TEST BUILD</span>
+    <h1>RINSE</h1>
+    <p class="lede">Drum breaks, chopped, on the M-VAVE FM-1. A break cut into sixteen slices, rearranged as it plays,
+    an 808 under it and a pad over it. Bring your own break: the editor cuts it in your browser.</p>
+    <div class="row">
+      <a class="btn go" href="install/">INSTALL</a>
+      <a class="btn" href="sim/">TRY IN THE BROWSER</a>
+      <a class="btn" href="editor/">BREAK EDITOR</a>
+      <a class="btn" href="manual/">MANUAL</a>
+    </div>
+  </div>
+</div>
+
+<section aria-labelledby="what">
+  <h2 id="what"><span class="no">01</span>WHAT IT DOES</h2>
+  <div class="cols">
+    <div><h3>THE CHOPPER</h3>
+      <p>The break plays straight, a slice an eighth. Turn up <b>CHOP</b> and steps play other slices: a snare for a snare
+      at first, then any slice, now and then backwards. <b>ROLL</b> cuts slices into quick hits, <b>GAPS</b> leaves some
+      out, and <b>EDIT</b> says how often it all changes, or locks it. The first step and the backbeat stay put, so it
+      still feels like the same break. ALGORITHM turns to the next chop, and back.</p></div>
+    <div><h3 class="bass">THE 808</h3>
+      <p>A bass line made from the chop: the root under every kick, a long note left to ring, or a riff through the
+      scale, in the key you set. Or write your own on <b>BSTEP</b>, a ring of steps as on Soft Wax, or record it from
+      the keys. Decay, slide, punch, drive and tone, and the break ducks under it.</p></div>
+    <div><h3 class="pad">THE PAD</h3>
+      <p>A chord held over it all: minor, seventh, ninth, suspended or a fifth, swelling in and ducking under the kick.
+      A white key on its page moves it to another degree; MOVE takes the harmony away and home every few bars.</p></div>
+  </div>
+</section>
+
+<section aria-labelledby="hands">
+  <h2 id="hands"><span class="no">02</span>UNDER YOUR HANDS</h2>
+  <p>The sixteen white keys are the slices: pressed, a slice plays at once; held, it repeats every eighth. The eleven
+  black keys are the moves, under the labels printed on them:</p>
+  <div class="keys" aria-label="The black keys">
+    <span>THROW<small>OP1</small></span><span>STUTTER<small>OP2</small></span><span>REVERSE<small>OP3</small></span><span>DROP<small>OP4</small></span>
+    <span class="held">CRUNCH<small>OP5</small></span><span class="held">PITCH<small>OP6</small></span><span class="held">FILTER<small>PIT</small></span><span class="held">SPACE<small>GLO</small></span><span class="held">HALF<small>MONO</small></span>
+    <span class="mute">BRK<small>POLY</small></span><span class="mute">BASS<small>&nbsp;</small></span>
+  </div>
+  <p class="note">THROW sends the next snare into the echo; STUTTER repeats the slice sounding; DROP leaves the bass alone
+  until the next bar. The five outlined in white work while you hold them. The last two mute the break and the bass.</p>
+  <div class="gallery">
+    <figure><img class="pix" src="img/screen-mix.png" alt="The MIX page"><figcaption>MIX: the break, bass, pad, echo</figcaption></figure>
+    <figure><img class="pix" src="img/screen-bass.png" alt="The BASS page"><figcaption>BASS: the made line</figcaption></figure>
+    <figure><img class="pix" src="img/screen-bstep.png" alt="The BSTEP page"><figcaption>BSTEP: your own steps</figcaption></figure>
+    <figure><img class="pix" src="img/screen-pad.png" alt="The PAD page"><figcaption>PAD: the chord</figcaption></figure>
+  </div>
+</section>
+
+<section aria-labelledby="own">
+  <h2 id="own"><span class="no">03</span>YOUR OWN BREAK</h2>
+  <p>Open a recording in the <a href="editor/">break editor</a>, mark two bars, put the sixteen slices on their hits
+  (or let it find them), and say what each starts with: kick, snare or hat. Listen to it as Rinse will, try it in the
+  simulator, then install Rinse with it. Nothing is uploaded: the editor works on your computer, and the break goes
+  into the firmware as it is sent to the FM-1.</p>
+  <p><a class="btn" href="editor/">OPEN THE BREAK EDITOR</a></p>
+</section>
+
+<section aria-labelledby="gear">
+  <h2 id="gear"><span class="no">04</span>WITH YOUR OTHER GEAR</h2>
+  <p><b>MIDI out</b> over USB or, with USB HOST on, to up to four devices on a hub: the clock, and the slices, bass and
+  pad each played here, sent out, or both. The slices go out as notes for an <b>Octatrack</b>'s SLICES map (OS 1.40 on)
+  or a sampler's pads, so Rinse can chop a break that lives on another machine. <b>MIDI in</b> takes a clock, the bass,
+  the pad and the slices on their channels, and CCs for every knob and move.</p>
+  <p>With a <b>monome crow</b> on the hub: four outputs of clock, beats, bars, kicks, snares, hats, slices or the bass
+  at 1 V an octave; two inputs that move a knob or hold a move; and <b>Just Friends</b> and <b>W/</b> playing the bass
+  or the pad over crow's ii.</p>
+</section>
+
+<section aria-labelledby="state">
+  <h2 id="state"><span class="no">05</span>STATE</h2>
+  <div class="state">
+    <span class="px">TEST BUILDS</span>
+    <p>Rinse is new: these are test builds from <code>main</code>, and nothing is kept at power-off yet (the settings,
+    your steps, the MIDI and crow set-up start again each time; the break you installed stays). The install page puts
+    the newest build on, or Tessera back on at any time with Tessera's own installer. Reports and ideas:
+    <a href="https://github.com/Rastapopolix/rinse/issues">GitHub issues</a>.</p>
+  </div>
+</section>
+
+<footer>Rinse is by Theo Dainis, GPL-3.0, built on <a href="https://github.com/Rastapopolix/tessera">Tessera</a>'s FM-1
+platform (from Melodee, Felucca and fm1-base). Its bass steps and pad come from Soft Wax. The built-in break is
+programmed from nothing (<code>tools/make_break.py</code>), so it can ship. M-VAVE and FM-1 are trademarks of their
+respective owners.</footer>
+</div>
+<span class="slices" aria-hidden="true"></span>
+</body>
+</html>

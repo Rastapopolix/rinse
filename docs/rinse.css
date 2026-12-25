@@ -1,0 +1,72 @@
+/* SPDX-License-Identifier: GPL-3.0-only
+ * Rinse's look on the web: the FM-1's own. Tessera's 1-bit style, ink on black in MOSAIC's inks, as the screen draws
+ * them: the break yellow, the bass pink, the pad blue, MIDI and the outside world green, what you turn white. The one
+ * pixel face for everything that is the instrument's; a plain monospace for reading. The break's sixteen slices run
+ * across the top of every page (img/slices.svg, from the firmware's built-in break). */
+@font-face { font-family: "Tessera Mono"; font-display: block; src: url("tessera-mono.woff") format("woff"); }
+:root { --bg: #000000; --ink: #FFD020; --text: #E6E6E6; --soft: #A8A8A8; --dim: #5A4A10; --line: #2A2A2A;
+        --bass: #FF58B0; --pad: #88C0FF; --out: #60FF80; --hot: #F0F0F0;
+        --px: "Tessera Mono", ui-monospace, monospace;
+        --body: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace; color-scheme: dark; }
+* { box-sizing: border-box; }
+html { background: var(--bg); scroll-padding-top: 16px; }
+body { margin: 0; color: var(--text); font: 15px/1.7 var(--body); -webkit-font-smoothing: antialiased; }
+a { color: var(--ink); text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 2px; }
+a:hover, a:focus-visible { background: var(--ink); color: var(--bg); text-decoration: none; outline: none; }
+::selection { background: var(--ink); color: var(--bg); }
+.px { font-family: var(--px); font-weight: 400; text-transform: uppercase; letter-spacing: 0; }
+h1, h2, h3, h4 { font-family: var(--px); font-weight: 400; text-transform: uppercase; color: var(--ink); }
+b, strong { color: var(--hot); font-weight: 700; }
+img.pix, canvas.pix { image-rendering: pixelated; image-rendering: crisp-edges; }
+
+/* the slices: the break across the top, and again at the foot */
+.slices { display: block; width: 100%; height: 24px; background: url("img/slices.svg") 0 0 / 100% 100% no-repeat; image-rendering: pixelated; }
+.wrap { max-width: 980px; margin: 0 auto; padding: 0 24px; }
+header.top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; padding: 20px 0 24px;
+             font: 16px/1 var(--px); color: var(--ink); }
+header.top .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; padding: 2px 4px; }
+header.top .brand img { width: 24px; height: 24px; }
+header.top nav { display: flex; flex-wrap: wrap; gap: 6px 20px; }
+header.top nav a { text-decoration: none; padding: 2px 4px; }
+header.top nav a[aria-current] { background: var(--ink); color: var(--bg); }
+
+h1 { font-size: 56px; line-height: 1; margin: 24px 0 20px; }
+h2 { font-size: 24px; line-height: 1.2; margin: 64px 0 20px; padding-top: 20px; border-top: 4px solid var(--ink); display: flex; gap: 14px; }
+h2 .no { color: var(--soft); }
+section:nth-of-type(4n+2) h2, h2.bass { border-top-color: var(--bass); }
+section:nth-of-type(4n+3) h2, h2.pad { border-top-color: var(--pad); }
+section:nth-of-type(4n) h2, h2.out { border-top-color: var(--out); }
+h3 { font-size: 16px; margin: 36px 0 12px; }
+p, li { max-width: 66ch; }
+.lede { font-size: 17px; color: var(--hot); max-width: 52ch; }
+.tag { display: inline-block; font: 14px/1 var(--px); background: var(--ink); color: var(--bg); padding: 4px 6px 3px; }
+.tag.bass { background: var(--bass); } .tag.pad { background: var(--pad); } .tag.out { background: var(--out); }
+code, kbd { font: 14px var(--body); color: var(--hot); border: 1px solid var(--line); padding: 0 4px; }
+
+/* buttons: the FM-1's own keys, pixel letters in a box; the one that matters filled */
+.btn { display: inline-block; font: 18px/1 var(--px); text-transform: uppercase; padding: 10px 14px 8px; border: 2px solid var(--ink);
+       background: var(--bg); color: var(--ink); cursor: pointer; text-decoration: none; }
+.btn:hover, .btn:focus-visible { background: var(--ink); color: var(--bg); outline: none; }
+.btn.go { background: var(--ink); color: var(--bg); }
+.btn.go:hover, .btn.go:focus-visible { background: var(--hot); border-color: var(--hot); }
+.btn:disabled { opacity: .35; cursor: default; background: var(--bg); color: var(--ink); }
+.btn.small { font-size: 14px; padding: 6px 8px 4px; }
+.row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+
+table { border-collapse: collapse; width: 100%; margin: 16px 0 24px; font-size: 14px; }
+th { font: 14px/1.3 var(--px); text-transform: uppercase; color: var(--ink); text-align: left; white-space: nowrap; }
+th, td { border-bottom: 1px solid var(--line); padding: 8px 12px 8px 0; vertical-align: top; }
+footer { border-top: 4px solid var(--ink); margin-top: 80px; padding: 28px 0 56px; font-size: 13px; color: var(--soft); }
+input[type=file] { font: 13px var(--body); color: var(--text); max-width: 100%; }
+input[type=file]::file-selector-button { font: 16px/1 var(--px); padding: 8px 10px 6px; margin-right: 12px; border: 2px solid var(--ink);
+  background: var(--bg); color: var(--ink); cursor: pointer; }
+.status { margin: 16px 0; padding: 12px 16px; border: 2px solid var(--ink); color: var(--hot); }
+.status:empty { display: none; }
+.bar { height: 16px; border: 2px solid var(--ink); margin-top: 16px; position: relative; }
+.bar i { position: absolute; inset: 2px auto 2px 2px; background: var(--ink); width: 0; }
+.bar[hidden] { display: none; }
+details { margin-top: 16px; font-size: 13px; }
+summary { font: 16px/1 var(--px); cursor: pointer; color: var(--ink); }
+pre { white-space: pre-wrap; font-size: 12px; max-height: 240px; overflow: auto; border-left: 2px solid var(--line); padding-left: 12px; }
+.note { font-size: 13px; color: var(--soft); }
+@media (max-width: 640px) { h1 { font-size: 40px; } .wrap { padding: 0 16px; } }
