@@ -36,6 +36,8 @@ installs Rinse with it ([Your own break](#your-own-break)).
 | **REC** | On the BASS pages: record the white keys into the bass steps |
 | **SAVE** + a white key | What that slice starts with: KICK, SNARE or HAT (the chopper swaps like for like) |
 | **SAVE + SEQ** | USB HOST on or off |
+| **SAVE + GLO** | NIGHT or DAY: black, or dark inks on paper for a bright room |
+| **SAVE + OCT+** | The next colours: MOSAIC, SUNSET, OCEAN, NEON, or one ink, YELLOW, WHITE, GREEN, BLUE, PINK, LILAC |
 | **SAVE + OCT-** | Undo the last change to the bass steps; again, redo it |
 | **OCT- / OCT+** | On the BASS pages: the keys' bass an octave down or up. OCT- held: STEP moves in 32nds |
 

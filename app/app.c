@@ -241,9 +241,10 @@ static void app_boot_clock(uint32_t mhz) { (void)mhz; }
 static void app_boot_splash(void) { lcd_fill(0, 0, 240, 240, RN_BG); }
 static void cw_boot(void);
 static void cx_boot(void);
+static void look_set(void);
 static void app_boot_state(void)
 {
-    cw_boot(); cx_boot();
+    cw_boot(); cx_boot(); look_set();
     uint32_t i;
     rn_room = (uint32_t)((uintptr_t)_resource_end - (uintptr_t)_resource_start);
     int16_t *echo = (int16_t *)_resource_start;
@@ -359,6 +360,7 @@ static void app_frame(uint32_t m)
         const uint32_t now = fm1_in.buttons & 3u, up = was & ~now;
         fine = now & 1u;
         if (save && press & 1u) { bt_undo(); oct_used = 1; }
+        else if (save && press & 2u) { rn_look = (uint8_t)((rn_look + 1u) % (uint32_t)LOOKS); look_set(); say(LOOK_NAME[rn_day][rn_look]); }   /* SAVE + OCT+: the inks */
         else if (bass && was != 3u && !save) {
             if (up & 1u && !oct_used && bk_oct > -1) { bk_oct--; say(bk_oct ? "OCT -1" : "OCT 0"); }
             if (up & 2u && bk_oct < 1) { bk_oct++; say(bk_oct ? "OCT +1" : "OCT 0"); }
@@ -370,6 +372,7 @@ static void app_frame(uint32_t m)
 #if MELODEE_USB_HOST
     if (save && press >> BTN_SEQ & 1u) { uh.want = !uh.want; press &= ~(1u << BTN_SEQ); }   /* SAVE + SEQ: USB HOST on or off */
 #endif
+    if (save && press >> BTN_GLO & 1u) { rn_day ^= 1u; look_set(); say(rn_day ? "DAY" : "NIGHT"); }   /* SAVE + GLO */
     for (i = 0; i < 6u && !save; i++)
         if (press >> PGB[i].btn & 1u) rn_page = (uint8_t)(rn_page >= PGB[i].first && rn_page + 1u < (uint32_t)PGB[i].first + PGB[i].n ? rn_page + 1u : PGB[i].first);
     {
