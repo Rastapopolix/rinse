@@ -3,13 +3,14 @@
 #include <stdio.h>
 #include <string.h>
 #include <math.h>
+#include "../dsp/pad.c"
 #include "../dsp/rinse.c"
 static uint8_t ram[2][BRK_N]; static int16_t em[RN_ECHO]; static Rinse R;
 static int fails, checks;
 static void ok(int c, const char *w) { checks++; if (!c) { fails++; printf("FAIL %s\n", w); } }
 static float l[RN_BLOCK], rr[RN_BLOCK];
 static uint32_t f16(float bpm) { return (uint32_t)(44100.0f * 60.0f * 256.0f / (bpm * 4.0f)); }
-static void fresh(int q, float bpm) { rinse_init(&R, ram[q], em); R.f16 = f16(bpm); }
+static void fresh(int q, float bpm) { rinse_init(&R, ram[q], em); R.f16 = f16(bpm); R.bass_level = 0; }
 static FILE *w; static uint32_t wn; static float pk; static double sum;
 static void w_open(const char *dir, const char *n) { char p[300]; snprintf(p, 300, "%s/%s.wav", dir, n); w = fopen(p, "wb"); fseek(w, 44, 0); wn = 0; pk = 0; sum = 0; }
 static void run(uint32_t blocks)
@@ -65,10 +66,10 @@ int main(int c, char **v)
     fresh(0, 174); R.play = 1; R.restart = 1; pk = 0; uint32_t x = 5;
     for (int k = 0; k < 40000; k++) {
         x = x * 1664525u + 1013904223u; uint32_t q = x >> 12;
-        if (!(k & 15)) switch (q % 17) { case 0: R.chop = (q >> 5) % 21; rinse_plan(&R); break; case 1: R.rolls = (q >> 5) % 21; rinse_plan(&R); break; case 2: R.gaps = (q >> 5) % 21; rinse_plan(&R); break;
+        if (!(k & 15)) switch (q % 22) { case 0: R.chop = (q >> 5) % 21; rinse_plan(&R); break; case 1: R.rolls = (q >> 5) % 21; rinse_plan(&R); break; case 2: R.gaps = (q >> 5) % 21; rinse_plan(&R); break;
             case 3: R.h_stutter ^= 1; break; case 4: R.h_rev ^= 1; break; case 5: R.h_drop ^= 1; break; case 6: R.h_pitch ^= 1; break; case 7: R.h_filter ^= 1; break; case 8: R.h_space ^= 1; break;
             case 9: R.h_half ^= 1; break; case 10: R.keys = (q >> 5) & 0xFFFF; break; case 11: R.keys = 0; break; case 12: R.throw_next = 1; break; case 13: R.tune = (int8_t)((q >> 5) % 25) - 12; break;
-            case 14: R.crunch = (q >> 5) % 21; break; case 15: R.sub_level = (q >> 5) % 21; break; default: R.f16 = f16(60 + (q >> 5) % 140); }
+            case 14: R.crunch = (q >> 5) % 21; break; case 15: R.bass_level = (q >> 5) % 21; break; case 16: R.pad_level = (q >> 5) % 21; break; case 17: R.line = (q >> 5) % 4; rinse_plan(&R); break; case 18: R.drive = (q >> 5) % 21; R.btone = (q >> 9) % 21; R.decay = (q >> 7) % 21; break; case 19: R.bkeys = (q >> 5) & 0xFFFF; break; case 20: R.bkeys = 0; R.pkeys = q >> 5 & 0x7F; break; default: R.pkeys = 0; R.move = q >> 14 & 3; R.key = (q >> 6) % 12; R.f16 = f16(60 + (q >> 5) % 140); }
         run(1); for (int i = 0; i < RN_BLOCK; i++) if (!(fabsf(l[i]) <= 1.0f)) { ok(0, "in range"); k = 1 << 30; break; }
     }
     ok(pk > 0.1f && pk <= 1.0f, "soak: in range"); 
@@ -79,8 +80,17 @@ int main(int c, char **v)
     /* the clock: 96 pulses a bar */
     fresh(0, 170); R.sync = 1; R.play = 1; R.restart = 1; run(1); for (int i = 0; i < 96 * 4; i++) { rinse_pulse(&R); run(2); } ok(R.bars == 4 || R.bars == 5, "a MIDI clock's bars");
 
+    /* the bass: in tune (its zero crossings), DECAY, a line that LOCK keeps, the pad's chord in the key */
+    for (int k = 0; k < 12; k += 5) {
+        fresh(0, 170); R.key = k; R.brk_level = 0; R.bass_level = 16; R.punch = 0; R.decay = 20; R.drive = 0; R.bkeys = 1; run(200);
+        int zc = 0; float was = 0, first = -1, lastz = 0; for (int b = 0; b < 1400; b++) { run(1); for (int i = 0; i < RN_BLOCK; i++) { if (was <= 0 && l[i] > 0) { float t = b * 32 + i - l[i] / (l[i] - was); if (first < 0) first = t; else zc++; lastz = t; } was = l[i]; } }
+        float hz = zc * 44100.0f / (lastz - first), want = 440 * powf(2, (rinse_note(&R, 0, 1) - 69) / 12.0f); ok(fabsf(1200 * log2f(hz / want)) < 4, "the bass in tune"); printf("  bass, key %d: %.2f Hz (%.2f)\n", k, hz, want);
+    }
+    for (int ln = 0; ln < 3; ln++) { int n = 0; for (uint32_t sd = 1; sd < 200; sd++) { R.seed = sd; R.line = ln; R.chop = 9; rinse_plan(&R); RnNote a[16]; memcpy(a, R.bline, sizeof a); rinse_plan(&R); if (memcmp(a, R.bline, sizeof a)) ok(0, "a locked line"); for (int i = 0; i < 16; i++) n += a[i].deg != RN_REST; if (a[0].deg != 0) ok(ln == 0, "the line starts on the root"); } printf("  line %d: %.1f notes a 2 bars\n", ln, n / 199.0); }
+    fresh(0, 170); R.brk_level = 0; R.pad_level = 16; R.play = 1; R.restart = 1; pk = 0; run(bars(170, 2)); ok(pk > 0.03f && pk < 0.6f, "the pad"); printf("  pad peak %.2f, %d notes\n", pk, pad_count(&R.pad)); R.play = 0; run(5000); pk = 0; run(100); ok(pk < 0.002f, "the pad lets go");
     if (c > 1) {
-        fresh(0, 170); R.sub_level = 12; R.play = 1; R.restart = 1; w_open(v[1], "rinse_demo"); uint32_t B = bars(170, 1);
+        for (int ln = 0; ln < 3; ln++) { static const char *N[3] = {"bass_kick", "bass_long", "bass_riff"}; fresh(0, 168); R.bass_level = 13; R.line = ln; R.chop = 9; R.rolls = 4; R.move = 2; R.pad_level = ln == 1 ? 9 : 0; R.seed = 5 + ln; rinse_plan(&R); R.play = 1; R.restart = 1; w_open(v[1], N[ln]); run(bars(168, 8)); printf("%s: peak %.2f, rms %.3f\n", N[ln], pk, sqrt(sum / wn)); w_close(); }
+        fresh(0, 170); R.bass_level = 13; R.pad_level = 7; R.move = 2; R.play = 1; R.restart = 1; w_open(v[1], "rinse_demo"); uint32_t B = bars(170, 1);
         run(2 * B); R.chop = 9; R.rolls = 6; rinse_plan(&R); run(4 * B); R.throw_next = 1; run(2 * B); R.h_stutter = 1; R.stutter_div = 3; run(B / 4); R.h_stutter = 0; run(B * 3 / 4);
         R.h_filter = 1; run(B); R.h_drop = 1; R.h_filter = 0; run(B); R.h_drop = 0; R.gaps = 5; rinse_plan(&R); run(3 * B); R.half = 1; R.gaps = 0; R.rolls = 9; rinse_plan(&R); run(8 * B); R.half = 0; R.chop = 16; rinse_plan(&R); run(4 * B); R.throw_next = 1; run(B); R.play = 0; run(B * 2);
         printf("demo: %.1f s, peak %.2f, rms %.3f\n", wn / 44100.0, pk, sqrt(sum / wn)); w_close();

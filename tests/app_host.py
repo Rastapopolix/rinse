@@ -35,7 +35,7 @@ def main():
             subprocess.run([sys.executable, str(T / "tools" / tool), str(GEN / name)], check=True, cwd=T,
                            stdout=subprocess.DEVNULL)
     (GEN / "build_options.h").write_text("")
-    inc = [f"-I{p}" for p in (GEN, T / "firmware/hal", T / "firmware/src", ROOT / "app", ROOT / "dsp")]
+    inc = [f"-I{p}" for p in (GEN, T / "firmware/hal", T / "firmware/src", ROOT / "app", ROOT / "dsp", T / "firmware/src/x0x")]
     s = subprocess.run(["clang", "-E", "-P", "-ffreestanding", "-fno-builtin", "-std=gnu11", "-w", "-DMELODEE_DUAL_CORE=1",
                         *inc, str(ROOT / "app/app.c")], check=True, capture_output=True, text=True).stdout
     s = re.sub(r"__asm__\s*(volatile)?\s*\((?:[^()]|\([^()]*\))*\)\s*;", ";", s)
@@ -52,12 +52,13 @@ def main():
             "{ sim_blit(x, y, cv_w, cv_h, cv_px); return;")
     s = sub(s, r"static void space_report\(uint32_t \*flash, uint32_t \*ram\)\s*\{",
             "static void space_report(uint32_t *flash, uint32_t *ram)\n{ *flash = sim_room; *ram = 0; return;")
+    s = sub(s, r"static int usb_midi_out_ready\(void\)\s*\{", "static int usb_midi_out_ready(void)\n{ return 1;")   # (somebody listens)
     pre = ("int sim_erase(unsigned); int sim_prog(unsigned, const unsigned char *, unsigned);\n"
            "int sim_read(unsigned, unsigned char *, unsigned);\nextern unsigned sim_room;\n"
            "void sim_blit(unsigned, unsigned, unsigned, unsigned, const unsigned short *);\n")
     # (the preprocessed text has lost the macros: the app's own plain ones again, for the test)
     defs = {}
-    for f in ("app/app.c", "dsp/rinse.h", "dsp/break_data.h"):
+    for f in ("app/app.c", "dsp/rinse.h", "dsp/break_data.h", "dsp/pad.h"):
         for n, v in re.findall(r"^#define (\w+) ([^\n/]*)", (ROOT / f).read_text(), re.M):
             defs[n] = v.strip()
     rgb = re.search(r"^#define RGB\(.*$", (T / "firmware/src/gfx.c").read_text(), re.M).group(0)

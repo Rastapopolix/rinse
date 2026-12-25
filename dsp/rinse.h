@@ -5,6 +5,7 @@
 #ifndef RINSE_H
 #define RINSE_H
 #include <stdint.h>
+#include "pad.h"                        /* Soft Wax's pad (and its dsp.h) */
 #ifndef RN_HOT
 #define RN_HOT
 #endif
@@ -15,6 +16,13 @@
 
 /* one step of the chop: which slice, how many times in the step (1: once), backwards, left out, each roll hit higher */
 typedef struct { uint8_t slice, rolls, rev, gap, rise; } RnStep;
+/* a step of the bass line: a degree of the minor scale from the harmony's root (RN_REST: none), slid into or struck */
+#define RN_REST 127
+typedef struct { int8_t deg; uint8_t slide; } RnNote;
+enum { LINE_KICK, LINE_LONG, LINE_RIFF, LINE_HAND, LINE_N };
+
+/* the 808: a sine with a pitch drop at the start, a long decay, slides, and drive for small speakers */
+typedef struct { float hz, to, ph, pe, env, amp, lp, duck, duck_to; uint8_t held; } RnBass;
 
 typedef struct {
     int32_t slice, at, len;             /* the slice; where in it, and its length, source samples */
@@ -29,18 +37,25 @@ typedef struct {
     volatile uint8_t chop, rolls, gaps; /* 0 .. 20 */
     volatile uint8_t every;             /* EDIT EVERY: 0 .. 3 = 1, 2, 4, 8 bars; 4 LOCK */
     volatile uint8_t crunch, echo;      /* 0 .. 20 */
-    volatile uint8_t brk_level, sub_level;
+    volatile uint8_t brk_level, bass_level, pad_level;  /* 0 .. 20 */
+    volatile uint8_t brk_own, bass_own, pad_own;        /* 0: it plays elsewhere (MIDI alone), silent here */
+    volatile uint8_t key, move;         /* 0 C .. 11 B; the harmony moves every: 0 never, 1 .. 3 = 2, 4, 8 bars */
+    volatile uint8_t line, decay, slide, punch, drive, btone, bduck;     /* the bass: LINE_*, then 0 .. 20 */
+    volatile int8_t boct;
+    volatile uint8_t chord, ptone, swell, pduck;        /* the pad: 0 .. 4, then 0 .. 20 */
     volatile int8_t tune;               /* semitones, apart from the tempo */
     volatile uint8_t half;              /* HALFTIME */
     volatile uint8_t stutter_div;       /* a stutter's length: 0 .. 4 = 1/8, 1/16, 1/16T, 1/32, 1/64 */
     /* the moves: held (1) or not */
     volatile uint8_t h_stutter, h_rev, h_drop, h_crunch, h_pitch, h_filter, h_space, h_half;
-    volatile uint8_t mute_brk, mute_sub;
+    volatile uint8_t mute_brk, mute_bass;
     volatile uint8_t throw_next;        /* THROW: the next snare into the echo */
     volatile uint8_t throw_was;         /* (thrown: the screen says so) */
     volatile uint8_t play, restart;
     volatile uint32_t f16;              /* a 16th: output frames, Q8 */
     volatile uint32_t keys;             /* white keys down: a bit a slice */
+    volatile uint32_t bkeys, pkeys;     /* white keys down on BASS and on PAD: a bit a degree from the key's root */
+    uint8_t cls[16];                    /* what each slice starts with: 0 kick, 1 snare, 2 hat or ghost */
 
     /* the audio's own */
     const uint8_t *data;                /* RAM: BRK_N of mu-law */
@@ -53,7 +68,13 @@ typedef struct {
     uint32_t st_q8, st_slice, st_was;   /* the stutter's clock, slice, on */
     uint8_t dropped, pat_now;           /* DROP: the break away until the next bar; pat_now: the slice sounding */
     float glide, lp, hp_f, hp[4], duck; /* PITCH's fall; the filters' states */
-    float sub_ph, sub_env, sub_f;
+    RnBass b;
+    Pad pad;
+    RnNote bline[RN_STEPS];
+    int8_t root;                        /* the harmony: the degree the bass and the pad stand on */
+    uint32_t bkeys_was, pkeys_was;
+    float ksc, pgain;                   /* a kick, for PAD DUCK; the pad's mute with DROP */
+    volatile int16_t bass_note;         /* the last bass note, MIDI (0: none yet), for the screen and crow */
     float crush_h; uint32_t crush_n;
     uint32_t ew; float e_lp, e_hp, e_up, e_fb;
     uint32_t sync, pulse;               /* following a MIDI clock: pulses move the steps */
@@ -66,5 +87,9 @@ void rinse_init(Rinse *r, const uint8_t *data, int16_t *echo_mem);
 void rinse_block(Rinse *r, float *L, float *R);         /* RN_BLOCK frames */
 void rinse_plan(Rinse *r);                              /* the chop from seed, CHOP, ROLLS, GAPS (the same: the same chop) */
 void rinse_pulse(Rinse *r);                             /* a MIDI clock pulse (24 a beat) */
+void rinse_bass(Rinse *r, int note, int slide);         /* a bass note from outside (MIDI); audio's context */
+void rinse_bass_off(Rinse *r);
+void rinse_chord(Rinse *r);                             /* the pad to the harmony's chord now */
+int rinse_note(const Rinse *r, int deg, int low);       /* a degree as a MIDI note: low 1 the bass's octave, 0 the pad's */
 void rinse_decode4(const uint8_t *ad, uint8_t *mu, uint32_t from, uint32_t to);   /* 4-bit blocks from .. to into mu-law */
 #endif

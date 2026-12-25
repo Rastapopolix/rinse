@@ -16,7 +16,10 @@
 #define MELODEE_OTA 1                       /* the M-UPGRADE update entry */
 #define MELODEE_OTA_DRYRUN 0
 #define MELODEE_USB_AUDIO 1                 /* the computer into the echoes (USB IN page), and Rinse out to it */
-#define MELODEE_USB_HOST 0
+#define UH_NAME8_TEST 1                     /* (usb_host.c uh_name8: the devices' names in 8 letters) */
+#define UH_CDC 1                            /* (the host: a monome crow too) */
+#define UH_MULTI 1                          /* (the host: up to four devices on a hub at once) */
+#define MELODEE_USB_HOST 1                  /* SAVE + SEQ: the USB-C port as the host of USB MIDI devices, as Soft Wax */
 #define MELODEE_CDC 0
 #define MELODEE_UART 1                      /* TRS MIDI IN */
 #ifndef MELODEE_ID
@@ -93,6 +96,10 @@ static void crash_where(char *b, uint32_t audio, uint32_t stage, uint32_t page, 
 /* ---- the engine: dsp/ as on the PC ---- */
 
 #define RN_HOT __attribute__((noinline, section(".audio_text"), aligned(16)))
+#define RN_EVENTS 1
+#define SW_DEVICE 1                                     /* (dsp.h: Soft Wax's pad, its hot parts from RAM) */
+#define SW_HOT RN_HOT
+#include "../dsp/pad.c"
 #include "../dsp/rinse.c"
 
 extern uint8_t _resource_start[], _resource_end[];     /* the audio working arena (app.ld): the breaks and the echo */
@@ -102,39 +109,116 @@ static uint32_t rn_dec, rn_room;                        /* 4-bit blocks unpacked
 enum { RN_BLKS = (BRK_N + 503u) / 504u };
 static volatile uint32_t rn_cpu_q8, rn_cpu_top;         /* the audio's load: 256 = all of a block's time; the most since PLAY */
 
-/* ---- the knobs: four a page; SELECT turns the pages, HOME, FX and GLO go to one ---- */
-enum { K_CHOP, K_ROLLS, K_GAPS, K_EDIT, K_TUNE, K_BITS, K_CRUNCH, K_ECHO, K_BREAK, K_SUB, K_BPM, K_HALF, K_COUNT };
-#define PAGES (K_COUNT / 4u)
+/* ---- the knobs: four a page; SELECT turns the pages; HOME, FX, SEQ, LFO, ENV and GLO go to theirs, pressed again to the next ---- */
+enum { K_CHOP, K_ROLLS, K_GAPS, K_EDIT, K_BREAK, K_BASS, K_PAD, K_ECHO, K_TUNE, K_BITS, K_CRUNCH, K_RATE, K_BPM, K_HALF, K_KEY, K_MOVE,
+       K_LINE, K_DECAY, K_GLIDE, K_BOCT, K_PUNCH, K_DRIVE, K_BTONE, K_BDUCK, K_CHORD, K_PTONE, K_SWELL, K_PDUCK,
+       K_SOUNDS,                                        /* (from here on: the FM-1's, not the sound's) */
+       K_MO_CLOCK = K_SOUNDS, K_MP_SLICE, K_MO_SCH, K_MO_MAP, K_MP_BASS, K_MP_BCH, K_MP_PAD, K_MP_PCH,
+       K_CW_OUT1, K_CW_OUT2, K_CW_OUT3, K_CW_OUT4, K_CW_IN1, K_CW_IN2, K_CW_JF, K_CW_WS, K_CW_JFOCT, K_CW_WSOCT, K_X1, K_X2, K_COUNT };
+enum { PG_CHOP, PG_MIX, PG_SOUND, PG_TIME, PG_BASS, PG_BASS2, PG_PAD, PG_MIDI, PG_PARTS, PG_CROW, PG_CROW2, PG_CROW3, PAGES };
+enum { MV_THROW, MV_STUTTER, MV_REVERSE, MV_DROP, MV_CRUNCH, MV_PITCH, MV_FILTER, MV_SPACE, MV_HALF, MV_MUTE_BRK, MV_MUTE_BASS };
+static const char *const MV_NAME[11] = {"THROW", "STUT", "REV", "DROP", "CRSH", "PITCH", "FILT", "SPACE", "HALF", "BRK", "BASS"};
+/* a part's place: Rinse's own sound (LOCAL); MIDI alone, to ALL or DEV 1-4; or both (+) */
+enum { MP_SW, MP_MIDI, MP_BOTH = 6, MP_N = 11 };
+static uint32_t mp_dev(uint32_t v) { return v == MP_SW ? 0u : (v - 1u) % 5u; }
+static int mp_out(uint32_t v) { return v != MP_SW; }
+static int mp_own(uint32_t v) { return v == MP_SW || v >= MP_BOTH; }
+enum { CW_OFF, CW_CLOCK, CW_BEAT, CW_BAR, CW_KICK, CW_SNARE, CW_HATS, CW_SLICE, CW_BTRIG, CW_ROOT, CW_BASS, CW_N };
+enum { CI_OFF, CI_BASS, CI_PAD, CI_N };
+#define CTL_N (K_SOUNDS + 9u)                           /* what a crow input or a CC can move: a sound's knob, or a move held */
 static const struct { const char *name; uint8_t max, def; } KN[K_COUNT] = {
     {"CHOP", 20, 0}, {"ROLL", 20, 0}, {"GAPS", 20, 0}, {"EDIT", 4, 1},
-    {"TUNE", 24, 12}, {"BITS", 1, 0}, {"CRSH", 20, 0}, {"ECHO", 20, 12},
-    {"BRK", 20, 16}, {"SUB", 20, 0}, {"BPM", 160, 130}, {"HALF", 1, 0}};
-static const char *const PAGE_NAME[PAGES] = {"CHOP", "SOUND", "MIX"};
+    {"BRK", 20, 16}, {"BASS", 20, 12}, {"PAD", 20, 0}, {"ECHO", 20, 12},
+    {"TUNE", 24, 12}, {"BITS", 1, 0}, {"CRSH", 20, 0}, {"STUT", 4, 1},
+    {"BPM", 160, 130}, {"HALF", 1, 0}, {"KEY", 11, 5}, {"MOVE", 3, 0},
+    {"LINE", LINE_N - 1, LINE_LONG}, {"DEC", 20, 13}, {"SLID", 20, 8}, {"OCT", 2, 1},
+    {"PNCH", 20, 8}, {"DRIV", 20, 6}, {"TONE", 20, 8}, {"DUCK", 20, 10},
+    {"CHRD", 4, 2}, {"PTON", 20, 7}, {"SWEL", 20, 8}, {"PDCK", 20, 10},
+    {"CLK", 1, 0}, {"SLCE", MP_N - 1, 0}, {"CH", 15, 0}, {"MAP", 1, 0},
+    {"BASS", MP_N - 1, 0}, {"CH", 15, 1}, {"PAD", MP_N - 1, 0}, {"CH", 15, 2},
+    {"OUT1", CW_N - 1, 0}, {"OUT2", CW_N - 1, 0}, {"OUT3", CW_N - 1, 0}, {"OUT4", CW_N - 1, 0},
+    {"IN1", CTL_N, 0}, {"IN2", CTL_N, 0}, {"JF", CI_N - 1, 0}, {"W/", CI_N - 1, 0},
+    {"JF", 4, 2}, {"W/", 4, 2}, {"", 0, 0}, {"", 0, 0}};
+static const char *const PAGE_NAME[PAGES] = {"CHOP", "MIX", "SOUND", "TIME", "BASS", "BASS 2", "PAD", "MIDI", "PARTS", "CROW", "CROW 2", "OCT"};
 static const char *const EDIT_NAME[5] = {"1BAR", "2BAR", "4BAR", "8BAR", "LOCK"};
 static const char *const ST_NAME[5] = {"1/8", "1/16", "16T", "1/32", "1/64"};
+static const char *const KEY_NAME[12] = {"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"};
+static const char *const MOVE_NAME[4] = {"OFF", "2BAR", "4BAR", "8BAR"}, *const LINE_NAME[LINE_N] = {"KICK", "LONG", "RIFF", "HAND"};
+static const char *const CHORD_NAME[5] = {"MIN", "7TH", "9TH", "SUS", "5TH"}, *const CLS_NAME[3] = {"KICK", "SNARE", "HAT"};
+static const char *const CW_NAME[CW_N] = {"OFF", "CLOCK", "BEAT", "BAR", "KICK", "SNARE", "HATS", "SLICE", "BTRIG", "ROOT", "BASS"}, *const CI_NAME[CI_N] = {"OFF", "BASS", "PAD"};
 static uint8_t kn[K_COUNT], rn_page;                    /* (BPM: 40 + kn) */
+static volatile uint8_t ctl_knob[K_SOUNDS];             /* a knob asked for from the audio (crow's inputs, a CC): value + 1 */
+static volatile uint32_t ctl_moves, ctl_downs;          /* the moves held from there, and those just pressed */
 static uint32_t rn_master = 1024u;
+static void ctl_set(uint32_t t, uint32_t v)             /* t 1 ..: a knob, then the moves; v 0 .. 127 */
+{
+    if (!t || t > CTL_N) return;
+    t--;
+    if (t < K_SOUNDS) ctl_knob[t] = (uint8_t)(v + 1u);
+    else {
+        const uint32_t b = 1u << (t - K_SOUNDS);
+        if (v < 64u) ctl_moves &= ~b; else if (!(ctl_moves & b)) { ctl_moves |= b; ctl_downs |= b; }
+    }
+}
 
 static void num(char *b, int32_t v) { char t[8]; uint32_t n = 0, m = (uint32_t)(v < 0 ? -v : v); if (v < 0) *b++ = '-'; do { t[n++] = (char)('0' + m % 10u); m /= 10u; } while (m); while (n) *b++ = t[--n]; *b = 0; }
-static void kn_text(uint32_t k, char *b)
+static void dev_text(char *b, uint32_t v)               /* LOCAL, ALL, a device by its name (RYTM), DEV n while none is there; + both */
+{
+    uint32_t dev = mp_dev(v);
+    if (v == MP_SW) { str_cpy(b, "LOCAL", 8); return; }
+    if (v >= MP_BOTH) *b++ = '+';
+    if (!dev) { str_cpy(b, "ALL", 4); return; }
+#if MELODEE_USB_HOST
+    {
+        uint32_t s = uh_port_slot(dev - 1u);
+        if (uh.on && s < UH_DEVS && uh_d[s].name[0]) { char n[9]; uh_name8(n, uh_d[s].name); if (n[0]) { str_cpy(b, n, 9); return; } }
+    }
+#endif
+    str_cpy(b, "DEV", 4); b[3] = (char)('0' + dev); b[4] = 0;
+}
+static void kn_text(uint32_t k, char *b)                /* (b: 16) */
 {
     int32_t v = kn[k];
     if (k == K_EDIT) str_cpy(b, EDIT_NAME[v], 8);
     else if (k == K_TUNE) { if (v > 12) *b++ = '+'; num(b, v - 12); }
     else if (k == K_BITS) str_cpy(b, v ? "4" : "8", 8);
-    else if (k == K_BPM) num(b, RN.sync ? (int32_t)(44100u * 60u * 64u / RN.f16) : v + 40);
-    else if (k == K_HALF) str_cpy(b, v ? "ON" : "OFF", 8);
+    else if (k == K_RATE) str_cpy(b, ST_NAME[v], 8);
+    else if (k == K_BPM) num(b, RN.sync ? (int32_t)((44100u * 60u * 64u + RN.f16 / 2u) / RN.f16) : v + 40);
+    else if (k == K_HALF || k == K_MO_CLOCK) str_cpy(b, v ? "ON" : "OFF", 8);
+    else if (k == K_KEY) { str_cpy(b, KEY_NAME[v], 4); str_cpy(b + str_len(b), "M", 2); }
+    else if (k == K_MOVE) str_cpy(b, MOVE_NAME[v], 8);
+    else if (k == K_LINE) str_cpy(b, LINE_NAME[v], 8);
+    else if (k == K_CHORD) str_cpy(b, CHORD_NAME[v], 8);
+    else if (k == K_BOCT) { if (v > 1) *b++ = '+'; num(b, v - 1); }
+    else if (k == K_CW_JFOCT || k == K_CW_WSOCT) { if (v > 2) *b++ = '+'; num(b, v - 2); }
+    else if (k == K_MP_SLICE || k == K_MP_BASS || k == K_MP_PAD) dev_text(b, (uint32_t)v);
+    else if (k == K_MO_SCH || k == K_MP_BCH || k == K_MP_PCH) num(b, v + 1);
+    else if (k == K_MO_MAP) str_cpy(b, v ? "PADS" : "OCTA", 8);
+    else if (k >= K_CW_OUT1 && k <= K_CW_OUT4) str_cpy(b, CW_NAME[v], 8);
+    else if (k == K_CW_IN1 || k == K_CW_IN2) str_cpy(b, !v ? "OFF" : v <= K_SOUNDS ? KN[v - 1].name : MV_NAME[v - 1 - K_SOUNDS], 8);
+    else if (k == K_CW_JF || k == K_CW_WS) str_cpy(b, CI_NAME[v], 8);
+    else if (k >= K_X1) *b = 0;
     else num(b, v);
 }
+static int cw_pad_on(void);
 static void kn_apply(void)
 {
     static uint32_t was;
-    uint32_t plan = kn[K_CHOP] | (uint32_t)kn[K_ROLLS] << 8 | (uint32_t)kn[K_GAPS] << 16 | (RN.seed & 255u) << 24;
+    static uint8_t harm;
+    uint32_t plan = kn[K_CHOP] | (uint32_t)kn[K_ROLLS] << 5 | (uint32_t)kn[K_GAPS] << 10 | (uint32_t)kn[K_LINE] << 15 | (RN.seed & 0x3FFFu) << 17, f;
     RN.chop = kn[K_CHOP]; RN.rolls = kn[K_ROLLS]; RN.gaps = kn[K_GAPS]; RN.every = kn[K_EDIT];
     RN.tune = (int8_t)((int32_t)kn[K_TUNE] - 12); RN.crunch = kn[K_CRUNCH]; RN.echo = kn[K_ECHO];
-    RN.brk_level = kn[K_BREAK]; RN.sub_level = kn[K_SUB]; RN.half = kn[K_HALF];
+    RN.brk_level = kn[K_BREAK]; RN.bass_level = kn[K_BASS]; RN.pad_level = kn[K_PAD]; RN.half = kn[K_HALF]; RN.stutter_div = kn[K_RATE];
+    RN.key = kn[K_KEY]; RN.move = kn[K_MOVE]; RN.line = kn[K_LINE]; RN.decay = kn[K_DECAY]; RN.slide = kn[K_GLIDE]; RN.boct = (int8_t)((int32_t)kn[K_BOCT] - 1);
+    RN.punch = kn[K_PUNCH]; RN.drive = kn[K_DRIVE]; RN.btone = kn[K_BTONE]; RN.bduck = kn[K_BDUCK];
+    RN.chord = kn[K_CHORD]; RN.ptone = kn[K_PTONE]; RN.swell = kn[K_SWELL]; RN.pduck = kn[K_PDUCK];
+    RN.brk_own = (uint8_t)mp_own(kn[K_MP_SLICE]); RN.bass_own = (uint8_t)mp_own(kn[K_MP_BASS]); RN.pad_own = (uint8_t)mp_own(kn[K_MP_PAD]);
+    RN.pad.track = mp_out(kn[K_MP_PAD]) || cw_pad_on();
     if (!RN.sync) RN.f16 = 44100u * 60u * 64u / (kn[K_BPM] + 40u);
-    if (plan != was) { uint32_t f = irq_save(); was = plan; rinse_plan(&RN); irq_restore(f); }
+    if (plan != was) { f = irq_save(); was = plan; rinse_plan(&RN); irq_restore(f); }
+    f = (uint32_t)kn[K_CHORD] * 12u + kn[K_KEY];        /* KEY or CHRD turned while the pad sounds: it moves there */
+    if (f != harm) { harm = (uint8_t)f; if (RN.play) { f = irq_save(); rinse_chord(&RN); irq_restore(f); } }
+    { static uint8_t on; if ((kn[K_PAD] != 0) != on) { on = kn[K_PAD] != 0; if (on && RN.play) { f = irq_save(); rinse_chord(&RN); irq_restore(f); } } }
     RN.data = rn_ram[kn[K_BITS] && rn_dec == RN_BLKS && rn_ram[1] ? 1 : 0];
 }
 
@@ -147,8 +231,11 @@ static void kn_apply(void)
 static void app_boot_settings(void) { ux.bg = RN_BG; ux.theme = ux.text = ux.ink = RN_INK; }
 static void app_boot_clock(uint32_t mhz) { (void)mhz; }
 static void app_boot_splash(void) { lcd_fill(0, 0, 240, 240, RN_BG); }
+static void cw_boot(void);
+static void cx_boot(void);
 static void app_boot_state(void)
 {
+    cw_boot(); cx_boot();
     uint32_t i;
     rn_room = (uint32_t)((uintptr_t)_resource_end - (uintptr_t)_resource_start);
     int16_t *echo = (int16_t *)_resource_start;
@@ -178,6 +265,17 @@ static void app_uboot_screen(const char *what, uint32_t wake)
     lcd_fill(0, 0, 240, 240, RN_BG);
     draw_text_box(0, 110, 240, &AF_M, what, RN_INK, 1);
 }
+static const char *rn_said; static uint32_t rn_said_ms;
+static void say(const char *s) { rn_said = s; rn_said_ms = fm1_ms ? fm1_ms : 1u; }
+#if MELODEE_USB_HOST
+static void app_usb_host(void)                          /* after uh_task: what the port found */
+{
+    if (!uh.msg) return;
+    say(uh.msg == UH_MSG_ON ? "HOST ON" : uh.msg == UH_MSG_OFF ? "NO HOST" : uh.msg == UH_MSG_MIDI ? "MIDI OK" :
+        uh.msg == UH_MSG_NOMIDI ? "NO MIDI" : uh.msg == UH_MSG_LOW ? "LOW SPD" : "LOST");
+    uh.msg = 0;
+}
+#endif
 static void app_service(uint32_t ms) { (void)ms; }
 static void app_service_after(uint32_t ms) { (void)ms; }
 static void app_quiet(void) { RN.play = 0; RN.keys = 0; }
@@ -191,8 +289,6 @@ static void app_redraw(void) { gfx_forget(); }
 #define RING_IN 46
 #define RING_OUT 92
 #define RING_BARS (BRK_SLICES * BRK_BARS_A_SLICE)
-static const char *rn_said; static uint32_t rn_said_ms;
-static void say(const char *s) { rn_said = s; rn_said_ms = fm1_ms ? fm1_ms : 1u; }
 static float ring_sin(uint32_t a1024) { a1024 &= 1023u; float s = rn_sin[a1024 / 4u]; return s + (rn_sin[a1024 / 4u + 1u] - s) * (float)(a1024 & 3u) * 0.25f; }
 static void ray(uint32_t a, int32_t r0, int32_t r1, int32_t oy, uint16_t c)     /* a: 0 at the top, 1024 round */
 {
@@ -209,7 +305,7 @@ static void draw_half(int32_t oy)
         uint32_t sl = i / BRK_BARS_A_SLICE, in = i % BRK_BARS_A_SLICE, at = RN.head_ph * BRK_BARS_A_SLICE >> 8;
         int32_t h = RING_IN + 5 + (RING_OUT - RING_IN - 5) * BRK_RING[i] / 255;
         if (RN.head_rev) at = BRK_BARS_A_SLICE - 1u - at;
-        uint16_t c = sl == head ? RN_INK : RN.keys >> sl & 1u ? RN_INK : BRK_CLASS[sl] == 2u ? RN_LOW : RN_MID;
+        uint16_t c = sl == head ? RN_INK : RN.keys >> sl & 1u ? RN_INK : RN.cls[sl] == 2u ? RN_LOW : RN_MID;
         if (sl == head && in == at && play) h = RING_OUT + 5;
         if (in == BRK_BARS_A_SLICE - 1u) continue;      /* (a gap between slices) */
         for (j = 0; j < 7u; j += 2u) ray((i * 1024u + 200u) / RING_BARS + j, RING_IN, h, oy, c);
@@ -226,10 +322,15 @@ static void draw_half(int32_t oy)
         cv_text(0, 0, &AF_S, PAGE_NAME[rn_page], RN_INK);
         num(b, (int32_t)(rn_cpu_q8 * 100u >> 8)); { char *e = b; while (*e) e++; *e++ = '%'; *e = 0; }
         cv_text_r(240, 0, &AF_S, b, rn_cpu_q8 > 240u ? RN_INK : RN_MID, RN_BG);
+#if MELODEE_USB_HOST
+        if (uh.on) cv_text_r(240, 18, &AF_X, "HOST", RN_INK, RN_BG);
+#endif
     }
     {   /* the middle: what was just done, else the slice, else the tempo */
         const char *w = rn_said && fm1_ms - rn_said_ms < 1100u ? rn_said : 0;
-        if (!w) { if (head < BRK_SLICES) { num(b, (int32_t)head + 1); w = b; } else w = "-"; }
+        if (!w) { if ((rn_page == PG_BASS || rn_page == PG_BASS2) && RN.bass_note && RN.b.env > 0.02f) { str_cpy(b, KEY_NAME[RN.bass_note % 12], 4); num(b + str_len(b), RN.bass_note / 12 - 1); w = b; }
+            else if (rn_page == PG_PAD && RN.pad.keep > 0) { str_cpy(b, KEY_NAME[rinse_note(&RN, RN.root, 0) % 12], 4); w = b; }
+            else if (head < BRK_SLICES) { num(b, (int32_t)head + 1); w = b; } else w = "-"; }
         cv_text_c(RING_X, RING_Y - 7 - oy, &AF_S, w, RN_INK, RN_BG);
     }
     if (oy) {
@@ -237,9 +338,11 @@ static void draw_half(int32_t oy)
             uint32_t k = rn_page * 4u + i;
             int32_t x = 30 + 60 * (int32_t)i;
             const char *nm = KN[k].name;
-            if (RN.h_stutter && i == 0) { nm = "RATE"; str_cpy(b, ST_NAME[RN.stutter_div], 8); } else kn_text(k, b);
+            if (RN.h_stutter && i == 0) { nm = "RATE"; k = K_RATE; }
+            kn_text(k, b);
             cv_text_c(x, 204 - oy, &AF_S, nm, RN_MID, RN_BG);
-            cv_text_c(x, 224 - oy, &AF_S, b, RN_INK, RN_BG);
+            if (str_len(b) > 5u) cv_text_c(x, 228 - oy, &AF_X, b, RN_INK, RN_BG);     /* (a device's name) */
+            else cv_text_c(x, 224 - oy, &AF_S, b, RN_INK, RN_BG);
         }
     }
     cv_blit(0, (uint32_t)oy);
@@ -251,31 +354,48 @@ static int key_black(uint32_t k) { return (int)((0x54Au >> ((k + 5u) % 12u)) & 1
 #define BTN_HOME 8u
 #define BTN_FX 2u
 #define BTN_GLO 7u
-enum { MV_THROW, MV_STUTTER, MV_REVERSE, MV_DROP, MV_CRUNCH, MV_PITCH, MV_FILTER, MV_SPACE, MV_HALF, MV_MUTE_BRK, MV_MUTE_SUB };
-static const char *const MV_NAME[11] = {"THROW", "STUT", "REV", "DROP", "CRSH", "PITCH", "FILT", "SPACE", "HALF", "BRK", "SUB"};
+#define BTN_ENV 4u
+#define BTN_LFO 5u
+#define BTN_SAVE 9u
+#define BTN_SEQ 11u
 static uint32_t midi_keys;                              /* slices held over MIDI (the audio's) */
 static volatile uint32_t hand_keys;
+static const struct { uint8_t btn, first, n; } PGB[6] = {   /* each page button, its pages */
+    {BTN_HOME, PG_CHOP, 2}, {BTN_FX, PG_SOUND, 1}, {BTN_SEQ, PG_TIME, 1}, {BTN_LFO, PG_BASS, 2}, {BTN_ENV, PG_PAD, 1}, {BTN_GLO, PG_MIDI, 5}};
 
 static void app_frame(uint32_t m)
 {
-    static uint32_t drawn, dirty, black_was;
+    static uint32_t drawn, dirty, black_was, white_was, latched;
+    const uint32_t save = fm1_in.buttons >> BTN_SAVE & 1u;
     uint32_t press = fm1_input_edges(0), notes = fm1_in.notes, white = 0, black = 0, k, w = 0, bk = 0, i, down;
     if (rn_ram[1] && rn_dec < RN_BLKS) { uint32_t to = rn_dec + 8u > RN_BLKS ? RN_BLKS : rn_dec + 8u; rinse_decode4(BRK_AD, rn_ram[1], rn_dec, to); rn_dec = to; }
     (void)fm1_input_note_edges();
     for (k = 0; k < 27u; k++) { if (key_black(k)) black |= (notes >> k & 1u) << bk++; else white |= (notes >> k & 1u) << w++; }
-    hand_keys = white;
-    down = black & ~black_was; black_was = black;
+    down = white & ~white_was; white_was = white;
+    if (save) {                                         /* SAVE + a white key: what that slice starts with (your own break on a sampler) */
+        for (i = 0; i < BRK_SLICES; i++) if (down >> i & 1u) { RN.cls[i] = (uint8_t)((RN.cls[i] + 1u) % 3u); say(CLS_NAME[RN.cls[i]]); k = irq_save(); rinse_plan(&RN); irq_restore(k); }
+        latched |= white;
+    }
+    latched &= white;                                   /* (held since SAVE: it doesn't sound when SAVE is let go) */
+    white &= ~latched;
+    hand_keys = rn_page == PG_BASS || rn_page == PG_BASS2 || rn_page == PG_PAD ? 0u : white;
+    RN.bkeys = rn_page == PG_BASS || rn_page == PG_BASS2 ? white : 0u;
+    RN.pkeys = rn_page == PG_PAD ? white : 0u;
+    { uint32_t f = irq_save(); k = ctl_downs; ctl_downs = 0; irq_restore(f); }
+    down = (black & ~black_was) | k; black_was = black; black |= ctl_moves;
     for (i = 0; i < 11u; i++) if (down >> i & 1u) say(MV_NAME[i]);
     if (down >> MV_THROW & 1u) RN.throw_next = 1;
     RN.h_stutter = black >> MV_STUTTER & 1u; RN.h_rev = black >> MV_REVERSE & 1u; RN.h_drop = black >> MV_DROP & 1u;
     RN.h_crunch = black >> MV_CRUNCH & 1u; RN.h_pitch = black >> MV_PITCH & 1u; RN.h_filter = black >> MV_FILTER & 1u;
     RN.h_space = black >> MV_SPACE & 1u; RN.h_half = black >> MV_HALF & 1u;
     if (down >> MV_MUTE_BRK & 1u) RN.mute_brk ^= 1u;
-    if (down >> MV_MUTE_SUB & 1u) RN.mute_sub ^= 1u;
+    if (down >> MV_MUTE_BASS & 1u) RN.mute_bass ^= 1u;
     if (press >> BTN_PLAY & 1u) { if (!RN.play) { RN.restart = 1; rn_cpu_top = 0; } RN.play ^= 1u; }
-    if (press >> BTN_HOME & 1u) rn_page = 0;
-    if (press >> BTN_FX & 1u) rn_page = 1;
-    if (press >> BTN_GLO & 1u) rn_page = 2;
+#if MELODEE_USB_HOST
+    if (save && press >> BTN_SEQ & 1u) { uh.want = !uh.want; press &= ~(1u << BTN_SEQ); }   /* SAVE + SEQ: USB HOST on or off */
+#endif
+    for (i = 0; i < 6u && !save; i++)
+        if (press >> PGB[i].btn & 1u) rn_page = (uint8_t)(rn_page >= PGB[i].first && rn_page + 1u < (uint32_t)PGB[i].first + PGB[i].n ? rn_page + 1u : PGB[i].first);
     {
         int32_t t = pn_take(0, fm1_enc_take(0)), p = (int32_t)rn_page + t;
         rn_page = (uint8_t)(p < 0 ? 0 : p >= (int32_t)PAGES ? (int32_t)PAGES - 1 : p);
@@ -285,17 +405,18 @@ static void app_frame(uint32_t m)
         for (i = 0; i < 4u; i++) {
             t = pn_take(2u + i, fm1_enc_take(2u + i));
             if (!t) continue;
-            if (i == 0 && RN.h_stutter) { int32_t v = (int32_t)RN.stutter_div + t; RN.stutter_div = (uint8_t)(v < 0 ? 0 : v > 4 ? 4 : v); continue; }
-            k = rn_page * 4u + i;
+            k = i == 0 && RN.h_stutter ? (uint32_t)K_RATE : rn_page * 4u + i;
             t += kn[k]; kn[k] = (uint8_t)(t < 0 ? 0 : t > KN[k].max ? KN[k].max : t);
         }
     }
+    for (k = 0; k < K_SOUNDS; k++) if (ctl_knob[k]) { uint32_t v = ctl_knob[k] - 1u; ctl_knob[k] = 0; kn[k] = (uint8_t)((v * KN[k].max + 63u) / 127u); }
     kn_apply();
-    fm1_led_key(BTN_PLAY, RN.play); fm1_led_key(BTN_HOME, rn_page == 0); fm1_led_key(BTN_FX, rn_page == 1); fm1_led_key(BTN_GLO, rn_page == 2);
+    fm1_led_key(BTN_PLAY, RN.play);
+    for (i = 0; i < 6u; i++) fm1_led_key(PGB[i].btn, rn_page >= PGB[i].first && rn_page < (uint32_t)PGB[i].first + PGB[i].n);
     for (k = 0, w = 0, bk = 0; k < 27u; k++) {          /* the slice sounding lit; a held move, a mute */
         int on;
-        if (key_black(k)) { i = bk++; on = i == MV_THROW ? RN.throw_next : i == MV_MUTE_BRK ? RN.mute_brk : i == MV_MUTE_SUB ? RN.mute_sub : (int)(black >> i & 1u); }
-        else { i = w++; on = RN.head == i; }
+        if (key_black(k)) { i = bk++; on = i == MV_THROW ? RN.throw_next : i == MV_MUTE_BRK ? RN.mute_brk : i == MV_MUTE_BASS ? RN.mute_bass : (int)(black >> i & 1u); }
+        else { i = w++; on = RN.bkeys >> i & 1u || RN.pkeys >> i & 1u || (rn_page != PG_BASS && rn_page != PG_BASS2 && rn_page != PG_PAD && RN.head == i); }
         fm1_led_key(14u + k, on);
     }
     if (!drawn || fm1_ms - drawn >= 33u) {              /* the ring's two halves, one after the other */
@@ -305,7 +426,13 @@ static void app_frame(uint32_t m)
     while (fm1_ms - m < 15u) {}
 }
 
-/* ---- MIDI in, USB and TRS: the clock (24 a beat), Start, Stop; notes from C2 (36) up are the 16 slices ---- */
+#include "crow.c"
+#include "midi_out.c"
+
+/* ---- MIDI in, USB and TRS: the clock (24 a beat), Start, Stop. Notes on the bass's channel play the bass, on the pad's
+ * hold its chord, on any other the slices (12 .. 27 or 36 .. 51). CC 20 up: the sound's knobs in the pages' order (CHOP
+ * 20, ROLL 21 .. PDCK 47); CC 102 .. 110: the moves (THROW .. HALF), held from 64 up ---- */
+static uint8_t in_pad[8], in_pad_n, in_bass;
 #define MF_TICKS_S (1000000u * FM1_TICKS_PER_US)
 static struct { uint32_t last, src; float iv; } mf;
 static void mf_pulse(uint32_t t, uint32_t src)
@@ -318,24 +445,46 @@ static void mf_pulse(uint32_t t, uint32_t src)
         RN.f16 = (uint32_t)rn_clamp(f, 44100.0f * 64.0f * 60.0f / 300.0f, 44100.0f * 64.0f * 60.0f / 40.0f);
     } else { RN.sync = 1; mf.src = src; mf.iv = 0.0f; }
     mf.last = t;
+    if (RN.play) mo_pulse();
     rinse_pulse(&RN);
+}
+static void in_note(uint32_t ch, uint32_t n, uint32_t v)
+{
+    uint32_t i;
+    if (ch == kn[K_MP_BCH]) {
+        if (v) { rinse_bass(&RN, (int)n, in_bass != 0); in_bass = (uint8_t)(n + 1u); }
+        else if (in_bass == n + 1u) { in_bass = 0; rinse_bass_off(&RN); }
+    } else if (ch == kn[K_MP_PCH]) {
+        float f[8];
+        for (i = 0; i < in_pad_n && in_pad[i] != n; i++) {}
+        if (v && i == in_pad_n && in_pad_n < 8u) in_pad[in_pad_n++] = (uint8_t)n;
+        else if (!v && i < in_pad_n) in_pad[i] = in_pad[--in_pad_n];
+        for (i = 0; i < in_pad_n; i++) f[i] = (float)in_pad[i];
+        if (in_pad_n) pad_chord(&RN.pad, f, (int)in_pad_n); else pad_off(&RN.pad);
+    } else {
+        i = n >= 36u ? n - 36u : n - 12u;               /* (below 12: past 15) */
+        if (i < 16u) { if (v) midi_keys |= 1u << i; else midi_keys &= ~(1u << i); }
+    }
 }
 static void rn_midi(void)
 {
     uint32_t left = 64u;
-    if (midi_in_overflow) { mi_r = mi_w; midi_keys = 0; RING_PUBLISH(); midi_in_overflow = 0; }
+    if (midi_in_overflow) { mi_r = mi_w; midi_keys = 0; in_bass = in_pad_n = 0; rinse_bass_off(&RN); RING_PUBLISH(); midi_in_overflow = 0; }
     while (mi_r != mi_w && left--) {
         uint32_t at = mi_r % MQ, pkt = midi_in_q[at], st = pkt >> 8 & 0xFFu, t = midi_in_time[at], src = midi_in_source[at];
         uint32_t d1 = pkt >> 16 & 0x7Fu, d2 = pkt >> 24 & 0x7Fu;
         if (midi_render_timed && (int32_t)(t - midi_render_time) > 0) break;    /* (a later block's) */
         mi_r++;
         if (st == 0xF8u) mf_pulse(t, src);
-        else if (st == 0xFAu) { RN.sync = 1; mf.src = src; mf.last = t; RN.restart = 1; RN.play = 1; }
+        else if (st == 0xFAu) { RN.sync = 1; mf.src = src; mf.last = t; RN.restart = 1; RN.play = 1; mo_n = 0; }
         else if (st == 0xFBu) RN.play = 1;
         else if (st == 0xFCu) RN.play = 0;
-        else if ((st & 0xE0u) == 0x80u && d1 >= 36u && d1 < 52u) {
-            if (st & 0x10u && d2) midi_keys |= 1u << (d1 - 36u); else midi_keys &= ~(1u << (d1 - 36u));
-        } else if ((st & 0xF0u) == 0xB0u && d1 == 123u) midi_keys = 0;
+        else if ((st & 0xE0u) == 0x80u) in_note(st & 15u, d1, st & 0x10u ? d2 : 0u);
+        else if ((st & 0xF0u) == 0xB0u) {
+            if (d1 == 123u || d1 == 120u) { midi_keys = 0; in_bass = in_pad_n = 0; rinse_bass_off(&RN); if (!RN.play) pad_off(&RN.pad); }
+            else if (d1 >= 20u && d1 < 20u + K_SOUNDS) ctl_set(d1 - 19u, d2);
+            else if (d1 >= 102u && d1 < 111u) ctl_set(K_SOUNDS + 1u + d1 - 102u, d2);
+        }
         RING_PUBLISH();
     }
     if (RN.sync && (int32_t)(midi_render_time - mf.last) > (int32_t)(MF_TICKS_S / 2u)) RN.sync = 0;   /* the clock stopped: on alone */
@@ -352,7 +501,11 @@ static RN_HOT void app_audio_block(int32_t *out, uint32_t n, uint32_t t_out)
     rn_midi();
     RN.keys = hand_keys | midi_keys;
     for (j = 0; j + RN_BLOCK <= n; j += RN_BLOCK) {
+        mo_clock();
+        cx.root = (int16_t)(rinse_note(&RN, RN.root, 0) + 1);
         rinse_block(&RN, rn_L, rn_R);
+        mo_block();
+        cw_tick();
         for (i = 0; i < RN_BLOCK; i++) { out[2u * (j + i)] = (int32_t)(rn_L[i] * vol); out[2u * (j + i) + 1u] = (int32_t)(rn_R[i] * vol); }
     }
 }

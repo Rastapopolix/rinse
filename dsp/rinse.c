@@ -6,6 +6,18 @@
 #ifndef RN_INLINE
 #define RN_INLINE static inline __attribute__((always_inline))
 #endif
+/* what plays, for MIDI and crow (the app's, defined after this file; alone on the PC: nobody listens) */
+#ifdef RN_EVENTS
+static void ev_slice(uint32_t slice, float vel);
+static void ev_slice_off(void);
+static void ev_bass(int note, float vel);
+static void ev_bass_off(void);
+#else
+#define ev_slice(s, v) ((void)0)
+#define ev_slice_off() ((void)0)
+#define ev_bass(n, v) ((void)0)
+#define ev_bass_off() ((void)0)
+#endif
 static float rn_mu[256], rn_sin[257];                   /* mu-law's levels; a sine */
 static float rn_semi[25];                               /* 2^(k/12), k -12 .. 12 */
 
@@ -61,14 +73,14 @@ void rinse_plan(Rinse *r)
     uint32_t i, k, chop = r->chop, rolls = r->rolls, gaps = r->gaps;
     for (i = 0; i < RN_STEPS; i++) {
         RnStep s = {(uint8_t)i, 1, 0, 0, 0};
-        uint32_t back = i % 4u == 2u, end = i % 8u >= 6u, cls = BRK_CLASS[i];
+        uint32_t back = i % 4u == 2u, end = i % 8u >= 6u, cls = r->cls[i];
         /* CHOP: another slice of the same kind; from 12 on, now and then any at all, though the backbeat stays a snare */
         if (i && rn_draw(r->seed, i, 0) < chop * 10u) {
             uint32_t any = chop > 12u && !back && rn_draw(r->seed, i, 1) < (chop - 12u) * 16u, n = 0, at;
-            for (k = 0; k < RN_STEPS; k++) n += any || BRK_CLASS[k] == cls;
+            for (k = 0; k < RN_STEPS; k++) n += any || r->cls[k] == cls;
             at = rn_draw(r->seed, i, 2) * n >> 8;
             for (k = 0; k < RN_STEPS; k++)
-                if ((any || BRK_CLASS[k] == cls) && !at--) { s.slice = (uint8_t)k; break; }
+                if ((any || r->cls[k] == cls) && !at--) { s.slice = (uint8_t)k; break; }
             if (rn_draw(r->seed, i, 3) < chop * 2u) s.rev = 1;
         }
         /* ROLLS: at the ends of the bars first, and anywhere but the first beat when far up */
@@ -79,6 +91,88 @@ void rinse_plan(Rinse *r)
         /* GAPS: the ghosts go first, then kicks; never the first step, the backbeat only near the top */
         if (i && rn_draw(r->seed, i, 7) < (back ? (gaps > 15u ? (gaps - 15u) * 16u : 0u) : cls == 2u ? gaps * 12u : gaps * 8u)) s.gap = 1;
         r->plan[i] = s;
+    }
+    /* the bass line, from the same seed: LOCK keeps it with the chop. KICK: the root under every kick. LONG: a note a
+     * bar left to ring, sometimes a slide in at the end. RIFF: on the kicks, moving through the scale */
+    {
+        static const int8_t AWAY[8] = {0, 0, -1, -1, -3, 2, 4, -2}, STEPS[8] = {0, 0, 0, 2, 4, -1, 7, -3};
+        for (i = 0; i < RN_STEPS; i++) {
+            RnNote b = {RN_REST, 0};
+            uint32_t kick = r->cls[r->plan[i].slice] == 0u && !r->plan[i].gap, d = rn_draw(r->seed, i, 9), e = rn_draw(r->seed, i, 10);
+            if (r->line == LINE_KICK) { if (kick) b.deg = 0; }
+            else if (r->line == LINE_LONG) {
+                if (!i) b.deg = 0;
+                else if (i == 8u && d < 200u) b.deg = AWAY[e >> 5];
+                else if (i == 14u && d < 90u) { b.deg = AWAY[e >> 5]; b.slide = 1; }
+                else if ((i == 5u || i == 13u) && d < 50u) b.deg = 0;
+            } else if (r->line == LINE_RIFF) {
+                if (!i) b.deg = 0;
+                else if (kick ? d < 210u : i % 4u != 2u && d < 40u) { b.deg = STEPS[e >> 5]; b.slide = rn_draw(r->seed, i, 11) < 80u; }
+            }
+            r->bline[i] = b;
+        }
+    }
+}
+
+/* ---- the harmony, the bass and the pad ---- */
+int rinse_note(const Rinse *r, int deg, int low)
+{
+    static const uint8_t MINOR[7] = {0, 2, 3, 5, 7, 8, 10};
+    int o = 0, n;
+    while (deg < 0) deg += 7, o -= 12;
+    while (deg > 6) deg -= 7, o += 12;
+    n = low ? 28 + (r->key + 8) % 12 + 12 * r->boct : (r->key > 7 ? 36 : 48) + r->key;     /* (the bass: E1 .. D#2) */
+    n += o + MINOR[deg];
+    return n < 12 ? 12 : n > 115 ? 115 : n;
+}
+RN_HOT void rinse_bass(Rinse *r, int note, int slide)
+{
+    RnBass *b = &r->b;
+    b->to = mtof((float)note);
+    if (!(slide && b->env > 0.04f)) {
+        if (b->amp < 0.01f) { b->ph = 0.0f; b->lp = 0.0f; }   /* (from silence at 0; else its phase runs on: no click) */
+        b->hz = b->to; b->pe = 1.0f; b->env = 1.0f;
+    } else if (b->env < 0.6f) b->env = 0.6f;            /* (a slide gives a fading note some life back) */
+    b->held = 1;
+    r->bass_note = (int16_t)note;
+    if (!r->mute_bass) ev_bass(note, slide ? 0.75f : 0.9f);
+}
+RN_HOT void rinse_bass_off(Rinse *r) { r->b.held = 0; ev_bass_off(); }
+void rinse_chord(Rinse *r)
+{
+    static const int8_t C[5][4] = {{0, 2, 4, 7}, {0, 2, 4, 6}, {0, 4, 6, 8}, {0, 3, 4, 7}, {0, 4, 7, 11}};
+    float n[4];
+    int i, c = r->chord > 4u ? 4 : r->chord;
+    for (i = 0; i < 4; i++) n[i] = (float)rinse_note(r, r->root + C[c][i], 0);
+    r->pad.level = r->pad_own ? (float)r->pad_level * (1.0f / 20.0f) : 0.0f;    /* (now: a pad just turned up hears this chord) */
+    pad_chord(&r->pad, n, 4);
+}
+/* the 808's block, added into L and R, dry: under everything, not into the echo */
+static RN_HOT void rn_bass_block(Rinse *r, float *L, float *R)
+{
+    RnBass *b = &r->b;
+    uint32_t i;
+    if (b->env < 0.0004f && b->amp < 0.0004f) { b->env = b->amp = 0.0f; return; }
+    const float dk = (float)r->drive * (1.0f / 20.0f), pre = 1.0f + 7.0f * dk * dk, post = (1.0f - 0.38f * dk) * (r->mute_bass || !r->bass_own ? 0.0f : (float)r->bass_level * (0.78f / 16.0f));
+    const float kd = b->held ? fm_expf(-1.0f / ((float)RN_SR * 0.07f * fm_exp2f((float)r->decay * 0.27f))) : fm_expf(-1.0f / ((float)RN_SR * 0.03f));
+    const float kg = r->slide ? 1.0f - fm_expf(-1.0f / ((float)RN_SR * 0.006f * fm_exp2f((float)r->slide * 0.25f))) : 1.0f;
+    const float kp = fm_expf(-1.0f / ((float)RN_SR * 0.022f)), pd = 0.16f * (float)r->punch;
+    const float kl = 1.0f - fm_expf(-6.2831853f * 160.0f * fm_exp2f((float)r->btone * 0.23f) / (float)RN_SR);
+    const float ka = 0.014f, kda = 0.011f, kdr = 0.99965f, dip = 0.03f * (float)r->bduck;
+    for (i = 0; i < RN_BLOCK; i++) {
+        b->hz += (b->to - b->hz) * kg;
+        b->ph += b->hz * (1.0f + pd * b->pe) * (1.0f / (float)RN_SR);
+        if (b->ph >= 1.0f) b->ph -= 1.0f;
+        b->pe *= kp; b->env *= kd;
+        b->amp += (b->env - b->amp) * ka;               /* (1.6 ms: no click) */
+        float p = b->ph * 256.0f; uint32_t k = (uint32_t)p;
+        float s = rn_sin[k & 255u] + (rn_sin[(k & 255u) + 1u] - rn_sin[k & 255u]) * (p - (float)k);
+        s *= b->amp;                                    /* (into the drive: a loud note is dirtier, and cleans as it fades) */
+        s = rn_soft(pre * s + 0.18f * dk * s * s);
+        b->lp += (s - b->lp) * kl;
+        b->duck += (b->duck_to - b->duck) * kda; b->duck_to *= kdr;
+        s = b->lp * post * (1.0f - dip * b->duck);
+        L[i] += s; R[i] += s;
     }
 }
 
@@ -100,6 +194,11 @@ void rinse_init(Rinse *r, const uint8_t *data, int16_t *echo_mem)
     for (i = 1; i <= 12u; i++) { rn_semi[12u + i] = rn_semi[11u + i] * 1.0594630944f; rn_semi[12u - i] = rn_semi[13u - i] * (1.0f / 1.0594630944f); }
     for (i = 0; i < RN_ECHO; i++) echo_mem[i] = 0;
     r->data = data; r->echo_mem = echo_mem;
+    for (i = 0; i < BRK_SLICES; i++) r->cls[i] = BRK_CLASS[i];
+    pad_init(&r->pad);
+    r->pad.send = 0.3f; r->pad.spread = 0.7f; r->pad.keep_len = 0x7FFFFFFF;
+    r->brk_own = r->bass_own = r->pad_own = 1; r->bass_level = 12; r->line = LINE_LONG; r->decay = 13; r->slide = 8; r->punch = 8; r->drive = 6;
+    r->btone = 8; r->bduck = 10; r->chord = 2; r->ptone = 7; r->swell = 8; r->pduck = 10;
     r->brk_level = 16; r->echo = 12; r->every = 1; r->stutter_div = 1;
     r->f16 = 4864u * 256u;                              /* (136 BPM, the break's own; app.c sets it) */
     r->seed = 1; r->glide = 1.0f; r->e_fb = 0.0f; r->head = 255;
@@ -136,17 +235,20 @@ static RN_HOT void rn_start(Rinse *r, uint32_t slice, uint32_t rate, uint32_t re
     v->slice = (int32_t)slice; v->at = 0; v->len = BRK_SLICE; v->fr = 0; v->rate = rate; v->rev = (uint8_t)rev;
     v->gain = gain; v->env = 0.0f; v->denv = FADE_IN; v->key = (uint8_t)key; v->send = (uint8_t)send; v->on = 1;
 }
-static RN_HOT void rn_sub(Rinse *r, float vel)
+static RN_HOT void rn_struck(Rinse *r, uint32_t slice, float vel)   /* a slice sounds: the ducks, and who listens */
 {
-    r->sub_env = vel; r->sub_f = 118.0f; r->sub_ph = 0.0f;
+    if (r->mute_brk || r->dropped) return;
+    if (r->cls[slice] == 0u) { r->b.duck_to = 1.0f; r->ksc = 1.0f; }
+    ev_slice(slice, vel);
 }
 static RN_HOT void rn_hit(Rinse *r)                     /* the pattern's step, or one hit of its roll */
 {
     const RnStep *s = &r->plan[r->step];
-    uint32_t slice = s->slice, rev = s->rev, send = 0, cls = BRK_CLASS[slice], rate = rn_rate(r), i;
+    uint32_t slice = s->slice, rev = s->rev, send = 0, cls = r->cls[slice], rate = rn_rate(r), i;
     r->pat_now = (uint8_t)slice;
-    if (s->gap) { rn_fade(r, 0); r->head = 255; return; }
-    if (cls == 0u && !r->hit) rn_sub(r, 1.0f);
+    const int aside = r->h_stutter || r->keys;          /* (a stutter or the keys play instead) */
+    if (s->gap) { rn_fade(r, 0); r->head = 255; if (!aside) ev_slice_off(); return; }
+    if (!aside) rn_struck(r, slice, r->hit ? 0.72f : 0.9f);
     if (cls == 1u && r->throw_next) { r->throw_next = 0; r->throw_was = 1; send = 1; }
     if (r->h_rev) rev = 1;
     if (s->rise && r->hit) rate = (uint32_t)((float)rate * rn_semi[12u + (r->hit * 2u > 12u ? 12u : r->hit * 2u)]);
@@ -164,6 +266,12 @@ static RN_HOT void rn_bar(Rinse *r)                     /* a bar's top: DROP end
 {
     if (!r->h_drop) r->dropped = 0;
     if (r->every < 4u && r->bars && !(r->bars & ((1u << r->every) - 1u))) { r->seed = r->seed * 1664525u + 1013904223u; rinse_plan(r); }
+    if (r->move && !(r->bars & ((2u << (r->move - 1u)) - 1u))) {     /* MOVE: away, home, away .. */
+        static const int8_t TO[4] = {-2, -1, 3, -2};
+        uint32_t n = r->bars >> r->move;
+        r->root = n & 1u ? TO[rn_draw(7u, n, 0) >> 6] : 0;
+    } else if (!r->bars && !r->move) r->root = 0;
+    rinse_chord(r);
     r->bars++;
 }
 static RN_HOT void rn_step_on(Rinse *r)
@@ -172,6 +280,8 @@ static RN_HOT void rn_step_on(Rinse *r)
     if (r->step % 8u == 0u) rn_bar(r);
     r->hit = 0; r->hits = r->plan[r->step].rolls;
     rn_hit(r);
+    if (!r->bkeys && r->line != LINE_HAND && r->bline[r->step].deg != RN_REST)
+        rinse_bass(r, rinse_note(r, r->root + r->bline[r->step].deg, 1), r->bline[r->step].slide);
 }
 RN_HOT void rinse_pulse(Rinse *r)
 {
@@ -189,14 +299,14 @@ static RN_HOT void rn_clock(Rinse *r)
         if (r->sync) { if (r->q8 >= len) r->q8 = len - 1u; }
         else if (r->q8 >= len) { r->q8 -= len; if (r->q8 >= len) r->q8 = 0; rn_step_on(r); }
         if (r->hits > 1u && r->hit + 1u < r->hits && r->q8 >= len / r->hits * (r->hit + 1u)) { r->hit++; rn_hit(r); }
-    } else if (r->hits) { rn_fade(r, 0); r->hits = 0; if (!keys) r->head = 255; }
+    } else if (r->hits) { rn_fade(r, 0); r->hits = 0; if (!keys) r->head = 255; ev_slice_off(); rinse_bass_off(r); if (!r->pkeys) pad_off(&r->pad); }
     /* STUTTER: the slice sounding, again and again, on its own grid; let go, the pattern is where it would have been */
     if (r->h_stutter) {
         static const float D[5] = {2.0f, 1.0f, 0.6666667f, 0.5f, 0.25f};
         uint32_t every = (uint32_t)((float)r->f16 * D[r->stutter_div > 4u ? 4u : r->stutter_div]);
         if (!r->st_was) { r->st_was = 1; r->st_q8 = every; r->st_slice = r->head < BRK_SLICES ? r->head : r->pat_now; }
         r->st_q8 += RN_BLOCK * 256u;
-        if (r->st_q8 >= every) { r->st_q8 -= every; if (r->st_q8 >= every) r->st_q8 = 0; rn_start(r, r->st_slice, rn_rate(r), r->h_rev, 60, 0, 1.0f); }
+        if (r->st_q8 >= every) { r->st_q8 -= every; if (r->st_q8 >= every) r->st_q8 = 0; rn_start(r, r->st_slice, rn_rate(r), r->h_rev, 60, 0, 1.0f); rn_struck(r, r->st_slice, 0.8f); }
     } else if (r->st_was) { r->st_was = 0; rn_fade(r, 60); }
     /* the white keys: a slice each, and held, again every eighth */
     for (i = 0; i < BRK_SLICES; i++) {
@@ -205,14 +315,28 @@ static RN_HOT void rn_clock(Rinse *r)
             r->key_q8[i] += RN_BLOCK * 256u;
             if (!was || r->key_q8[i] >= r->f16 * 2u) {
                 r->key_q8[i] = was ? r->key_q8[i] - r->f16 * 2u : 0u;
-                rn_start(r, i, rn_rate(r), r->h_rev, 1u + i, BRK_CLASS[i] == 1u && r->throw_next, 1.0f);
-                if (BRK_CLASS[i] == 1u && r->throw_next) { r->throw_next = 0; r->throw_was = 1; }
-                if (BRK_CLASS[i] == 0u) rn_sub(r, 1.0f);
+                rn_start(r, i, rn_rate(r), r->h_rev, 1u + i, r->cls[i] == 1u && r->throw_next, 1.0f);
+                if (r->cls[i] == 1u && r->throw_next) { r->throw_next = 0; r->throw_was = 1; }
+                rn_struck(r, i, 0.9f);
                 r->head = (uint8_t)i; r->head_rev = r->h_rev; r->head_roll = 0;
             }
-        } else if (was) { rn_fade(r, 1u + i); if (!r->play) r->head = 255; }
+        } else if (was) { rn_fade(r, 1u + i); if (!r->play) { r->head = 255; if (!keys) ev_slice_off(); } }
     }
     r->keys_was = keys;
+    /* the white keys on BASS: the line steps aside; a second key while one is held slides */
+    if (r->bkeys != r->bkeys_was) {
+        uint32_t now = r->bkeys, down = now & ~r->bkeys_was;
+        if (down) { for (i = 0; !(down >> i & 1u); i++) {} rinse_bass(r, rinse_note(r, (int)i, 1), (now & r->bkeys_was) != 0u); }
+        else if (!now) rinse_bass_off(r);
+        r->bkeys_was = now;
+    }
+    /* on PAD: the chord on that degree, and the bass's root with it, until MOVE's next */
+    if (r->pkeys != r->pkeys_was) {
+        uint32_t now = r->pkeys, down = now & ~r->pkeys_was;
+        if (down) { for (i = 0; !(down >> i & 1u); i++) {} i %= 7u; r->root = (int8_t)(i > 4u ? (int)i - 7 : (int)i); rinse_chord(r); }
+        else if (!now && !r->play) pad_off(&r->pad);
+        r->pkeys_was = now;
+    }
     if (r->h_drop && r->play) r->dropped = 1;
     if (!r->play) r->dropped = r->h_drop;
 }
@@ -245,10 +369,10 @@ static RN_HOT void rn_voice(Rinse *r, RnVoice *v, float *mix, float *send, float
 
 RN_HOT void rinse_block(Rinse *r, float *L, float *R)
 {
-    static float mix[RN_BLOCK], send[RN_BLOCK];
+    static float mix[RN_BLOCK], send[RN_BLOCK], pl[RN_BLOCK], pr[RN_BLOCK], ps[RN_BLOCK], bl_[RN_BLOCK], br_[RN_BLOCK];
     uint32_t i, n = 0, any_key = r->keys != 0;
     rn_clock(r);
-    for (i = 0; i < RN_BLOCK; i++) mix[i] = send[i] = 0.0f;
+    for (i = 0; i < RN_BLOCK; i++) mix[i] = send[i] = pl[i] = pr[i] = ps[i] = bl_[i] = br_[i] = 0.0f;
     /* PITCH: held, the break slows down as a record does; let go, back at once */
     r->glide += ((r->h_pitch ? 0.35f : 1.0f) - r->glide) * (r->h_pitch ? 0.0016f : 0.05f);
     if (!r->h_pitch && r->glide > 0.998f) r->glide = 1.0f;
@@ -288,17 +412,23 @@ RN_HOT void rinse_block(Rinse *r, float *L, float *R)
         }
         r->hp[0] = lo; r->hp[1] = bd;
     } else { r->hp[0] = r->hp[1] = 0.0f; }
-    float bl = r->mute_brk || r->dropped ? 0.0f : (float)r->brk_level * (1.0f / 16.0f);
-    float sl = r->mute_sub ? 0.0f : (float)r->sub_level * (0.75f / 16.0f), er = (float)r->echo * (1.0f / 16.0f), sp = r->h_space ? 0.7f : 0.0f;
+    float bl = r->mute_brk || r->dropped || !r->brk_own ? 0.0f : (float)r->brk_level * (1.0f / 16.0f);
+    rn_bass_block(r, bl_, br_);
+    r->pad.level = (float)r->pad_level * (1.0f / 20.0f) * (r->pad_own ? 1.0f : 0.0f);
+    r->pad.tone = (float)r->ptone * (1.0f / 20.0f); r->pad.swell = 0.05f + 0.01f * (float)r->swell * (float)r->swell;
+    r->pad.duck = (float)r->pduck * (1.0f / 20.0f); r->pad.sc = r->ksc; r->ksc *= 0.9f;
+    pad_block(&r->pad, pl, pr, ps, RN_BLOCK);
+    r->pgain += ((r->dropped ? 0.0f : 1.0f) - r->pgain) * 0.05f;
+    float er = (float)r->echo * (1.0f / 16.0f), sp = r->h_space ? 0.7f : 0.0f;
     /* the echo: a dotted eighth, mono at half rate, darker each time; THROW and SPACE feed it */
     uint32_t d = (uint32_t)((float)r->f16 * (3.0f / 512.0f));
     while (d >= RN_ECHO - 2u) d /= 2u;
     if (!d) d = 1u;
     for (i = 0; i < RN_BLOCK; i++) {
         r->duck += (bl - r->duck) * 0.02f;              /* (mutes and DROP without a click) */
-        float x = mix[i] * r->duck, s = 0.0f;
+        float x = mix[i] * r->duck;
         if (!(i & 1u)) {
-            float in = send[i] * 0.8f + x * sp, w = (float)r->echo_mem[(r->ew - d) & (RN_ECHO - 1u)] * (1.0f / 16384.0f);
+            float in = send[i] * 0.8f + x * sp + (ps[i] + ps[i + 1u]) * r->pgain, w = (float)r->echo_mem[(r->ew - d) & (RN_ECHO - 1u)] * (1.0f / 16384.0f);
             r->e_lp += (w - r->e_lp) * 0.38f;
             r->e_hp += (r->e_lp - r->e_hp) * 0.045f;
             float y = r->e_lp - r->e_hp;
@@ -307,15 +437,7 @@ RN_HOT void rinse_block(Rinse *r, float *L, float *R)
             r->e_fb = r->e_up; r->e_up = y;             /* (between the two, for the odd sample) */
         }
         float e = (i & 1u ? r->e_up : 0.5f * (r->e_fb + r->e_up)) * er;
-        if (r->sub_env > 0.0005f) {                     /* the sub: a sine under every kick, falling to 49 Hz (G1) */
-            r->sub_ph += r->sub_f * (1.0f / (float)RN_SR);
-            if (r->sub_ph >= 1.0f) r->sub_ph -= 1.0f;
-            r->sub_f += (49.0f - r->sub_f) * 0.0009f;
-            r->sub_env *= 0.99991f;
-            float p = r->sub_ph * 256.0f; uint32_t k = (uint32_t)p;
-            s = (rn_sin[k] + (rn_sin[k + 1u] - rn_sin[k]) * (p - (float)k)) * r->sub_env * sl;
-        }
-        float m = x * 0.8f + s;
-        L[i] = rn_soft(m + e * 0.9f); R[i] = rn_soft(m + e * 0.7f);
+        float m = x * 0.8f;
+        L[i] = rn_soft(m + bl_[i] + pl[i] * r->pgain * 5.0f + e * 0.9f); R[i] = rn_soft(m + br_[i] + pr[i] * r->pgain * 5.0f + e * 0.7f);
     }
 }

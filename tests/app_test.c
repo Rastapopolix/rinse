@@ -13,11 +13,14 @@ void sim_blit(uint32_t x, uint32_t y, uint32_t w, uint32_t h, const uint16_t *p)
 static int fails, checks;
 static void ok(int c, const char *what) { checks++; if (!c) { fails++; printf("FAIL %s\n", what); } }
 static int32_t o[2 * RN_BLOCK]; static uint32_t q, peak;
+static uint32_t outq[20000]; static int out_n; static char crow_t[60000]; static int crow_n;
 static void run(uint32_t ms)
 {
     for (uint32_t i = 0; i < ms * 441u / 320u; i++) {
         app_audio_block(o, RN_BLOCK, 0);
         for (int k = 0; k < 2 * RN_BLOCK; k++) { uint32_t a = (uint32_t)(o[k] < 0 ? -o[k] : o[k]); if (a > peak) peak = a; }
+        for (; mo_r != mo_w; mo_r++) if (out_n < 20000) outq[out_n++] = midi_out_q[mo_r % MQ];
+        if (crow_wants() && crow_n < 59000) crow_n += crow_take((uint8_t *)crow_t + crow_n, 64);
         q += 320; if (q >= 441u * 16u) { q -= 441u * 16u; app_frame(fm1_ms); }   /* (a frame moves the clock 16 ms) */
     }
 }
@@ -39,12 +42,44 @@ int main(void)
     press(BTN_PLAY); ok(RN.play, "PLAY"); run(1500); shot("straight");
     turn(2, 9); turn(3, 8); turn(4, 5); ok(kn[K_CHOP] == 9 && kn[K_ROLLS] == 8 && kn[K_GAPS] == 5, "KNOB 1-3"); run(900); shot("chopped");
     uint32_t sd = RN.seed; turn(1, 1); ok(RN.seed != sd, "ALGORITHM: the next chop");
-    turn(0, 1); ok(rn_page == 1, "SELECT: SOUND"); turn(3, 1); run(40); ok(RN.data == rn_ram[1], "BITS 4"); shot("sound");
-    turn(0, 1); turn(3, 12); turn(4, 4); ok(RN.sub_level == 12 && kn[K_BPM] == 134, "MIX"); shot("mix");
+    turn(0, 1); ok(rn_page == PG_MIX, "SELECT: MIX"); shot("mix");
+    press(BTN_FX); ok(rn_page == PG_SOUND, "FX: SOUND"); turn(3, 1); run(40); ok(RN.data == rn_ram[1], "BITS 4");
     static const uint8_t BK[4] = {1, 3, 5, 8};
-    fm1_in.notes = 1u << BK[1]; run(100); ok(RN.h_stutter, "the second black key: STUTTER"); turn(2, 2); ok(RN.stutter_div == 3, "  KNOB 1 its rate"); shot("stutter"); fm1_in.notes = 0; run(60);
+    fm1_in.notes = 1u << BK[1]; run(100); ok(RN.h_stutter, "the second black key: STUTTER"); turn(2, 2); ok(RN.stutter_div == 3, "  KNOB 1 its rate"); fm1_in.notes = 0; run(60);
+    /* the bass and the pad */
+    press(BTN_SEQ); ok(rn_page == PG_TIME, "SEQ: TIME"); turn(5, 2); shot("time");
+    press(BTN_LFO); ok(rn_page == PG_BASS, "LFO: BASS"); run(1800); shot("bass"); press(BTN_LFO); ok(rn_page == PG_BASS2, "  again: BASS 2"); shot("bass2");
+    fm1_in.notes = 1u << 4; run(60); ok(RN.bass_note == rinse_note(&RN, 2, 1), "a white key on BASS: the third degree"); ok(!hand_keys, "  and no slice"); fm1_in.notes = 0; run(60);
+    press(BTN_ENV); ok(rn_page == PG_PAD, "ENV: PAD"); kn[K_PAD] = 10; fm1_in.notes = 1u << 9; run(200); printf("pad root %d, %d notes, bar %u\n", RN.root, pad_count(&RN.pad), RN.bars); ok(RN.root == -2 && pad_count(&RN.pad) == 4, "a white key on PAD: its chord, the sixth below"); shot("pad"); fm1_in.notes = 0;
+    /* SAVE + a white key: a slice's kind */
+    fm1_in.buttons |= 1u << BTN_SAVE; run(40); fm1_in.notes = 1; run(60); ok(RN.cls[0] == 1, "SAVE + F: slice 1 a snare"); fm1_in.notes = 0; run(40); fm1_in.notes = 1; run(40); fm1_in.notes = 0; run(40); fm1_in.notes = 1; run(40); fm1_in.notes = 0; ok(RN.cls[0] == 0, "  round to a kick"); run(40);
+    fm1_in.pressed |= 1u << BTN_SEQ; run(40); ok(uh.want, "SAVE + SEQ: USB HOST"); fm1_in.pressed |= 1u << BTN_SEQ; run(40); ok(!uh.want, "  and off"); fm1_in.buttons = 0; run(40);
+    press(BTN_GLO); shot("midi"); press(BTN_GLO); ok(rn_page == PG_PARTS, "GLO twice: PARTS"); shot("parts"); press(BTN_GLO); turn(2, 4); turn(3, 8); turn(4, 9); turn(5, 10); shot("crow"); press(BTN_GLO); turn(2, 1); turn(3, 29); turn(4, 1); turn(5, 2); shot("crow2");
+    memset(kn + K_CW_OUT1, 0, 8);
+    /* MIDI out: play 4 bars and read what leaves */
+    if (RN.play) press(BTN_PLAY);
+    kn[K_CHOP] = 10; kn[K_ROLLS] = 10; kn[K_GAPS] = 6; kn[K_MO_CLOCK] = 1; kn[K_MP_SLICE] = MP_MIDI; kn[K_MP_BASS] = MP_BOTH; kn[K_MP_PAD] = MP_MIDI; run(200);
+    ok(!RN.brk_own && RN.bass_own && !RN.pad_own, "MIDI alone: silent here; +: both");
+    out_n = 0; press(BTN_PLAY); run(4 * 4 * 60000 / (kn[K_BPM] + 40)); press(BTN_PLAY); run(300);
+    { int start = -1, stop = -1, clk = 0, on[3] = {0}, bad = 0; uint8_t held[16][128] = {{0}};
+      for (int i = 0; i < out_n; i++) { uint32_t st = outq[i] >> 8 & 255, n = outq[i] >> 16 & 127, v = outq[i] >> 24;
+        if (st == 0xFA) start = i; else if (st == 0xFC) stop = i; else if (st == 0xF8) { if (start >= 0 && stop < 0) clk++; }
+        else { uint32_t c = st & 15; if (c > 2) bad++; if ((st & 0xF0) == 0x90 && v) { on[c]++; held[c][n]++; if (c == 0 && (n < 12 || n > 27)) bad++; } else if (held[c][n]) held[c][n]--; else bad++; } }
+      for (int c = 0; c < 16; c++) for (int n = 0; n < 128; n++) bad += held[c][n];
+      printf("MIDI out, 4 bars: %d clocks, %d slices, %d bass, %d pad notes\n", clk, on[0], on[1], on[2]);
+      ok(start >= 0 && stop > start && clk >= 384 && clk <= 400, "Start, 96 clocks a bar, Stop"); ok(on[0] > 30 && on[1] > 3 && on[2] >= 4, "slices, bass and pad go out"); ok(!bad, "slices are notes 12 .. 27; every note on gets its off"); }
+    /* crow */
+    kn[K_MP_SLICE] = kn[K_MP_BASS] = kn[K_MP_PAD] = kn[K_MO_CLOCK] = 0; uh_crow = 1; kn[K_CW_OUT1] = CW_KICK; kn[K_CW_OUT2] = CW_CLOCK; kn[K_CW_OUT3] = CW_BASS; kn[K_CW_IN1] = K_CHOP + 1; kn[K_CW_JF] = CI_PAD; kn[K_CW_WS] = CI_BASS;
+    crow_n = 0; run(200); press(BTN_PLAY); run(3000); { static const char *W[] = {"crow.reset()", "output[1].action=pulse(0.01,5)", "output[3].volts=", "input[1].mode('stream',0.02)", "ii.jf.mode(1)", "output[1]()", "output[2]()", "ii.wsyn.play_note(", "ii.jf.play_voice("};
+      crow_t[crow_n] = 0; for (int i = 0; i < 9; i++) ok(strstr(crow_t, W[i]) != 0, W[i]); }
+    { const char *m = "^^stream(1,2.5)\n\r"; crow_in((const uint8_t *)m, strlen(m)); run(60); ok(kn[K_CHOP] == 10, "2.5 V at IN 1: CHOP 10"); m = "^^stream(1,5)\n\r"; crow_in((const uint8_t *)m, strlen(m)); run(60); ok(kn[K_CHOP] == 20, "5 V: 20"); }
+    press(BTN_PLAY); run(300); uh_crow = 0; memset(kn + K_CW_OUT1, 0, 8); run(50);
+    /* MIDI in: notes and CCs */
+    midi_render_timed = 0;
+    midi_enqueue(0x9u | 0x91u << 8 | 40u << 16 | 100u << 24, 2); run(20); ok(RN.bass_note == 40, "a note on the bass's channel"); midi_enqueue(0x8u | 0x81u << 8 | 40u << 16, 2); run(20);
+    midi_enqueue(0x9u | 0x90u << 8 | 14u << 16 | 100u << 24, 2); run(20); ok(RN.keys == 4u, "note 14: slice 3"); midi_enqueue(0x9u | 0x90u << 8 | 14u << 16, 2); run(20); ok(!RN.keys, "  let go");
+    midi_enqueue(0xBu | 0xB0u << 8 | (20u + K_ROLLS) << 16 | 127u << 24, 2); run(60); ok(kn[K_ROLLS] == 20, "CC 21: ROLL"); midi_enqueue(0xBu | 0xB0u << 8 | 105u << 16 | 127u << 24, 2); run(60); ok(RN.h_drop, "CC 105: DROP held"); midi_enqueue(0xBu | 0xB0u << 8 | 105u << 16, 2); run(60); ok(!RN.h_drop, "  let go");
     /* a MIDI clock: 150 BPM, 3 bars */
-    for (int i = 0; i < 10; i++) press(BTN_PLAY); 
     if (RN.play) press(BTN_PLAY);
     uint32_t t = 0, due = 0, bars0;
     midi_enqueue(0xFu | 0xFAu << 8, 1); 
