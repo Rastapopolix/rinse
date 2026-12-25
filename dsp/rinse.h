@@ -19,10 +19,17 @@ typedef struct { uint8_t slice, rolls, rev, gap, rise; } RnStep;
 /* a step of the bass line: a degree of the minor scale from the harmony's root (RN_REST: none), slid into or struck */
 #define RN_REST 127
 typedef struct { int8_t deg; uint8_t slide; } RnNote;
-enum { LINE_KICK, LINE_LONG, LINE_RIFF, LINE_HAND, LINE_N };
+enum { LINE_KICK, LINE_LONG, LINE_RIFF, LINE_STEPS, LINE_N };
+/* your own line, as Soft Wax's BSTEP keeps it: 4 bars of 32nds, each place a note as an interval from the bass's root
+ * (v - BT_ROOT semitones; 0 none), 1 .. 16 16ths long, with a feel */
+#define BT_BAR 32u
+#define BT_MAX 128u
+#define BT_ROOT 13
+#define BT_TOP 37
+enum { BF_ACCENT = 1, BF_SLIDE = 2 };
 
 /* the 808: a sine with a pitch drop at the start, a long decay, slides, and drive for small speakers */
-typedef struct { float hz, to, ph, pe, env, amp, lp, duck, duck_to; uint8_t held; } RnBass;
+typedef struct { float hz, to, ph, pe, env, amp, lp, duck, duck_to, vel; uint8_t held; int32_t left; } RnBass;   /* left: frames until it lets go (0: held on) */
 
 typedef struct {
     int32_t slice, at, len;             /* the slice; where in it, and its length, source samples */
@@ -42,6 +49,12 @@ typedef struct {
     volatile uint8_t key, move;         /* 0 C .. 11 B; the harmony moves every: 0 never, 1 .. 3 = 2, 4, 8 bars */
     volatile uint8_t line, decay, slide, punch, drive, btone, bduck;     /* the bass: LINE_*, then 0 .. 20 */
     volatile int8_t boct;
+    volatile int8_t bk_shift;                           /* the bass's keys: octaves up or down */
+    volatile uint8_t wander, density, accent;           /* the made lines' reach and business; how much softer than an accent the rest are: 0 .. 20 */
+    volatile uint8_t phrase;                            /* STEPS: bars before it repeats, 1, 2 or 4 */
+    volatile uint8_t bt_note[BT_MAX], bt_len[BT_MAX], bt_feel[BT_MAX];
+    volatile uint8_t bt_skip, audition, aud_len, aud_feel;   /* a place just recorded (+ 1): not again this pass; a note to hear, v (0 none) */
+    int32_t bt_at;                                      /* the place played last (-1: none) */
     volatile uint8_t chord, ptone, swell, pduck;        /* the pad: 0 .. 4, then 0 .. 20 */
     volatile int8_t tune;               /* semitones, apart from the tempo */
     volatile uint8_t half;              /* HALFTIME */
@@ -89,6 +102,9 @@ void rinse_plan(Rinse *r);                              /* the chop from seed, C
 void rinse_pulse(Rinse *r);                             /* a MIDI clock pulse (24 a beat) */
 void rinse_bass(Rinse *r, int note, int slide);         /* a bass note from outside (MIDI); audio's context */
 void rinse_bass_off(Rinse *r);
+uint32_t rinse_place(const Rinse *r, uint32_t *q8);     /* where STEPS is: its place, and Q8 on to the next */
+void rinse_from_line(Rinse *r);                         /* the made line's bar into the steps, to start from */
+int rinse_step_note(const Rinse *r, uint32_t v);        /* a kept interval as the MIDI note it plays now */
 void rinse_chord(Rinse *r);                             /* the pad to the harmony's chord now */
 int rinse_note(const Rinse *r, int deg, int low);       /* a degree as a MIDI note: low 1 the bass's octave, 0 the pad's */
 void rinse_decode4(const uint8_t *ad, uint8_t *mu, uint32_t from, uint32_t to);   /* 4-bit blocks from .. to into mu-law */

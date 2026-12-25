@@ -4,14 +4,21 @@ Chops and layers drum breaks on the M-VAVE FM-1, on [Tessera](https://github.com
 A Tessera edition, after Soft Wax and Reel. This is the first test build: one break, programmed for it
 (`tools/make_break.py`, no recording in it), as 8-bit mu-law and as 4-bit ADPCM.
 
-- **White keys**: the 16 slices; held, a slice repeats every eighth.
-- **Black keys**: THROW (the next snare into the echo), STUTTER (KNOB 1: its rate), REVERSE, DROP (back on the next bar),
-  then held CRUNCH, PITCH, FILTER, SPACE, HALF, and the mutes for the break and the sub.
-- **SELECT** turns the pages (HOME, FX and GLO go to one): CHOP (CHOP, ROLL, GAPS, EDIT), SOUND (TUNE, BITS, CRSH,
-  ECHO), MIX (BRK, SUB, BPM, HALF). **ALGORITHM**: the next chop, the one before. **PLAY**.
-- MIDI in, USB or TRS: the clock, Start and Stop; notes 36 to 51 are the slices.
-- Top right: the audio's load, its peak falling slowly.
-- Nothing is saved yet, and it writes nothing of its own to the flash. OCT- and OCT+ held 5 s: UBOOT.
+- **White keys**: the 16 slices; held, a slice repeats every eighth. On the BASS pages they play the bass, on PAD they
+  choose its chord. SAVE + a white key: what that slice starts with, kick, snare or hat (for a break of your own on a sampler).
+- **Black keys**: THROW, STUTTER (KNOB 1: its rate), REVERSE, DROP (all but the bass, back on the next bar), then held
+  CRUNCH, PITCH, FILTER, SPACE, HALF, and the mutes for the break and the bass.
+- **Pages**: HOME: CHOP, MIX. FX: SOUND. SEQ: TIME (BPM, HALF, KEY, MOVE). LFO: BASS, 808, TONE, BSTEP. ENV: PAD. GLO: MIDI,
+  PARTS, CROW 1-3. SELECT turns through them all. ALGORITHM: the next chop, the one before.
+- **BASS**: LINE is KICK, LONG or RIFF, made from the chop's seed (WNDR, DENS), or STEPS, your own from BSTEP, as Soft
+  Wax's: PHRS 1, 2 or 4 bars; on past STEPS twice: CLEAR; SAVE + OCT-: UNDO; REC on any BASS page records the keys.
+- **BSTEP**: a ring, a bar a turn. STEP (OCT- held: 32nds), NOTE, LEN, FEEL; a white key places its note, again takes it off.
+- **MIDI out** (USB, or USB HOST: SAVE + SEQ): the clock; slices, bass and pad each LOCAL, MIDI alone or both (+), to all
+  devices or one. MAP OCTA: slices as notes 12-27, the Octatrack's SLICES map (OS 1.40 on); PADS: 36-51.
+- **crow, Just Friends, W/**: as Soft Wax. IN 1 and 2 move any sound knob or hold a move.
+- **MIDI in** (USB, TRS): the clock, Start, Stop; the bass on its channel, the pad on its, slices on any other (12-27 or
+  36-51); CC 20 up the sound's knobs in page order, CC 102-110 the moves.
+- The load is in the header, and in the middle of CHOP's ring. Nothing is saved yet: settings and steps go at power-off.
 
 `make test` (gcc, clang), `make sim` (a page to play in the browser), `./build.sh` (the FM-1; CI does it on every push).
 GPL-3.0.

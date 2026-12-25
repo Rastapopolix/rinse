@@ -1,0 +1,338 @@
+/* SPDX-License-Identifier: GPL-3.0-only
+ * Copyright (C) 2026 Theo Dainis */
+/* The screen, in Tessera's 1-bit look: its 120 x 120 grid of 2 x 2 px cells, one 5x7 face, flat inks on black, fills
+ * (solid, striped, dotted) in place of shades. The inks are Tessera's MOSAIC, a part each: the break yellow, the bass
+ * hot pink, the pad blue, MIDI and crow green; the value being turned in ACCENT.
+ *
+ * CHOP and BSTEP are rings, their four knobs in the corners. CHOP: the break's 16 slices as they were recorded, each its
+ * loudness (a kick solid, a snare striped, a hat dotted); the head jumps as the chop plays them; the chop inside, the
+ * bass outside. BSTEP: a bar of the bass a turn, the place being edited under the head at the top, as Soft Wax's record;
+ * the break's kicks and snares round the outside, to place notes by. Every other page is Tessera's: four dials over a
+ * picture, here the two bars as they play: the chop, the bass, the pad. */
+#define C_N 120
+#define C_INK(r, g, b) ((uint16_t)((RGB(r, g, b) >> 8 | RGB(r, g, b) << 8) & 0xFFFF))   /* (the canvas holds the panel's byte order) */
+#define INK_BRK C_INK(0xFF, 0xD0, 0x20)
+#define INK_BASS C_INK(0xFF, 0x58, 0xB0)
+#define INK_PAD C_INK(0x88, 0xC0, 0xFF)
+#define INK_OUT C_INK(0x60, 0xFF, 0x80)
+#define DIM_BRK C_INK(0xAA, 0x8A, 0x15)
+#define DIM_BASS C_INK(0xAA, 0x3A, 0x75)
+#define DIM_PAD C_INK(0x5A, 0x80, 0xAA)
+#define DIM_OUT C_INK(0x40, 0xAA, 0x55)
+#define C_HOT C_INK(0xF0, 0xF0, 0xF0)
+static int32_t c_oy;                                    /* the half drawn: 0 or 60, cells */
+static uint16_t c_ink, c_dim;
+static struct { uint32_t step, head, ph, play, hx; } c_at;   /* where it plays, taken as the top half is drawn: both halves the same moment */
+static uint8_t c_mark; static uint32_t c_mark_ms;       /* the knob turned + 1, and when */
+
+static void c_px(int32_t x, int32_t y, uint16_t c)
+{
+    uint16_t *p;
+    y -= c_oy;
+    if ((uint32_t)x >= C_N || (uint32_t)y >= 60u) return;
+    p = cv_px + (y * 2) * cv_w + x * 2;
+    p[0] = p[1] = p[cv_w] = p[cv_w + 1] = c;
+}
+static void c_box(int32_t x, int32_t y, int32_t w, int32_t h, uint16_t c) { int32_t i, j; for (j = y; j < y + h; j++) for (i = x; i < x + w; i++) c_px(i, j, c); }
+static void c_frame(int32_t x, int32_t y, int32_t w, int32_t h, uint16_t c) { c_box(x, y, w, 1, c); c_box(x, y + h - 1, w, 1, c); c_box(x, y, 1, h, c); c_box(x + w - 1, y, 1, h, c); }
+static int32_t c_tw(const char *s) { int32_t n = (int32_t)str_len(s); return n ? 6 * n - 1 : 0; }
+static void c_text(int32_t x, int32_t y, const char *s, int32_t k, uint16_t c)   /* k: cells a font pixel */
+{
+    int32_t r, b;
+    for (; *s; s++, x += 6 * k) {
+        uint32_t ch = (uint8_t)*s;
+        if (ch < 32u || ch > 122u) ch = '?';
+        for (r = 0; r < 7; r++) for (b = 0; b < 5; b++) if (MO_FONT[ch - 32u][r] & (16u >> b)) c_box(x + b * k, y + r * k, k, k, c);
+    }
+}
+static void c_small(int32_t cx, int32_t y, const char *s, uint16_t c)   /* past five letters: half as wide, centred on cell cx */
+{
+    int32_t r, b, n = (int32_t)str_len(s), x = 2 * cx + 1 - 3 * n;
+    for (; *s; s++, x += 6) {
+        uint32_t ch = (uint8_t)*s;
+        if (ch < 32u || ch > 122u) ch = '?';
+        for (r = 0; r < 7; r++) for (b = 0; b < 5; b++)
+            if (MO_FONT[ch - 32u][r] & (16u >> b)) { const int32_t yy = 2 * (y + r - c_oy); if (yy >= 0 && yy < 120 && x + b >= 0 && x + b < 240) cv_px[yy * cv_w + x + b] = cv_px[(yy + 1) * cv_w + x + b] = c; }
+    }
+}
+static void c_mid(int32_t cx, int32_t y, const char *s, uint16_t c) { if (str_len(s) > 5u) c_small(cx, y, s, c); else c_text(cx - c_tw(s) / 2, y, s, 1, c); }
+static void c_tag(int32_t x, int32_t y, const char *s, uint16_t c) { c_box(x - 1, y - 1, c_tw(s) + 2, 9, c); c_text(x, y, s, 1, RN_BG); }
+static int c_fill(uint32_t cls, int32_t x, int32_t y) { return cls == 0u || (cls == 1u ? (y & 1) : ((x + y) & 1) == 0 && (y & 1)); }   /* a kick solid, a snare striped, a hat dotted */
+
+/* ---- the polar table: each cell of an eighth of a disc, its angle off the axis (0 .. 128: 45 degrees) and its distance in
+ * quarter cells, worked out once ---- */
+static uint16_t c_pol[1653];
+static void c_init(void)
+{
+    int32_t lo, hi;
+    for (hi = 0; hi <= 56; hi++) for (lo = 0; lo <= hi; lo++) {
+        float d = fm_sqrtf((float)(hi * hi + lo * lo)), t = hi ? (float)lo / (float)hi : 0.0f;
+        float a = t * (0.9998660f + t * t * (-0.3302995f + t * t * (0.1801410f - t * t * (0.0851590f - t * t * 0.0208351f))));   /* atan, 0 .. 1 */
+        uint32_t ai = (uint32_t)(a * (256.0f / 1.5707963f) + 0.5f), di = (uint32_t)(4.0f * d + 0.5f);
+        c_pol[hi * (hi + 1) / 2 + lo] = (uint16_t)((ai > 128u ? 128u : ai) | (di > 255u ? 255u : di) << 8);
+    }
+}
+#define R_X 60
+#define R_Y 60
+static int32_t c_polar(int32_t dx, int32_t dy, int32_t *d4)   /* a cell's angle, clockwise from the top, 1024 a turn */
+{
+    const int32_t ax = dx < 0 ? -dx : dx, ay = dy < 0 ? -dy : dy, hi = ax > ay ? ax : ay, lo = ax > ay ? ay : ax;
+    const uint32_t w = c_pol[hi * (hi + 1) / 2 + lo];
+    int32_t a = (int32_t)(w & 255u);
+    *d4 = (int32_t)(w >> 8);
+    if (ax > ay) a = 256 - a;
+    if (dy > 0) a = 512 - a;
+    return dx < 0 ? (1024 - a) & 1023 : a;
+}
+
+/* ---- the corners: a ring page's four knobs ---- */
+static void ring_corners(void)
+{
+    char b[16];
+    uint32_t i;
+    for (i = 0; i < 4u; i++) {
+        const uint32_t k = page_knob(i);
+        const char *nm = kn_name(k);
+        const int on = c_mark == i + 1u;
+        const uint16_t c = on ? C_HOT : c_ink, d = on ? C_HOT : c_dim;
+        const int32_t y = i < 2u ? 1 : 103;
+        int32_t w;
+        kn_text(k, b);
+        w = str_len(b) > 5u ? 3 * (int32_t)str_len(b) : c_tw(b);
+        if (on) c_tag(i & 1u ? C_N - 1 - c_tw(nm) : 1, y, nm, c); else c_text(i & 1u ? C_N - 1 - c_tw(nm) : 1, y, nm, 1, d);
+        if (str_len(b) > 5u) c_small(i & 1u ? C_N - 1 - w / 2 : 1 + w / 2, y + 9, b, c); else c_text(i & 1u ? C_N - 1 - w : 1, y + 9, b, 1, c);
+    }
+}
+static void ring_middle(const char *top, const char *big, const char *foot, uint16_t c, uint16_t d)
+{
+    const char *w = rn_said && fm1_ms - rn_said_ms < 1100u ? rn_said : 0;
+    int32_t n = (int32_t)str_len(big);
+    c_mid(R_X, 44, top, d);
+    if (w) c_mid(R_X, 57, w, C_HOT); else c_text(R_X + 1 - 6 * n, 53, big, 2, c);
+    c_mid(R_X, 70, foot, d);
+}
+
+/* ---- CHOP ---- */
+static void draw_chop(void)
+{
+    const uint32_t head = c_at.head, play = c_at.play, hp = c_at.ph;
+    char b[8], f[8];
+    int32_t x, y;
+    for (y = c_oy; y < c_oy + 60; y++) {
+        const int32_t dy = y - R_Y;
+        if (dy < -54 || dy > 54) continue;
+        for (x = R_X - 54; x <= R_X + 54; x++) {
+            int32_t d, a = c_polar(x - R_X, dy, &d);
+            const uint32_t sl = (uint32_t)a >> 6, in = (uint32_t)a & 63u;
+            if (d < 21 * 4 || d > 52 * 4) continue;
+            if (d >= 28 * 4 && d < 49 * 4) {             /* the slices */
+                const uint32_t bar = in * BRK_BARS_A_SLICE >> 6;
+                const int32_t top = 32 * 4 + 16 * 4 * BRK_RING[sl * BRK_BARS_A_SLICE + bar] / 255;
+                if (in < 4u || in >= 60u) continue;      /* (a gap between slices) */
+                if (sl == head) { const int now = play && (hp >> 2) + 4u >= in && (hp >> 2) < in + 4u; if (d < top || now) c_px(x, y, now ? C_HOT : INK_BRK); }
+                else if (d < top && (d < 29 * 4 + 2 || d >= top - 4 || c_fill(RN.cls[sl], x, y))) c_px(x, y, RN.keys >> sl & 1u ? INK_BRK : DIM_BRK);
+            } else if (d < 26 * 4 && d >= 22 * 4) {     /* the chop: a step as it was (thin), another slice (thick), a roll (cut up), left out (nothing) */
+                const RnStep *s = &RN.plan[sl];
+                const int now = play && sl == c_at.step;
+                if (s->gap || in < 6u || in >= 58u) continue;
+                if (s->rolls > 1u && ((in - 6u) * s->rolls * 2u / 52u & 1u)) continue;
+                if (now || s->slice != sl ? 1 : d < 23 * 4 + 2) c_px(x, y, now ? C_HOT : INK_BRK);
+            } else if (d >= 50 * 4 && d < 52 * 4 && RN.line != LINE_STEPS && kn[K_BASS]) {   /* the bass: its notes, each to the next or fading */
+                uint32_t i = sl, n = 0;
+                while (RN.bline[i].deg == RN_REST && n < 15u) i = (i + 15u) % 16u, n++;
+                if (RN.bline[i].deg != RN_REST && n < 6u && !(n == 0u && in < 6u) && (n < 2u || ((x + y) & 1))) c_px(x, y, INK_BASS);
+            }
+        }
+    }
+    if (head < BRK_SLICES) num(b, (int32_t)head + 1); else str_cpy(b, "-", 2);
+    num(f, (int32_t)(rn_cpu_q8 * 100u >> 8)); str_cpy(f + str_len(f), "%", 2);
+    ring_middle("CHOP", b, f, INK_BRK, DIM_BRK);
+    ring_corners();
+}
+
+/* ---- BSTEP ---- */
+static void draw_steps(void)
+{
+    static struct { int16_t at, len; uint8_t r; uint8_t from, feel, live; } nt[BT_BAR];   /* the bar's notes: angle, length, their ring */
+    static uint32_t bar, rot, n;
+    static char big[8], top[8], foot[8];
+    const int still = bt_still();
+    int32_t x, y;
+    uint32_t i;
+    if (!c_oy) {                                        /* (the top half is drawn first: the lower one the same moment) */
+        uint32_t fr = 0, at = still ? bt_pos : rinse_place(&RN, &fr), lo = BT_TOP, hi = 1, prev = 0, v = 0;
+        bar = at / BT_BAR; rot = (at % BT_BAR) * 32u + (fr >> 3);
+        for (i = 0; i < BT_MAX && i < RN.phrase * BT_BAR; i++) if (RN.bt_note[i]) { if (RN.bt_note[i] < lo) lo = RN.bt_note[i]; if (RN.bt_note[i] > hi) hi = RN.bt_note[i]; }
+        if (lo > hi) lo = hi = BT_ROOT;
+        while (hi - lo < 12u) { if (hi < BT_TOP) hi++; if (hi - lo < 12u && lo > 1u) lo--; }   /* (an octave at the least) */
+        for (i = 0, n = 0; i < BT_BAR; i++) {
+            const uint32_t p = bar * BT_BAR + i;
+            v = RN.bt_note[p];
+            if (!v) continue;
+            nt[n].at = (int16_t)(i * 32u); nt[n].len = (int16_t)(RN.bt_len[p] * 64u - 8u > 1000u ? 1000u : RN.bt_len[p] * 64u - 8u);
+            nt[n].r = (uint8_t)(24u + (16u * (v - lo) + (hi - lo) / 2u) / (hi - lo)); nt[n].feel = RN.bt_feel[p];
+            nt[n].from = (uint8_t)(prev ? prev : nt[n].r); prev = nt[n].r;
+            nt[n].live = (uint8_t)(!still && rot >= i * 32u && rot < i * 32u + (uint32_t)nt[n].len);
+            n++;
+        }
+        for (i = 0; i < n; i++) if ((int32_t)i + 1 < (int32_t)n && nt[i].at + nt[i].len > nt[i + 1].at) { nt[i].len = (int16_t)(nt[i + 1].at - nt[i].at - 4); if (rot >= (uint32_t)nt[i + 1].at) nt[i].live = 0; }   /* (one voice: the next note ends it) */
+        num(top, (int32_t)bar + 1); str_cpy(top + str_len(top), ":", 2); num(top + str_len(top), (int32_t)(at % BT_BAR) / 2 + 1);
+        if (still && at & 1u) str_cpy(top + str_len(top), "+", 2);
+        v = still ? RN.bt_note[at] : 0;
+        for (i = 0; i < n && !still; i++) if (nt[i].live) v = RN.bt_note[bar * BT_BAR + (uint32_t)nt[i].at / 32u];
+        if (v) { int m = rinse_step_note(&RN, v); if (m < 0) m = 0; str_cpy(big, KEY_NAME[m % 12], 4); if (str_len(big) < 2u || m >= 12) num(big + str_len(big), m / 12 - 1); } else str_cpy(big, "-", 2);
+        num(foot, (int32_t)bar + 1); str_cpy(foot + str_len(foot), "/", 2); num(foot + str_len(foot), RN.phrase);
+    }
+    for (y = c_oy; y < c_oy + 60; y++) {
+        const int32_t dy = y - R_Y;
+        if (dy < -54 || dy > 54) continue;
+        for (x = R_X - 54; x <= R_X + 54; x++) {
+            int32_t d, a = c_polar(x - R_X, dy, &d), u = (a + (int32_t)rot) & 1023, off = a > 512 ? 1024 - a : a;
+            if (d < 21 * 4 || d >= 53 * 4) continue;
+            if (d >= 48 * 4) {                          /* the break as chopped, an eighth a piece */
+                const RnStep *s = &RN.plan[(bar & 1u) * 8u + ((uint32_t)u >> 7)];
+                const uint32_t in = (uint32_t)u & 127u, cls = RN.cls[s->slice];
+                if (s->gap || in < 5u || in >= 122u || (s->rolls > 1u && (in * s->rolls * 2u >> 7 & 1u))) continue;
+                if (cls == 0u || (cls == 1u ? d < 49 * 4 || d >= 52 * 4 : d < 49 * 4 && (in & 8u))) c_px(x, y, INK_BRK);
+                continue;
+            }
+            if (d >= 44 * 4) {                          /* the 16ths: a dot, a beat a bar, the bar's first a block */
+                const int32_t q = (u + 32) & 63, w = q > 32 ? q - 32 : 32 - q, st = ((u + 32) >> 6) & 15;
+                if (w * d < (st ? 450 : 1200) && (st % 4 == 0 || (d >= 45 * 4 && d < 46 * 4 + 2))) c_px(x, y, st % 4 ? DIM_BASS : INK_BASS);
+                continue;
+            }
+            if (d < 23 * 4) continue;
+            for (i = 0; i < n; i++) {                   /* the notes: an arc each, higher further out */
+                const int32_t e = (u - nt[i].at) & 1023, t = d - 4 * nt[i].r, r4 = 4 * nt[i].from;
+                const int32_t half = nt[i].feel & BF_ACCENT ? 9 : 5;
+                int on = e < nt[i].len && t >= -half && t <= half;
+                if (on && !nt[i].live && !(nt[i].feel & BF_ACCENT) && 0) on = 0;
+                if (!on && nt[i].feel & BF_SLIDE && e < 9 && d >= (r4 < 4 * nt[i].r ? r4 : 4 * nt[i].r) && d <= (r4 < 4 * nt[i].r ? 4 * nt[i].r : r4)) on = 1;   /* a slide: a line from the note before */
+                if (on) { c_px(x, y, nt[i].live ? C_HOT : INK_BASS); break; }
+            }
+            if (i == n && still && off * d >= 32 * 4 * 42 && off < 40 && off * d < 32 * 4 * 42 + 700) c_px(x, y, C_HOT);   /* the place under the head */
+            else if (i == n && !still && off * d < 330 && (d >> 2 & 1)) c_px(x, y, DIM_BASS);
+        }
+    }
+    {   /* the head */
+        int32_t k;
+        for (k = 0; k < 4; k++) c_box(R_X - 3 + k, 1 + k, 7 - 2 * k, 1, C_HOT);
+        if (still) c_box(R_X - 3, 16, 7, 1, C_HOT);
+    }
+    ring_middle(top, big, foot, still && RN.bt_note[bt_pos] ? C_HOT : INK_BASS, DIM_BASS);
+    ring_corners();
+}
+
+/* ---- the other pages: dials over the two bars ---- */
+static void draw_score(void)
+{
+    const uint32_t play = c_at.play;
+    int32_t x, y, hx = (int32_t)c_at.hx;
+    uint32_t i, k;
+    for (i = 0; i < RN_STEPS; i++) {                    /* the break, as the chop plays it */
+        const RnStep *s = &RN.plan[i];
+        const int32_t x0 = 4 + 7 * (int32_t)i;
+        const int now = play && i == c_at.step && !RN.dropped && !RN.mute_brk;
+        if (!(i & 7u)) for (y = 53; y < 108; y += 2) c_px(x0 - 1, y, DIM_BRK);
+        if (s->gap) { c_px(x0 + 2, 74, DIM_BRK); continue; }
+        for (k = 0; k < 6u; k++) {
+            uint32_t q = s->rolls > 1u ? k * s->rolls % 6u : k;
+            int32_t h;
+            if (s->rev) q = 5u - q;
+            h = 2 + 19 * BRK_RING[s->slice * BRK_BARS_A_SLICE + q] / 255;
+            for (y = 75 - h; y < 75; y++) if (y == 75 - h || c_fill(RN.cls[s->slice], x0 + (int32_t)k, y) || now) c_px(x0 + (int32_t)k, y, now ? INK_BRK : DIM_BRK);
+        }
+    }
+    {   /* the bass: a block a note, at its pitch; STEPS: the phrase's two bars there now */
+        const uint32_t two = RN.phrase > 1u && RN.bars ? ((RN.bars - 1u) % RN.phrase) & ~1u : 0u;
+        int32_t end = 0;
+        for (i = 0; i < 64u; i++) {
+            const int32_t x0 = 4 + (int32_t)(i * 7u / 4u);
+            int32_t v = 99;
+            uint32_t l = 0;
+            if (RN.line == LINE_STEPS) { const uint32_t p = ((two + i / BT_BAR) % RN.phrase) * BT_BAR + i % BT_BAR; if (RN.bt_note[p]) { v = (int32_t)RN.bt_note[p] - BT_ROOT; l = RN.bt_len[p] * 2u; } }
+            else if (!(i & 3u) && RN.bline[i / 4u].deg != RN_REST) {
+                v = rinse_note(&RN, RN.bline[i / 4u].deg, 1) - rinse_note(&RN, 0, 1);
+                for (k = i / 4u + 1u; k < RN_STEPS && RN.bline[k].deg == RN_REST; k++) {}
+                l = 4u * (k - i / 4u); if (l > 14u) l = 14u;
+            }
+            if (v == 99) continue;
+            y = 90 - v / 2; if (y < 79) y = 79; if (y > 97) y = 97;
+            if (end > x0) c_px(x0 - 1, y, RN_BG);
+            end = x0 + (int32_t)(l * 7u / 4u) - 1; if (end > 116) end = 116;
+            for (x = x0; x < end; x++) { const int now = play && hx >= x0 && hx < end; c_px(x, y, INK_BASS); c_px(x, y + 1, INK_BASS); if (now) { c_px(x, y - 1, INK_BASS); c_px(x, y + 2, INK_BASS); } }
+        }
+    }
+    if (RN.pad.keep > 0 && (kn[K_PAD] || RN.pad.track))  /* the pad: its chord, held */
+        for (i = 0; i < (uint32_t)RN.pad.nwant && i < PAD_NOTES; i++) { y = 107 - ((int32_t)RN.pad.want[i] - 36) / 5; if (y < 99) y = 99; if (y > 107) y = 107; for (x = 4; x < 116; x++) if ((x + (int32_t)i) % 3) c_px(x, y, INK_PAD); }
+    else for (x = 4; x < 116; x += 7) c_px(x, 104, DIM_PAD);
+    for (y = 52; y < 108; y++) c_px(hx, y, C_HOT);
+}
+static void c_dial(int32_t cx, int32_t cy, uint32_t v, uint32_t max, uint16_t c)
+{
+    const float t = max ? ((float)v / (float)max - 0.5f) * 4.712389f : 0.0f, s = fm_sinf(t), k = fm_cosf(t);
+    int32_t x, y;
+    for (y = -7; y <= 7; y++) for (x = -7; x <= 7; x++) { const int32_t q = 4 * (x * x + y * y); if (q > 169 && q < 225) c_px(cx + x, cy + y, c); }
+    for (y = 0; y <= 6; y++) c_px((int32_t)((float)cx + 0.5f + (float)y * s), (int32_t)((float)cy + 0.5f - (float)y * k), c);
+}
+static void draw_page(void)
+{
+    char b[16];
+    uint32_t i, j;
+    if (!c_oy) {
+        const char *w = rn_said && fm1_ms - rn_said_ms < 1100u ? rn_said : 0;
+        c_text(1, 1, PAGE_NAME[rn_page], 1, c_ink);
+        num(b, (int32_t)(rn_cpu_q8 * 100u >> 8)); str_cpy(b + str_len(b), "%", 2);
+        if (w) c_tag(60 - c_tw(w) / 2, 1, w, C_HOT);
+#if MELODEE_USB_HOST
+        else if (uh.on) c_tag(50, 1, "HOST", c_ink);
+#endif
+        else c_text(66 - c_tw(b), 1, b, 1, c_dim);
+        kn_text(K_BPM, b);
+        c_text(C_N - 1 - c_tw(b), 1, b, 1, c_ink);
+        if (RN.play) for (i = 0; i < 4u; i++) c_box(C_N - 7 - c_tw(b) + (int32_t)i, 1 + (int32_t)i, 1, 7 - 2 * (int32_t)i, c_ink);
+        c_box(0, 9, C_N, 1, c_ink);
+        for (i = 0; i < 4u; i++) {
+            const uint32_t k = page_knob(i);
+            const int on = c_mark == i + 1u;
+            const int32_t cx = 15 + 30 * (int32_t)i;
+            const char *nm = kn_name(k);
+            if (!nm[0]) continue;
+            kn_text(k, b);
+            if (on) c_tag(cx - c_tw(nm) / 2, 12, nm, C_HOT); else c_text(cx - c_tw(nm) / 2, 12, nm, 1, c_dim);
+            c_dial(cx, 28, kn[k], KN[k].max, on ? C_HOT : c_ink);
+            c_mid(cx, 39, b, on ? C_HOT : c_ink);
+        }
+        for (i = 0; i < C_N; i += 2u) c_px((int32_t)i, 50, c_dim);
+    }
+    draw_score();
+    if (c_oy) {                                         /* the foot: this button's pages, the one shown inverted */
+        int32_t w = 0, x;
+        c_box(0, 109, C_N, 1, c_ink);
+        for (j = 0; j < 6u && !(rn_page >= PGB[j].first && rn_page < (uint32_t)PGB[j].first + PGB[j].n); j++) {}
+        if (j < 6u) {
+            for (i = 0; i < PGB[j].n; i++) w += c_tw(TAB_NAME[PGB[j].first + i]) + 4;
+            x = 62 - w / 2;
+            for (i = 0; i < PGB[j].n; i++) { const char *t = TAB_NAME[PGB[j].first + i]; if (PGB[j].first + i == rn_page) c_tag(x, 112, t, c_ink); else c_text(x, 112, t, 1, c_dim); x += c_tw(t) + 4; }
+        }
+    }
+}
+static void draw_half(int32_t oy)
+{
+    static uint8_t have;
+    if (!have) { have = 1; c_init(); }
+    if (c_mark && fm1_ms - c_mark_ms > 1200u) c_mark = 0;
+    c_oy = oy / 2;
+    if (!c_oy) {
+        const uint32_t len = (2u * RN.f16 * (RN.half != RN.h_half ? 2u : 1u) >> 8) + 1u, q = RN.q8 >> 8;
+        c_at.step = RN.step; c_at.head = RN.head; c_at.play = RN.play; c_at.ph = RN.head_rev ? 255u - (RN.head_ph & 255u) : RN.head_ph & 255u;
+        c_at.hx = 4u + (RN.play ? c_at.step * 7u + (q < len ? q : len - 1u) * 7u / len : 0u);
+    }
+    cv_begin(240, 120, RN_BG);
+    if (rn_page >= PG_BASS && rn_page <= PG_BSTEP) { c_ink = INK_BASS; c_dim = DIM_BASS; }
+    else if (rn_page == PG_PAD) { c_ink = INK_PAD; c_dim = DIM_PAD; }
+    else if (rn_page >= PG_MIDI) { c_ink = INK_OUT; c_dim = DIM_OUT; }
+    else { c_ink = INK_BRK; c_dim = DIM_BRK; }
+    if (rn_page == PG_CHOP) draw_chop(); else if (rn_page == PG_BSTEP) draw_steps(); else draw_page();
+    cv_blit(0, (uint32_t)oy);
+}

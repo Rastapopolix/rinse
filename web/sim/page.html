@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Rinse first test</title>
-<meta name="claude:search" content="A playable browser version of Rinse, a drum break chopper for the FM-1 synthesizer. Press play, then use the four knobs, the 16 slice keys and the held moves to chop, roll, stutter and drop a two-bar break. Black panel with a round yellow-green pixel screen; a breakbeat sampler or jungle groovebox simulator.">
+<meta name="claude:search" content="A playable browser version of Rinse, a drum break chopper for the FM-1 synthesizer. Press play, then use the four knobs, the 16 slice keys and the held moves to chop, roll, stutter and drop a two-bar break. A bass step sequencer drawn as a turning ring, an 808 bass and a pad. Black panel with a coloured 1-bit pixel screen; a breakbeat sampler or jungle groovebox simulator.">
 <!-- SPDX-License-Identifier: GPL-3.0-only. The firmware itself (app/app.c), built to WebAssembly by web/sim/build.sh -->
 <style>
 @font-face { font-family: "Tessera Mono"; src: url("data:font/woff;base64,@@FONT@@") format("woff"); }
@@ -25,9 +25,11 @@ button.on, button.lit { background: var(--ink); color: #0c0d08; }
 .knob { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; }
 .knob button { font-size: 32px; min-height: 48px; }
 .knob button:first-child { border-radius: 4px 0 0 4px; } .knob button:last-child { border-radius: 0 4px 4px 0; }
-.top { grid-template-columns: 2fr 1fr 1fr 1fr; }
+.top { }
 .moves { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .moves button { font-size: 14px; }
+.pages { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.pages button { font-size: 14px; }
 .slices { grid-template-columns: repeat(8, minmax(0, 1fr)); }
 .slices button { background: var(--key); color: #0c0d08; min-height: 60px; }
 .slices button.lit { background: var(--ink); }
@@ -39,27 +41,36 @@ h2 { font: 16px/1.2 var(--px); color: var(--ink); margin: 24px 0 8px; }
 <body>
 <main>
 <h1>RINSE</h1>
-<p>The first test build, running in the browser. Press PLAY, then turn CHOP up.</p>
+<p>The test build, running in the browser. Press PLAY and turn CHOP up. Press BASS four times for the step ring.</p>
 <div class="fm">
 <canvas id="scr" width="240" height="240" role="img" aria-label="The FM-1's screen: the break as a ring of 16 slices, with four knob values below"></canvas>
 <div class="row knobs" id="knobs"></div>
-<div class="row top"><button id="play">PLAY</button><button data-b="6">CHOP</button><button data-b="0">SOUND</button><button data-b="5">MIX</button></div>
-<div class="row knobs" style="grid-template-columns:1fr 1fr"><button id="last">LAST CHOP</button><button id="next">NEXT CHOP</button></div>
+<div class="row moves"><button id="play">PLAY</button><button data-b="11">REC</button><button id="last">LAST</button><button id="next">NEXT</button></div>
+<div class="cap">Pages: press again for the next one</div>
+<div class="row pages"><button data-b="6">CHOP</button><button data-b="0">SOUND</button><button data-b="9">TIME</button><button data-b="3">BASS</button><button data-b="2">PAD</button><button data-b="5">MIDI</button></div>
 <div class="cap">Tap THROW and the mutes, hold the rest</div>
 <div class="row moves" id="moves"></div>
-<div class="cap">The 16 slices: hold one and it repeats</div>
+<div class="row top" style="grid-template-columns:auto 1fr 1fr;align-items:center"><span class="cap" id="what" style="margin:0">The 16 slices</span><button data-b="12">OCT-</button><button data-b="13">OCT+</button></div>
 <div class="row slices" id="slices"></div>
 </div>
 <p id="err" role="alert"></p>
 <h2>ON A KEYBOARD</h2>
 <p>Space plays and stops. The slices are 1 to 8 and Q to I. The moves are A to K, in the order shown.</p>
-<h2>WHAT THE KNOBS DO</h2>
+<h2>THE STEP RING</h2>
 <ul>
-<li><b>CHOP</b> swaps slices, kicks for kicks and snares for snares. Above 12, some swaps can be anything.</li>
-<li><b>ROLL</b> adds stutter fills, first at the ends of bars. <b>GAPS</b> leaves slices out.</li>
-<li><b>EDIT</b> is how often a new chop comes. LOCK keeps the one you have.</li>
-<li><b>BITS</b> on SOUND swaps the 8-bit break for the 4-bit one. CRSH, for crunch, is separate.</li>
-<li><b>SUB</b> on MIX puts a low sine under each kick. It starts at 0.</li>
+<li>Press PLAY to stop first, then <b>BASS</b> four times. The place you're editing sits under the white mark at the top.</li>
+<li><b>Knob 1</b> moves a 16th. Hold <b>OCT-</b> while turning for 32nds.</li>
+<li>A <b>white key</b> puts its note there, and the same key takes it off. Key 1 is the root. Tap OCT- or OCT+ to shift the keys.</li>
+<li><b>LEN</b> and <b>FEEL</b> set how long it lasts, and whether it's accented or slides in.</li>
+<li><b>REC</b> on any BASS page records the keys as you play them.</li>
+<li>The <b>yellow</b> ring is the break: thick is a kick, a double line a snare, dashes a hat.</li>
+</ul>
+<h2>THE BASS AND PAD</h2>
+<ul>
+<li><b>LINE</b> on BASS: KICK, LONG and RIFF are made for you. STEPS is yours, and starts as a copy of the one playing. Turn on past it, twice, to clear.</li>
+<li><b>808</b> has the decay, slide, pitch punch and drive. TONE has the ducking and accents.</li>
+<li>The <b>pad</b> starts at 0: turn PAD up on MIX. MOVE on TIME changes the harmony under it and the bass.</li>
+<li>MIDI out, USB host and crow only work on the FM-1.</li>
 </ul>
 </main>
 <script>
@@ -69,7 +80,7 @@ let x, ctx, node, btn = 0, keys = 0;
 const bin = atob("@@WASM@@"), bytes = Uint8Array.from(bin, c => c.charCodeAt(0));
 const WHITE = [], BLACK = [];
 for (let k = 0; k < 27; k++) ((0x54A >> ((k + 5) % 12)) & 1 ? BLACK : WHITE).push(k);
-const MOVES = ["THROW", "STUTTER", "REVERSE", "DROP", "CRUNCH", "PITCH", "FILTER", "SPACE", "HALF", "MUTE BRK", "MUTE SUB"];
+const MOVES = ["THROW", "STUTTER", "REVERSE", "DROP", "CRUNCH", "PITCH", "FILTER", "SPACE", "HALF", "MUTE BRK", "MUTE BASS"];
 $("knobs").innerHTML = [0, 1, 2, 3].map(i => `<div class="knob"><button data-k="${i}" data-d="-1" aria-label="Knob ${i + 1} down">-</button><button data-k="${i}" data-d="1" aria-label="Knob ${i + 1} up">+</button></div>`).join("");
 $("moves").innerHTML = MOVES.map((m, i) => `<button data-n="${BLACK[i]}">${m}</button>`).join("");
 $("slices").innerHTML = WHITE.map((k, i) => `<button data-n="${k}" aria-label="Slice ${i + 1}">${i + 1}</button>`).join("");

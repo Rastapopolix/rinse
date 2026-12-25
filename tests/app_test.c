@@ -48,13 +48,28 @@ int main(void)
     fm1_in.notes = 1u << BK[1]; run(100); ok(RN.h_stutter, "the second black key: STUTTER"); turn(2, 2); ok(RN.stutter_div == 3, "  KNOB 1 its rate"); fm1_in.notes = 0; run(60);
     /* the bass and the pad */
     press(BTN_SEQ); ok(rn_page == PG_TIME, "SEQ: TIME"); turn(5, 2); shot("time");
-    press(BTN_LFO); ok(rn_page == PG_BASS, "LFO: BASS"); run(1800); shot("bass"); press(BTN_LFO); ok(rn_page == PG_BASS2, "  again: BASS 2"); shot("bass2");
+    press(BTN_LFO); ok(rn_page == PG_BASS, "LFO: BASS"); run(1800); shot("bass"); press(BTN_LFO); ok(rn_page == PG_BASS2, "  again: 808"); shot("bass2");
     fm1_in.notes = 1u << 4; run(60); ok(RN.bass_note == rinse_note(&RN, 2, 1), "a white key on BASS: the third degree"); ok(!hand_keys, "  and no slice"); fm1_in.notes = 0; run(60);
+    /* BSTEP, stopped: the made line copied, a place edited, a 32nd, keys, CLEAR, UNDO, PHRS */
+    press(BTN_PLAY); ok(!RN.play, "stopped"); press(BTN_LFO); press(BTN_LFO); ok(rn_page == PG_BSTEP, "LFO: BSTEP");
+    press(BTN_LFO); ok(rn_page == PG_BASS, "  round to BASS"); turn(2, 2); ok(kn[K_LINE] == LINE_STEPS && bt_count(), "LINE to STEPS: the made line copied"); { int c = bt_count(); turn(3, 1); ok((int)bt_count() == 2 * c && RN.phrase == 2, "PHRS 2BAR: the bar copied on"); }
+    turn(2, 1); turn(2, 1); ok(!bt_count(), "CLEAR? CLEARED"); fm1_in.buttons |= 1u << BTN_SAVE; fm1_in.pressed |= 1u; run(40); fm1_in.buttons = 0; run(40); ok(bt_count(), "SAVE + OCT-: UNDO"); turn(2, 1); turn(2, 1); turn(3, -1);
+    press(BTN_LFO); press(BTN_LFO); press(BTN_LFO); ok(rn_page == PG_BSTEP, "BSTEP"); bt_pos = 0;
+    static const int8_t PL[7][4] = {{0, 0, 4, 1}, {3, 0, 2, 0}, {6, 2, 2, 0}, {8, 4, 1, 0}, {10, 3, 2, 2}, {13, 7, 1, 0}, {14, 1, 2, 2}};   /* 16th, key, length, feel */
+    static const uint8_t WK[16] = {0, 2, 4, 6, 7, 9, 11, 12, 14, 16, 18, 19, 21, 23, 24, 26};
+    for (int i = 0; i < 7; i++) { turn(2, PL[i][0] - (int)bt_pos / 2); fm1_in.notes = 1u << WK[PL[i][1]]; run(40); fm1_in.notes = 0; run(40); RN.bt_len[bt_pos] = PL[i][2]; RN.bt_feel[bt_pos] = PL[i][3]; }
+    ok(bt_count() == 7 && RN.bt_note[0] == BT_ROOT && RN.bt_note[16] == BT_ROOT + 7, "white keys place their notes"); run(1300); shot("bstep");
+    turn(2, -4); turn(3, 1); shot("bstep2"); ok(RN.bt_note[bt_pos] == BT_ROOT + 6, "KNOB 2: the note up a semitone"); turn(3, -1);
+    fm1_in.buttons = 1; run(40); turn(2, 1); fm1_in.buttons = 0; run(40); ok(bt_pos == 21 && bk_oct == 0, "OCT- held: a 32nd on"); fm1_in.notes = 1; run(40); fm1_in.notes = 0; run(40); ok(RN.bt_note[21] == BT_ROOT, "  a note on it"); fm1_in.notes = 1; run(40); fm1_in.notes = 0; run(40); ok(!RN.bt_note[21], "  the same key: off");
+    fm1_in.buttons = 1; run(40); fm1_in.buttons = 0; run(40); ok(bk_oct == -1, "OCT- tapped: the keys an octave down"); fm1_in.buttons = 2; run(40); fm1_in.buttons = 0; run(40); ok(!bk_oct, "OCT+: back");
+    turn(2, -10); press(BTN_PLAY); run(2500); shot("bstep_play"); peak = 0;
+    /* REC: a key held an eighth, from the half bar */
+    { int c = bt_count(); press(BTN_REC); ok(bt_arm, "REC"); uint32_t at; while (rinse_place(&RN, 0) != 9) run(3); fm1_in.notes = 1u << 7; run(180); fm1_in.notes = 0; run(60); ok((int)bt_count() == c + 1 && (RN.bt_note[10] || RN.bt_note[8]), "  a key played: at the nearest 16th"); at = RN.bt_note[10] ? 10 : 8; printf("recorded at %u, %d/16\n", at, RN.bt_len[at]); ok(RN.bt_len[at] == 2, "  two 16ths long"); press(BTN_REC); ok(!bt_arm, "REC off"); }
     press(BTN_ENV); ok(rn_page == PG_PAD, "ENV: PAD"); kn[K_PAD] = 10; fm1_in.notes = 1u << 9; run(200); printf("pad root %d, %d notes, bar %u\n", RN.root, pad_count(&RN.pad), RN.bars); ok(RN.root == -2 && pad_count(&RN.pad) == 4, "a white key on PAD: its chord, the sixth below"); shot("pad"); fm1_in.notes = 0;
     /* SAVE + a white key: a slice's kind */
     fm1_in.buttons |= 1u << BTN_SAVE; run(40); fm1_in.notes = 1; run(60); ok(RN.cls[0] == 1, "SAVE + F: slice 1 a snare"); fm1_in.notes = 0; run(40); fm1_in.notes = 1; run(40); fm1_in.notes = 0; run(40); fm1_in.notes = 1; run(40); fm1_in.notes = 0; ok(RN.cls[0] == 0, "  round to a kick"); run(40);
     fm1_in.pressed |= 1u << BTN_SEQ; run(40); ok(uh.want, "SAVE + SEQ: USB HOST"); fm1_in.pressed |= 1u << BTN_SEQ; run(40); ok(!uh.want, "  and off"); fm1_in.buttons = 0; run(40);
-    press(BTN_GLO); shot("midi"); press(BTN_GLO); ok(rn_page == PG_PARTS, "GLO twice: PARTS"); shot("parts"); press(BTN_GLO); turn(2, 4); turn(3, 8); turn(4, 9); turn(5, 10); shot("crow"); press(BTN_GLO); turn(2, 1); turn(3, 29); turn(4, 1); turn(5, 2); shot("crow2");
+    press(BTN_GLO); shot("midi"); press(BTN_GLO); ok(rn_page == PG_PARTS, "GLO twice: PARTS"); shot("parts"); press(BTN_GLO); turn(2, 4); turn(3, 8); turn(4, 9); turn(5, 10); shot("crow"); press(BTN_GLO); turn(2, 1); turn(3, K_SOUNDS + 1); turn(4, 1); turn(5, 2); shot("crow2");
     memset(kn + K_CW_OUT1, 0, 8);
     /* MIDI out: play 4 bars and read what leaves */
     if (RN.play) press(BTN_PLAY);
