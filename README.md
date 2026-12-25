@@ -22,3 +22,11 @@ A Tessera edition, after Soft Wax and Reel. This is the first test build: one br
 
 `make test` (gcc, clang), `make sim` (a page to play in the browser), `./build.sh` (the FM-1; CI does it on every push).
 GPL-3.0.
+
+## The site
+
+`docs/` is the site (GitHub Pages, deployed by CI from `main`): the project page, the install page, the break editor,
+the simulator (`web/sim/`, built in CI) and the manual (`tools/gen_manual.py` makes `docs/manual/` from
+`docs/GUIDE.md`). The editor cuts a recording into the firmware's break block (`docs/rinsebreak.js`); the install page
+writes that block into the package before it sends it. `make web-test` checks the browser's encoder against the
+firmware's, and CI checks a real build has the block once.

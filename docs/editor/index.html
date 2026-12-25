@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rinse break editor: your own break for the FM-1</title>
+<meta name="description" content="Cut a drum break of your own into Rinse's sixteen slices in the browser, hear it, and install Rinse on the FM-1 with it. Nothing is uploaded.">
+<link rel="icon" href="../img/icon.svg" type="image/svg+xml">
+<link rel="icon" href="../img/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="../img/icon-180.png">
+<meta name="theme-color" content="#000000">
+<link rel="stylesheet" href="../rinse.css">
+<style>
+.drop { border: 2px dashed var(--ink); padding: 28px; text-align: center; margin: 16px 0; }
+.drop.over { background: #1A1504; }
+.drop p { margin: 8px auto; }
+#work[hidden] { display: none; }
+.wave { position: relative; margin: 12px 0 4px; user-select: none; touch-action: none; }
+.wave canvas { width: 100%; height: 200px; display: block; background: #0A0A0A; cursor: crosshair; }
+.ctrls { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px 20px; margin: 16px 0; }
+.ctrls label { font: 14px/1.2 var(--px); text-transform: uppercase; color: var(--ink); display: block; }
+.ctrls input[type=text], .ctrls input[type=number], .ctrls select { width: 100%; margin-top: 6px; font: 18px/1 var(--px); text-transform: uppercase;
+  background: #000; color: var(--hot); border: 2px solid var(--ink); padding: 6px 8px 4px; }
+.ctrls .val { font: 18px/1 var(--px); color: var(--hot); margin-top: 10px; }
+.kinds { display: grid; grid-template-columns: repeat(16, 1fr); gap: 3px; margin: 6px 0 4px; }
+.kinds button { font: 16px/1 var(--px); padding: 8px 0 6px; border: 2px solid var(--ink); background: #000; color: var(--ink); cursor: pointer; }
+.kinds button[data-k="1"] { border-color: var(--bass); color: var(--bass); }
+.kinds button[data-k="2"] { border-color: var(--soft); color: var(--soft); }
+.kinds button:hover, .kinds button:focus-visible { background: var(--hot); color: #000; outline: none; }
+.kinds button.now { background: var(--ink); color: #000; }
+#seen { width: 100%; height: 120px; display: block; }
+.legend { font: 13px/1.4 var(--px); text-transform: uppercase; color: var(--soft); }
+.legend b { color: var(--ink); } .legend i { font-style: normal; color: var(--bass); }
+@media (max-width: 760px) { .ctrls { grid-template-columns: repeat(2, minmax(0, 1fr)); } .kinds button { font-size: 12px; } }
+</style>
+</head>
+<body>
+<span class="slices" aria-hidden="true"></span>
+<div class="wrap">
+<header class="top"><a class="brand" href="../"><img src="../img/icon.svg" alt="">RINSE</a><nav aria-label="Pages"><a href="../install/">INSTALL</a><a href="./" aria-current="page">BREAK EDITOR</a><a href="../sim/">TRY</a><a href="../manual/#your-own-break">MANUAL</a></nav></header>
+<span class="tag">YOUR OWN BREAK</span>
+<h1>BREAK EDITOR</h1>
+<p class="lede">Cut a break into Rinse's sixteen slices, hear it as Rinse will, then install Rinse with it. It all
+happens in this browser: nothing is uploaded.</p>
+
+<section aria-labelledby="open">
+  <h2 id="open"><span class="no">01</span>OPEN A RECORDING</h2>
+  <div class="drop" id="drop">
+    <p><input id="file" type="file" accept="audio/*,.wav,.aif,.aiff,.mp3,.flac,.ogg" aria-label="A recording of a break"></p>
+    <p class="note">Or drop it here. WAV, AIFF, MP3, FLAC, whatever this browser plays; mono or stereo, any rate. Use
+    recordings you're allowed to use: your own, or ones whose licence lets you.</p>
+  </div>
+</section>
+
+<div id="work" hidden>
+<section aria-labelledby="cut">
+  <h2 id="cut"><span class="no">02</span>MARK THE LOOP, PLACE THE SLICES</h2>
+  <p class="note">Drag the two white handles to the loop's start and end (two bars, or one). The yellow markers are the
+  slices: drag one onto its hit, or press SNAP TO HITS. Click a slice to hear it. Scroll on the picture to zoom.</p>
+  <div class="wave"><canvas id="wave" width="1920" height="400" aria-label="The recording, the loop and the slices"></canvas></div>
+  <div class="row">
+    <button class="btn small" id="snap">SNAP TO HITS</button>
+    <button class="btn small" id="even">EVEN SLICES</button>
+    <button class="btn small" id="guess">GUESS THE LOOP</button>
+    <button class="btn small" id="zoomout">WHOLE FILE</button>
+  </div>
+  <div class="ctrls">
+    <div><label for="bars">LOOP</label><select id="bars"><option value="2">2 BARS</option><option value="1">1 BAR</option></select></div>
+    <div><label>TEMPO</label><div class="val" id="bpm">-</div></div>
+    <div><label for="name">NAME</label><input id="name" type="text" maxlength="11" value="MY BREAK" spellcheck="false"></div>
+    <div><label for="gain">LOUDNESS</label><select id="gain"><option value="norm">AS LOUD AS IT GOES</option><option value="keep">AS RECORDED</option></select></div>
+  </div>
+  <label class="px" style="color:var(--ink)">WHAT EACH SLICE STARTS WITH</label>
+  <div class="kinds" id="kinds" aria-label="Each slice's kind: click to change"></div>
+  <p class="legend"><b>K</b> KICK · <i>S</i> SNARE · H HAT OR GHOST. The chopper swaps a slice only for one of its kind,
+  and the backbeat's snares stay where they are, so get these right and even a heavy chop stays in the groove.</p>
+</section>
+
+<section aria-labelledby="hear">
+  <h2 id="hear"><span class="no">03</span>HEAR IT AS RINSE WILL</h2>
+  <canvas id="seen" class="pix" width="384" height="60" aria-label="The break as Rinse holds it: sixteen slices, their loudness"></canvas>
+  <p class="note" id="info"></p>
+  <div class="row">
+    <button class="btn" id="play">PLAY STRAIGHT</button>
+    <button class="btn" id="sim">TRY IN THE SIMULATOR</button>
+  </div>
+</section>
+
+<section aria-labelledby="put">
+  <h2 id="put"><span class="no">04</span>PUT IT ON THE FM-1</h2>
+  <p>Rinse is installed with your break in the built-in one's place: the install page puts it into the firmware as it
+  sends it. Keep a copy as a <code>.rinse</code> file to install it again later.</p>
+  <div class="row">
+    <button class="btn go" id="inst">INSTALL WITH THIS BREAK</button>
+    <button class="btn" id="save">SAVE BREAK</button>
+  </div>
+</section>
+</div>
+<div class="status" id="status" role="status" aria-live="polite"></div>
+<footer>Rinse is GPL-3.0. The slices are made here as the firmware's own tools make the built-in break: 16 slices of
+4,864 samples at 22.05 kHz, as 8-bit mu-law and 4-bit ADPCM (<a href="../rinsebreak.js">rinsebreak.js</a>).</footer>
+</div>
+<span class="slices" aria-hidden="true"></span>
+<script type="module" src="editor.js"></script>
+</body>
+</html>

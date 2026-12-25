@@ -3,45 +3,66 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Rinse first test</title>
+<title>Try Rinse in the browser</title>
+<link rel="icon" href="../img/icon.svg" type="image/svg+xml">
+<link rel="icon" href="../img/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="../img/icon-180.png">
+<meta name="theme-color" content="#000000">
 <meta name="claude:search" content="A playable browser version of Rinse, a drum break chopper for the FM-1 synthesizer. Press play, then use the four knobs, the 16 slice keys and the held moves to chop, roll, stutter and drop a two-bar break. A bass step sequencer drawn as a turning ring, an 808 bass and a pad. Black panel with a coloured 1-bit pixel screen; a breakbeat sampler or jungle groovebox simulator.">
 <!-- SPDX-License-Identifier: GPL-3.0-only. The firmware itself (app/app.c), built to WebAssembly by web/sim/build.sh -->
 <style>
 @font-face { font-family: "Tessera Mono"; src: url("data:font/woff;base64,@@FONT@@") format("woff"); }
-:root { color-scheme: dark; --bg: #0c0d08; --panel: #1b1c17; --key: #e9eadf; --ink: #dcff46; --text: #e9eadf; --soft: #aeb19c; --px: "Tessera Mono", ui-monospace, monospace; }
+@font-face { font-family: "Tessera Mono Px"; src: url("data:font/woff;base64,@@FONT@@") format("woff"); }
+:root { color-scheme: dark; --bg: #000; --panel: #0E0E0E; --line: #2A2A2A; --key: #F0F0F0; --ink: #FFD020; --bass: #FF58B0; --pad: #88C0FF; --out: #60FF80;
+  --text: #E6E6E6; --soft: #A8A8A8; --px: "Tessera Mono Px", ui-monospace, monospace; }
 * { box-sizing: border-box; min-width: 0; }
-body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.5 ui-sans-serif, system-ui, sans-serif; overflow-x: clip; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.55 ui-sans-serif, system-ui, sans-serif; overflow-x: clip; }
+.strip { display: block; height: 12px; background: url("data:image/svg+xml,@@SLICES@@") repeat-x left center / auto 12px; image-rendering: pixelated; }
 main { max-width: 760px; margin: 0 auto; padding: 16px; }
-h1 { font: 32px/1 var(--px); color: var(--ink); margin: 0 0 4px; }
+header.top { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; padding: 8px 0 20px; }
+header.top a { color: var(--ink); text-decoration: none; font: 18px/1 var(--px); }
+header.top nav { display: flex; gap: 18px; flex-wrap: wrap; }
+header.top nav a { color: var(--soft); font-size: 15px; } header.top nav a:hover, header.top nav a[aria-current] { color: var(--ink); }
+header.top .brand { display: flex; align-items: center; gap: 10px; font-size: 22px; } header.top .brand img { width: 24px; height: 24px; }
+h1 { font: 40px/1 var(--px); color: var(--ink); margin: 0 0 8px; }
 p { margin: 0 0 12px; max-width: 62ch; color: var(--soft); }
-button { font: 16px/1 var(--px); color: var(--text); background: #2c2e25; border: 0; border-radius: 4px; min-height: 44px; padding: 4px 2px; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; cursor: pointer; }
-button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
-button.on, button.lit { background: var(--ink); color: #0c0d08; }
+a { color: var(--ink); }
+button { font: 16px/1 var(--px); color: var(--text); background: #000; border: 2px solid var(--line); border-radius: 0; min-height: 44px; padding: 4px 2px; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; cursor: pointer; }
+button:focus-visible { outline: 2px solid var(--key); outline-offset: 2px; }
+button.on, button.lit { background: var(--ink); border-color: var(--ink); color: #000; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
-.fm { background: var(--panel); border-radius: 10px; padding: 12px; display: grid; gap: 12px; }
-.fm canvas { width: min(100%, 440px); aspect-ratio: 1; image-rendering: pixelated; background: #000; border-radius: 4px; justify-self: center; display: block; }
+.fm { background: var(--panel); border: 2px solid var(--line); padding: 12px; display: grid; gap: 12px; }
+.fm canvas { width: min(100%, 480px); aspect-ratio: 1; image-rendering: pixelated; background: #000; justify-self: center; display: block; outline: 2px solid var(--line); }
 .row { display: grid; gap: 6px; }
 .knobs { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .knob { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; }
-.knob button { font-size: 32px; min-height: 48px; }
-.knob button:first-child { border-radius: 4px 0 0 4px; } .knob button:last-child { border-radius: 0 4px 4px 0; }
-.top { }
+.knob button { font-size: 28px; min-height: 48px; border-color: var(--ink); color: var(--ink); }
+.knob button.on { color: #000; }
 .moves { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .moves button { font-size: 14px; }
+#moves button { border-color: var(--bass); color: var(--bass); } #moves button.on, #moves button.lit { background: var(--bass); color: #000; }
 .pages { grid-template-columns: repeat(6, minmax(0, 1fr)); }
-.pages button { font-size: 14px; }
+.pages button { font-size: 14px; border-color: var(--pad); color: var(--pad); } .pages button.on, .pages button.lit { background: var(--pad); border-color: var(--pad); color: #000; }
 .slices { grid-template-columns: repeat(8, minmax(0, 1fr)); }
-.slices button { background: var(--key); color: #0c0d08; min-height: 60px; }
-.slices button.lit { background: var(--ink); }
-.cap { font-size: 14px; color: var(--soft); margin: 0 0 -6px; }
+.slices button { background: var(--key); border-color: var(--key); color: #000; min-height: 60px; }
+.slices button.lit { background: var(--ink); border-color: var(--ink); }
+.cap { font: 13px/1.2 var(--px); color: var(--soft); margin: 0 0 -6px; text-transform: uppercase; }
+.brk { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin: 0 0 14px; font: 15px/1.2 var(--px); color: var(--soft); }
+.brk b { color: var(--bass); font-weight: 400; }
+.brk button { font-size: 13px; min-height: 34px; padding: 4px 10px; }
 ul { padding-left: 20px; margin: 0 0 16px; color: var(--soft); max-width: 62ch; } li { margin: 6px 0; } b { color: var(--text); font-weight: 600; }
-h2 { font: 16px/1.2 var(--px); color: var(--ink); margin: 24px 0 8px; }
+h2 { font: 18px/1.2 var(--px); color: var(--ink); margin: 32px 0 10px; padding-top: 12px; border-top: 2px solid var(--ink); }
+h2:nth-of-type(2) { color: var(--bass); border-color: var(--bass); } h2:nth-of-type(3) { color: var(--pad); border-color: var(--pad); }
+footer { margin: 40px 0 20px; color: var(--soft); font-size: 14px; }
 </style>
 </head>
 <body>
+<span class="strip" aria-hidden="true"></span>
 <main>
-<h1>RINSE</h1>
-<p>The test build, running in the browser. Press PLAY and turn CHOP up. Press BASS four times for the step ring.</p>
+<header class="top"><a class="brand" href="../"><img src="../img/icon.svg" alt="">RINSE</a><nav aria-label="Pages"><a href="../install/">INSTALL</a><a href="../editor/">BREAK EDITOR</a><a href="./" aria-current="page">TRY</a><a href="../manual/">MANUAL</a></nav></header>
+<h1>TRY IT</h1>
+<p>The firmware itself, running in the browser. Press PLAY and turn CHOP up (knob 1). Press BASS four times for the step ring.</p>
+<div class="brk" id="brk" hidden><span>BREAK: <b id="brk-name"></b></span><button id="brk-mine" hidden>YOURS</button><button id="brk-in">THE BUILT-IN ONE</button><a href="../editor/">EDIT</a></div>
 <div class="fm">
 <canvas id="scr" width="240" height="240" role="img" aria-label="The FM-1's screen: the break as a ring of 16 slices, with four knob values below"></canvas>
 <div class="row knobs" id="knobs"></div>
@@ -72,7 +93,9 @@ h2 { font: 16px/1.2 var(--px); color: var(--ink); margin: 24px 0 8px; }
 <li>The <b>pad</b> starts at 0: turn PAD up on MIX. MOVE on TIME changes the harmony under it and the bass.</li>
 <li>MIDI out, USB host and crow only work on the FM-1.</li>
 </ul>
+<footer>Rinse is GPL-3.0, built on <a href="https://github.com/Rastapopolix/tessera">Tessera</a>'s FM-1 platform. This page is the firmware (app/app.c) built to WebAssembly.</footer>
 </main>
+<span class="strip" aria-hidden="true"></span>
 <script>
 {
 const $ = i => document.getElementById(i), held = new Map();
@@ -135,13 +158,30 @@ function up(el) {
 try {
   x = new WebAssembly.Instance(new WebAssembly.Module(bytes), {}).exports;
   x.web_boot(); x.web_master(1024); x.web_render(1024); for (let i = 0; i < 40; i++) x.web_render(1024);
-  document.addEventListener("pointerdown", e => { const b = e.target.closest("button"); if (!b) return; e.preventDefault(); held.set(e.pointerId, b); down(b); });
+  /* your own break, from the editor (this tab's sessionStorage): into the firmware's break buffer */
+  let mine = null;
+  try { const t = sessionStorage.getItem("rinse-break"); if (t) mine = Uint8Array.from(atob(t), c => c.charCodeAt(0)); } catch (_) {}
+  const nameOf = b => new TextDecoder().decode(b.subarray(16, 28)).replace(/\0.*$/s, "").trim() || "MY BREAK";
+  const useMine = () => {
+    if (!mine || mine.length !== x.web_break_size()) return false;
+    new Uint8Array(x.memory.buffer, x.web_break_buf(), mine.length).set(mine);
+    if (!x.web_break_use()) return false;
+    $("brk-name").textContent = `${nameOf(mine)} · ${mine[28] | mine[29] << 8} BPM`; return true;
+  };
+  const useIn = () => { x.web_break_builtin(); $("brk-name").textContent = "BUILT IN · 136 BPM"; };
+  if (x.web_break_use) {
+    $("brk").hidden = false;
+    if (mine) { $("brk-mine").hidden = false; if (!useMine()) { useIn(); $("err").textContent = "The editor's break didn't fit this build."; } }
+    else useIn();
+    $("brk-mine").addEventListener("click", useMine); $("brk-in").addEventListener("click", useIn);
+  }
+  document.addEventListener("pointerdown", e => { const b = e.target.closest("button"); if (!b || b.closest(".brk")) return; e.preventDefault(); held.set(e.pointerId, b); down(b); });
   for (const t of ["pointerup", "pointercancel"]) document.addEventListener(t, e => { const b = held.get(e.pointerId); if (b) { held.delete(e.pointerId); up(b); } });
   document.addEventListener("contextmenu", e => { if (e.target.closest("button")) e.preventDefault(); });
   const KEY = { " ": $("play") };
   [..."12345678qwertyui"].forEach((c, i) => KEY[c] = $("slices").children[i]);
   [..."asdfghjk"].forEach((c, i) => KEY[c] = $("moves").children[i]);
-  const pick = e => (e.key === "Enter" || e.key === " ") && document.activeElement?.matches("button") ? document.activeElement : KEY[e.key.toLowerCase()];
+  const pick = e => (e.key === "Enter" || e.key === " ") && document.activeElement?.matches("button:not(.brk button)") ? document.activeElement : KEY[e.key.toLowerCase()];
   document.addEventListener("keydown", e => { const b = !e.ctrlKey && !e.metaKey && !e.altKey && pick(e); if (!b) return; e.preventDefault(); if (!e.repeat) { held.set(e.code, b); down(b); } });
   document.addEventListener("keyup", e => { const b = held.get(e.code); if (b) { held.delete(e.code); up(b); } });
   addEventListener("blur", () => { for (const b of held.values()) up(b); held.clear(); });

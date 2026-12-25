@@ -1,0 +1,240 @@
+# Rinse user guide
+
+Rinse chops and layers drum breaks on the M-VAVE FM-1. A two-bar break is cut into sixteen slices, one an eighth
+note, set round the screen like a record's grooves. The chopper rearranges them as it plays, a slice at a time:
+swapped for another of its kind, turned round, rolled, left out. Under it an 808 plays a bass line made from the same
+chop, and a pad can hold a chord over it all. It is a [Tessera](https://github.com/Rastapopolix/tessera) edition, after
+Soft Wax and Reel, on Tessera's FM-1 platform.
+
+This guide is for the first test builds. Nothing is kept when you switch off yet: the settings, your bass steps and
+the MIDI and crow set-up start again at power-on. The break you install stays.
+
+<p align="center"><img src="img/screen-chopped.png" width="240" alt="Rinse's CHOP page: sixteen slices round a ring, the chop inside them"></p>
+
+## Getting started
+
+1. **Install it.** Open the [install page](https://rastapopolix.github.io/rinse/install/) in Chrome or Edge, connect the
+   FM-1 by USB and press Install. Rinse goes on over Tessera; an FM-1 on the official firmware needs Tessera first.
+2. **Press PLAY.** The break plays straight through, slice after slice, at 170 BPM.
+3. **Turn KNOB 1, CHOP.** Steps start to play other slices. Turn ALGORITHM for another chop, back for the one before.
+4. **Press the white keys.** Each plays its slice; held, it repeats every eighth.
+5. **Press the black keys.** THROW, STUTTER, REVERSE and DROP, then five held moves, then the two mutes.
+6. **Bring in the bass.** HOME twice for MIX: BASS is up already. LFO for its line.
+
+Want your own break? The [break editor](https://rastapopolix.github.io/rinse/editor/) cuts one in your browser and
+installs Rinse with it ([Your own break](#your-own-break)).
+
+## The panel
+
+| Control | What it does |
+| --- | --- |
+| **PLAY** | Starts the break from its first slice, or stops it |
+| **SELECT** | Turns through every page in order |
+| **ALGORITHM** | Right: the next chop. Left: the one before. The same turn gives the same chop again |
+| **KNOB 1-4** | The page's four settings, top left to bottom right |
+| **HOME, FX, SEQ, LFO, ENV, GLO** | Their pages; pressed again, the next of theirs |
+| **REC** | On the BASS pages: record the white keys into the bass steps |
+| **SAVE** + a white key | What that slice starts with: KICK, SNARE or HAT (the chopper swaps like for like) |
+| **SAVE + SEQ** | USB HOST on or off |
+| **SAVE + OCT-** | Undo the last change to the bass steps; again, redo it |
+| **OCT- / OCT+** | On the BASS pages: the keys' bass an octave down or up. OCT- held: STEP moves in 32nds |
+
+The header shows the page's name, the last thing done (NEXT, a move's name, a slice's kind) and the tempo. On CHOP,
+the middle of the ring has the load: how much of the FM-1's time the sound takes.
+
+## The keys
+
+**The white keys** are the sixteen slices, from the lowest (F) up. A slice pressed plays at once, over the chop;
+held, it plays again every eighth until you let go. On the BASS pages they play the bass instead, and on PAD they
+choose the pad's chord: each key a degree of the key's scale.
+
+**The black keys** are the moves, under the labels printed on them:
+
+| Key | Printed | Move | What it does |
+| --- | --- | --- | --- |
+| 1 | OP1 | **THROW** | The next snare goes into the echo. The key is lit until it does |
+| 2 | OP2 | **STUTTER** | Held: the slice sounding repeats at STUT's rate. KNOB 1 sets the rate while you hold it |
+| 3 | OP3 | **REVERSE** | Held: every slice plays backwards |
+| 4 | OP4 | **DROP** | Everything but the bass drops out until the next bar |
+| 5 | OP5 | **CRUNCH** | Held: harder crunch, as CRSH turned well up |
+| 6 | OP6 | **PITCH** | Held: the break sinks in pitch, as a turntable slowing; let go and it comes back |
+| 7 | PIT | **FILTER** | Held: the low end sweeps out |
+| 8 | GLO | **SPACE** | Held: more of everything into the echo |
+| 9 | MONO | **HALF** | Held: halftime, the slices twice as long |
+| 10 | POLY | **BRK** | The break muted, or back |
+| 11 | (none) | **BASS** | The bass muted, or back |
+
+## The pages
+
+<p align="center"><img src="img/screen-mix.png" width="240" alt="The MIX page: BRK, BASS, PAD and ECHO with the break's slices under them"></p>
+
+Every page but CHOP and BSTEP shows its four settings in a row, with the break's sixteen slices under them as bars
+(the one sounding lit) and the bass line under those.
+
+### HOME: CHOP
+
+| Knob | Setting | What it does |
+| --- | --- | --- |
+| 1 | CHOP | How many steps play another slice. Up to 12, a slice of the same kind (a snare for a snare); past that, any slice, and now and then one backwards. 0: the break as recorded |
+| 2 | ROLL | Rolls: a slice cut into two, three or four quick hits. Low, at the ends of bars; past 10, anywhere |
+| 3 | GAPS | Steps left out, the hats and ghosts first; past 15, the backbeat too |
+| 4 | EDIT | How often the chop changes: **1BAR**, **2BAR**, **4BAR**, **8BAR**, or **LOCK** (it stays the one you have) |
+
+The first step and the backbeat's snares hold their places, so even a heavy chop still feels like the same break.
+More CHOP adds edits to the ones there; turned back, it takes them away again.
+
+### HOME again: MIX
+
+| Knob | Setting | What it does |
+| --- | --- | --- |
+| 1 | BRK | The break's level |
+| 2 | BASS | The 808's level |
+| 3 | PAD | The pad's level. 0: no pad |
+| 4 | ECHO | How much comes back from the echo |
+
+### FX: SOUND
+
+| Knob | Setting | What it does |
+| --- | --- | --- |
+| 1 | TUNE | The break's pitch, -12 to +12 semitones. A slice still lasts an eighth |
+| 2 | BITS | **8** or **4**: the break as 8-bit mu-law, or as 4-bit ADPCM (grittier) |
+| 3 | CRSH | Crunch: fewer bits and a lower rate |
+| 4 | STUT | STUTTER's rate: **1/8**, **1/16**, **16T**, **1/32**, **1/64** |
+
+### SEQ: TIME
+
+| Knob | Setting | What it does |
+| --- | --- | --- |
+| 1 | BPM | The tempo, 40 to 200. A MIDI clock overrides it |
+| 2 | HALF | Halftime, on until you turn it off |
+| 3 | KEY | The bass and pad's key, a minor key: C to B (FM: F minor) |
+| 4 | MOVE | The harmony moves away and home: **OFF**, every **2BAR**, **4BAR** or **8BAR** |
+
+The break plays at its own pitch at its own tempo (136 BPM for the built-in one); faster, it is higher, as on a
+sampler.
+
+### LFO: BASS
+
+| Knob | Setting | What it does |
+| --- | --- | --- |
+| 1 | LINE | **KICK**: the root under every kick. **LONG**: a note a bar left to ring, sometimes a slide in at the end. **RIFF**: on the kicks, moving through the scale. **STEPS**: your own, from BSTEP |
+| 2 | PHRS | STEPS' length: **1BAR**, **2BAR**, **4BAR**. Turned up, the bars there are copied on |
+| 3 | WNDR | How often the made line leaves the root (0: never) |
+| 4 | DENS | How many notes the made line plays |
+
+KICK, LONG and RIFF are made from the chop: a new chop, a new line, and LOCK keeps it. Turn LINE past STEPS twice to
+clear your steps (CLEAR? then CLEARED); SAVE + OCT- brings them back.
+
+### LFO again: 808
+
+| Knob | Setting | What it does |
+| --- | --- | --- |
+| 1 | DEC | How long a note rings |
+| 2 | SLID | How long a slide takes |
+| 3 | PNCH | The attack's knock |
+| 4 | DRIV | Drive |
+
+### LFO a third time: TONE
+
+| Knob | Setting | What it does |
+| --- | --- | --- |
+| 1 | TONE | Dark to bright |
+| 2 | DUCK | How far the break ducks under each bass note |
+| 3 | ACNT | How much louder an accented note is |
+| 4 | OCT | The bass an octave down or up, -1 to +1 |
+
+### LFO a fourth time: BSTEP
+
+<p align="center"><img src="img/screen-bstep.png" width="240" alt="BSTEP: the bass steps as a ring, a bar a turn"></p>
+
+The bass steps, as Soft Wax's: a ring, a bar a turn, a step a sixteenth (or a 32nd with OCT- held). The made line
+shows dim in it until you write your own.
+
+| Knob | Setting | What it does |
+| --- | --- | --- |
+| 1 | STEP | Which step. OCT- held: in 32nds |
+| 2 | NOTE | Its note |
+| 3 | LEN | How long it is |
+| 4 | FEEL | Plain, accented, a slide, or both |
+
+A white key places its note on the step; pressed again, it takes it off. **REC** on any BASS page records the keys as
+you play them, from PLAY, and LINE turns to STEPS.
+
+### ENV: PAD
+
+| Knob | Setting | What it does |
+| --- | --- | --- |
+| 1 | CHRD | The chord: **MIN**, **7TH**, **9TH**, **SUS**, **5TH** |
+| 2 | PTON | Its tone |
+| 3 | SWEL | How slowly it swells in and fades |
+| 4 | PDCK | How far it ducks under the kick |
+
+A white key on this page sets the chord's root: a degree of KEY's scale.
+
+### GLO: MIDI
+
+| Knob | Setting | What it does |
+| --- | --- | --- |
+| 1 | CLK | MIDI clock out, OFF or ON |
+| 2 | SLCE | Where the slices go: **LOCAL** (Rinse's own sound), **ALL** or a device by its name (MIDI alone), or **+** and a device (both) |
+| 3 | CH | The slices' channel |
+| 4 | MAP | **OCTA**: slices as notes 12-27, the Octatrack's SLICES map (OS 1.40 on). **PADS**: 36-51, for a sampler's pads |
+
+### GLO again: PARTS
+
+| Knob | Setting | What it does |
+| --- | --- | --- |
+| 1 | BASS | Where the bass goes, as SLCE |
+| 2 | CH | Its channel |
+| 3 | PAD | Where the pad goes |
+| 4 | CH | Its channel |
+
+### GLO: CROW, CROW 2, CROW 3
+
+With USB HOST on (SAVE + SEQ) and a monome crow on the FM-1's USB, directly or on a powered hub:
+
+| Page | Knobs | What they do |
+| --- | --- | --- |
+| CROW | OUT1-4 | Each output: **CLOCK**, **BEAT**, **BAR**, **KICK**, **SNARE**, **HATS**, **SLICE** (a pulse each), **BTRIG** (a pulse each bass note), **ROOT** or **BASS** (pitch at 1 V an octave) |
+| CROW 2 | IN1, IN2 | crow's inputs: move any sound knob, or hold a move |
+| CROW 2 | JF, W/ | Just Friends and W/ over crow's ii: **OFF**, the **BASS** or the **PAD** |
+| CROW 3 | JF, W/ | Their octaves, -2 to +2 |
+
+All OFF at power-on, so crow's own script plays on until you set one.
+
+## MIDI
+
+**In** (USB, and the TRS MIDI IN): the clock, Start and Stop. Notes on the bass's channel (PARTS) play the bass, on
+the pad's hold its chord, and on any other play the slices (12-27 or 36-51). CC 20 up move the sound's knobs in the
+pages' order (CHOP 20, ROLL 21, GAPS 22 .. PDCK 51); CC 102-110 hold the moves (THROW to HALF) from 64 up.
+
+**Out**: the clock if CLK is on, and the slices, bass and pad each where MIDI and PARTS send them.
+
+**USB HOST** (SAVE + SEQ): the FM-1's USB-C port becomes a host for up to four USB MIDI devices on a powered hub, and
+for crow. Each device shows by its name on MIDI and PARTS.
+
+## Your own break
+
+The [break editor](https://rastapopolix.github.io/rinse/editor/) cuts a break of your own in the browser and installs
+Rinse with it in the built-in one's place. Nothing is uploaded anywhere: the file stays on your computer.
+
+1. **Open a recording**: WAV, AIFF, MP3, FLAC, whatever your browser plays. Mono or stereo, any rate.
+2. **Mark the loop**: drag its start and end over two bars (or one: it plays twice). The tempo follows from the loop.
+3. **Check the slices**: sixteen, an eighth each. Drag a marker onto its hit, or press SNAP TO HITS to move each to
+   the nearest one. Click a slice's letter for what it starts with: K (kick), S (snare) or H (hat or ghost).
+4. **Listen**: PLAY STRAIGHT plays it as Rinse will hear it (8-bit); TRY IN THE SIMULATOR plays it in Rinse in the
+   browser, chopper and all.
+5. **Install**: INSTALL WITH THIS BREAK sends Rinse with your break to the FM-1. SAVE BREAK keeps it as a `.rinse`
+   file for later, to install from the install page.
+
+The break becomes 16 slices of 4,864 samples at 22.05 kHz: each slice is stretched or squeezed to fit, so it plays in
+time at any tempo and keeps its pitch at the break's own. To go back to the built-in break, install Rinse again
+without one.
+
+Use recordings you're allowed to use: your own, or ones whose licence lets you.
+
+## Something wrong?
+
+- **No sound:** PLAY lit? MIX's BRK up? The BRK mute (POLY) off?
+- **The install stops:** hold **OCT-** alone while you switch on (the update mode), then press Install again.
+- **Back to Tessera:** Tessera's [web installer](https://rastapopolix.github.io/tessera/webapp/installer/), as usual.

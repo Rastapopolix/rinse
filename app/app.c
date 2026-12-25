@@ -249,9 +249,16 @@ static void app_boot_state(void)
     int16_t *echo = (int16_t *)_resource_start;
     rn_ram[0] = _resource_start + RN_ECHO * 2u;
     rn_ram[1] = rn_room >= RN_ECHO * 2u + 2u * BRK_N ? rn_ram[0] + BRK_N : 0;
-    memcpy(rn_ram[0], BRK_MU, BRK_N);
+    memcpy(rn_ram[0], rinse_break()->mu, BRK_N);
     rinse_init(&RN, rn_ram[0], echo);
     for (i = 0; i < K_COUNT; i++) kn[i] = KN[i].def;
+    kn_apply();
+}
+__attribute__((unused)) static void app_break_set(const RinseBreak *b)          /* another break (the browser's editor, in the simulator): its slices now */
+{
+    rinse_use_break(&RN, b);
+    memcpy(rn_ram[0], rinse_break()->mu, BRK_N);
+    rn_dec = 0;                                         /* (its 4-bit unpacked again, a few blocks a frame) */
     kn_apply();
 }
 static void app_boot_cores(void) {}
@@ -314,7 +321,7 @@ static void app_frame(uint32_t m)
     static uint32_t drawn, dirty, black_was, white_was, latched, fine, oct_used;
     const uint32_t save = fm1_in.buttons >> BTN_SAVE & 1u;
     uint32_t press = fm1_input_edges(0), notes = fm1_in.notes, white = 0, black = 0, k, w = 0, bk = 0, i, down;
-    if (rn_ram[1] && rn_dec < RN_BLKS) { uint32_t to = rn_dec + 8u > RN_BLKS ? RN_BLKS : rn_dec + 8u; rinse_decode4(BRK_AD, rn_ram[1], rn_dec, to); rn_dec = to; }
+    if (rn_ram[1] && rn_dec < RN_BLKS) { uint32_t to = rn_dec + 8u > RN_BLKS ? RN_BLKS : rn_dec + 8u; rinse_decode4(rinse_break()->ad, rn_ram[1], rn_dec, to); rn_dec = to; }
     (void)fm1_input_note_edges();
     for (k = 0; k < 27u; k++) { if (key_black(k)) black |= (notes >> k & 1u) << bk++; else white |= (notes >> k & 1u) << w++; }
     const uint32_t bass = rn_page >= PG_BASS && rn_page <= PG_BSTEP;
