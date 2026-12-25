@@ -15,6 +15,24 @@
 #define RN_ECHO 16384u                  /* the echo: 0.74 s at 22.05 kHz, mono */
 
 /* one step of the chop: which slice, how many times in the step (1: once), backwards, left out, each roll hit higher */
+/* ---- the break: one block in the image, fixed sizes, so the install page can put a break of your own in its place
+ * (it finds the block by its first 16 bytes and checks the sizes; dsp/break_data.h is the built-in one) ---- */
+#define BRK_SLICES 16
+#define BRK_SLICE 4864                                  /* 22.05 kHz: an eighth at 136 BPM */
+#define BRK_N (BRK_SLICES * BRK_SLICE)
+#define BRK_BARS_A_SLICE 6                              /* the ring's bars a slice (the loudness through it) */
+#define BRK_AD_N (155u * 256u)                          /* 4-bit IMA ADPCM: blocks of 256 B, 504 samples each */
+typedef struct {
+    char magic[16];                     /* "RINSE BREAK v1" */
+    char name[12];                      /* shown on ABOUT; the editor's name for it */
+    uint16_t bpm;                       /* its own tempo: played there, its pitch is as recorded */
+    uint8_t version, spare;
+    uint8_t cls[BRK_SLICES];            /* what each slice starts with: 0 kick, 1 snare, 2 hat or ghost */
+    uint8_t ring[BRK_SLICES * BRK_BARS_A_SLICE];
+    uint8_t mu[BRK_N];                  /* 8-bit mu-law */
+    uint8_t ad[BRK_AD_N];               /* the same as 4-bit */
+} RinseBreak;
+
 typedef struct { uint8_t slice, rolls, rev, gap, rise; } RnStep;
 /* a step of the bass line: a degree of the minor scale from the harmony's root (RN_REST: none), slid into or struck */
 #define RN_REST 127
@@ -97,6 +115,8 @@ typedef struct {
 } Rinse;
 
 void rinse_init(Rinse *r, const uint8_t *data, int16_t *echo_mem);
+const RinseBreak *rinse_break(void);                    /* the break in the image (or the one rinse_use_break gave) */
+void rinse_use_break(Rinse *r, const RinseBreak *b);    /* another break's slices' kinds (the data: the app copies it) */
 void rinse_block(Rinse *r, float *L, float *R);         /* RN_BLOCK frames */
 void rinse_plan(Rinse *r);                              /* the chop from seed, CHOP, ROLLS, GAPS (the same: the same chop) */
 void rinse_pulse(Rinse *r);                             /* a MIDI clock pulse (24 a beat) */

@@ -127,7 +127,7 @@ static void draw_chop(void)
             if (d < 21 * 4 || d > 52 * 4) continue;
             if (d >= 28 * 4 && d < 49 * 4) {             /* the slices */
                 const uint32_t bar = in * BRK_BARS_A_SLICE >> 6;
-                const int32_t top = 32 * 4 + 16 * 4 * BRK_RING[sl * BRK_BARS_A_SLICE + bar] / 255;
+                const int32_t top = 32 * 4 + 16 * 4 * rinse_break()->ring[sl * BRK_BARS_A_SLICE + bar] / 255;
                 if (in < 4u || in >= 60u) continue;      /* (a gap between slices) */
                 if (sl == head) { const int now = play && (hp >> 2) + 4u >= in && (hp >> 2) < in + 4u; if (d < top || now) c_px(x, y, now ? C_HOT : INK_BRK); }
                 else if (d < top && (d < 29 * 4 + 2 || d >= top - 4 || c_fill(RN.cls[sl], x, y))) c_px(x, y, RN.keys >> sl & 1u ? INK_BRK : DIM_BRK);
@@ -251,7 +251,7 @@ static void draw_score(void)
             uint32_t q = s->rolls > 1u ? k * s->rolls % 6u : k;
             int32_t h;
             if (s->rev) q = 5u - q;
-            h = 2 + 19 * BRK_RING[s->slice * BRK_BARS_A_SLICE + q] / 255;
+            h = 2 + 19 * rinse_break()->ring[s->slice * BRK_BARS_A_SLICE + q] / 255;
             for (y = 75 - h; y < 75; y++) if (y == 75 - h || c_fill(RN.cls[s->slice], x0 + (int32_t)k, y) || now) c_px(x0 + (int32_t)k, y, now ? INK_BRK : DIM_BRK);
         }
     }

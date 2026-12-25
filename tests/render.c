@@ -35,7 +35,7 @@ static uint32_t bars(float bpm, float n) { return (uint32_t)(n * 4 * 60 / bpm * 
 
 int main(int c, char **v)
 {
-    memcpy(ram[0], BRK_MU, BRK_N); rinse_decode4(BRK_AD, ram[1], 0, (BRK_N + 503) / 504);
+    memcpy(ram[0], rinse_break()->mu, BRK_N); rinse_decode4(rinse_break()->ad, ram[1], 0, (BRK_N + 503) / 504);
     fresh(0, 136); double e = 0, s = 0;
     for (int i = 0; i < BRK_N; i++) { double d = rn_mu[ram[0][i]] - rn_mu[ram[1][i]]; e += d * d; s += rn_mu[ram[0][i]] * rn_mu[ram[0][i]]; }
     printf("4-bit against 8-bit: %.1f dB\n", 10 * log10(s / e)); ok(10 * log10(s / e) > 15, "the 4-bit break decodes");
@@ -54,7 +54,7 @@ int main(int c, char **v)
         for (int ch = 0; ch <= 20; ch++) {
             R.chop = ch; rinse_plan(&R);
             if (R.plan[0].slice != 0 || R.plan[0].gap) bad++;
-            for (int i = 2; i < 16; i += 4) if (BRK_CLASS[R.plan[i].slice] != 1) bad++;
+            for (int i = 2; i < 16; i += 4) if (rinse_break()->cls[R.plan[i].slice] != 1) bad++;
             for (int i = 0; i < 16; i++) { edits[ch] += R.plan[i].slice != i; if (ch && ch <= 12 && was[i].slice != i && R.plan[i].slice != was[i].slice) kept = 0; }
             memcpy(was, R.plan, sizeof was);
         }

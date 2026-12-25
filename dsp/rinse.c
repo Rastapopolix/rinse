@@ -196,6 +196,19 @@ static RN_HOT void rn_bass_block(Rinse *r, float *L, float *R)
     }
 }
 
+static const RinseBreak *rn_brk;                        /* (0: the image's) */
+const RinseBreak *rinse_break(void)
+{
+    const RinseBreak *b = rn_brk ? rn_brk : &RINSE_BREAK;
+    __asm__ volatile("" : "+r"(b));                     /* (read from the block, never folded: another break can be in its place) */
+    return b;
+}
+void rinse_use_break(Rinse *r, const RinseBreak *b)
+{
+    uint32_t i;
+    rn_brk = b;
+    for (i = 0; i < BRK_SLICES; i++) r->cls[i] = rinse_break()->cls[i] > 2u ? 2u : rinse_break()->cls[i];
+}
 void rinse_init(Rinse *r, const uint8_t *data, int16_t *echo_mem)
 {
     uint32_t i;
@@ -214,7 +227,7 @@ void rinse_init(Rinse *r, const uint8_t *data, int16_t *echo_mem)
     for (i = 1; i <= 12u; i++) { rn_semi[12u + i] = rn_semi[11u + i] * 1.0594630944f; rn_semi[12u - i] = rn_semi[13u - i] * (1.0f / 1.0594630944f); }
     for (i = 0; i < RN_ECHO; i++) echo_mem[i] = 0;
     r->data = data; r->echo_mem = echo_mem;
-    for (i = 0; i < BRK_SLICES; i++) r->cls[i] = BRK_CLASS[i];
+    for (i = 0; i < BRK_SLICES; i++) r->cls[i] = rinse_break()->cls[i];
     pad_init(&r->pad);
     r->pad.send = 0.3f; r->pad.spread = 0.7f; r->pad.keep_len = 0x7FFFFFFF;
     r->brk_own = r->bass_own = r->pad_own = 1; r->bass_level = 12; r->line = LINE_LONG; r->decay = 13; r->slide = 8; r->punch = 8; r->drive = 6;

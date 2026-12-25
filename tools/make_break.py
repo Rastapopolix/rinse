@@ -154,30 +154,31 @@ def arr(v, w=24):
     return "\n".join("    " + ", ".join(str(int(q)) for q in v[i:i + w]) + "," for i in range(0, len(v), w))
 
 
+assert (NS, s8, L, WB, len(ad)) == (16, 4864, 77824, 6, 155 * 256), "the block's sizes are fixed (dsp/rinse.h RinseBreak)"
 Path("dsp/break_data.h").write_text(f"""/* SPDX-License-Identifier: GPL-3.0-only
- * Made by tools/make_break.py: do not edit. A programmed break (no recording in it): 2 bars, 136 BPM, 22.05 kHz. */
+ * Made by tools/make_break.py: do not edit. A programmed break (no recording in it): 2 bars, 136 BPM, 22.05 kHz.
+ * One block (dsp/rinse.h RinseBreak), found by its first 16 bytes: the install page's break editor puts yours in its
+ * place in the image. */
 #ifndef RINSE_BREAK_DATA_H
 #define RINSE_BREAK_DATA_H
-#include <stdint.h>
-#define BRK_SLICES {NS}
-#define BRK_SLICE {s8}
-#define BRK_N {L}
-#define BRK_BARS_A_SLICE {WB}
-static const uint8_t BRK_CLASS[BRK_SLICES] = {{{', '.join(map(str, cls))}}};      /* 0 kick, 1 snare, 2 hat or ghost */
-static const uint8_t BRK_RING[BRK_SLICES * BRK_BARS_A_SLICE] = {{
+#include "rinse.h"
+__attribute__((used, aligned(4))) static const RinseBreak RINSE_BREAK = {{
+    "RINSE BREAK v1", "BUILT IN", 136, 1, 0,
+    {{{', '.join(map(str, cls))}}},
+    {{
 {arr(ring * 255)}
-}};
-static const uint8_t BRK_MU[{len(mu)}] = {{
+    }},
+    {{
 {arr(mu)}
-}};
-static const uint8_t BRK_AD[{len(ad)}] = {{
+    }},
+    {{
 {arr(ad)}
-}};
+    }}}};
 #endif
 """)
 print(f"8-bit mu-law {len(mu)} B, {snr(mu_back):.1f} dB; 4-bit ADPCM {len(ad)} B, {snr(ad_back):.1f} dB")
 if "--wav" in sys.argv:
     d = Path(sys.argv[sys.argv.index("--wav") + 1]); d.mkdir(exist_ok=True)
-    for name, y in (("break_8bit", mu_back), ("break_4bit", ad_back)):
+    for name, y in (("break_8bit", mu_back), ("break_4bit", ad_back), ("break_src", pcm)):   # (src: once, as encoded: web/break_test.mjs)
         with wave.open(str(d / f"{name}.wav"), "wb") as w:
-            w.setnchannels(1); w.setsampwidth(2); w.setframerate(22050); w.writeframes(np.tile(y, 2).astype("<i2").tobytes())
+            w.setnchannels(1); w.setsampwidth(2); w.setframerate(22050); w.writeframes(np.tile(y, 1 if name == "break_src" else 2).astype("<i2").tobytes())

@@ -9,4 +9,6 @@ sim:
 	web/sim/build.sh
 break:
 	python3 tools/make_break.py --wav build
-.PHONY: test sim break
+web-test: break                                         # (numpy, scipy, node) the browser's encoder and baking in
+	node web/break_test.mjs
+.PHONY: test sim break web-test

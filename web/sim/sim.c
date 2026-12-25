@@ -69,6 +69,18 @@ EXPORT void web_render(uint32_t n)
     }
 }
 
+/* the break editor's: a break of your own (dsp/rinse.h RinseBreak), written into this buffer by the page, then used */
+static RinseBreak web_brk;
+EXPORT uint8_t *web_break_buf(void) { return (uint8_t *)&web_brk; }
+EXPORT uint32_t web_break_size(void) { return (uint32_t)sizeof web_brk; }
+EXPORT uint32_t web_break_use(void)
+{
+    if (memcmp(web_brk.magic, "RINSE BREAK v1", 15)) return 0;
+    app_break_set(&web_brk);
+    return 1;
+}
+EXPORT void web_break_builtin(void) { app_break_set(0); }
+
 EXPORT void web_boot(void)
 {
     memset(nor, 0xFF, sizeof nor);
