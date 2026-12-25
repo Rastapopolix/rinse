@@ -412,6 +412,7 @@ static void draw_about(void)
     c_box(x - 1, 0, C_N - x + 1, 9, RN_BG); c_text(x, 1, SW_BUILD, 1, DIM_BRK);
     c_box(71, 10, 49, 9, RN_BG); c_text(72, 11, "KNOB 1 >", 1, DIM_BRK);
 }
+#include "boot.c"
 static void draw_half(int32_t oy)
 {
     static uint8_t have;
@@ -428,6 +429,9 @@ static void draw_half(int32_t oy)
     else if (rn_page == PG_PAD) { c_ink = INK_PAD; c_dim = DIM_PAD; }
     else if (rn_page >= PG_MIDI) { c_ink = INK_OUT; c_dim = DIM_OUT; }
     else { c_ink = INK_BRK; c_dim = DIM_BRK; }
-    if (rn_page == PG_CHOP) draw_chop(); else if (rn_page == PG_BSTEP) draw_steps(); else if (rn_page == PG_ABOUT) draw_about(); else draw_page();
+    if (!boot_done && !c_oy) { boot_t = fm1_ms - boot_ms; boot_done = boot_t >= BOOT_END; }   /* (both halves the same moment) */
+    if (!boot_done && boot_t < BOOT_TURN) draw_boot(boot_t);
+    else if (rn_page == PG_CHOP) draw_chop(); else if (rn_page == PG_BSTEP) draw_steps(); else if (rn_page == PG_ABOUT) draw_about(); else draw_page();
+    if (!boot_done && boot_t >= BOOT_TURN) draw_boot(boot_t);
     cv_blit(0, (uint32_t)oy);
 }

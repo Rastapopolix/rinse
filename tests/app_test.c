@@ -36,7 +36,21 @@ int main(void)
     static const uint32_t IO[][2] = {{0x10000u, 0x60000u}, {0x1C00000u, 0x80000u}, {0x1EE0000u, 0x10000u}};
     for (int i = 0; i < 3; i++) mmap((void *)(uintptr_t)IO[i][0], IO[i][1], 3, MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED, -1, 0);
     fm1_ms = 1000; app_boot_settings(); app_boot_storage(); app_boot_state(); app_master(1024);
-    run(700); ok(peak == 0, "silent at power-on"); ok(rn_dec == RN_BLKS, "the 4-bit break unpacked");
+    app_audio_block(o, RN_BLOCK, 0); ok(!peak, "silent at power-on");
+    /* the power-on: the logo's inks only, the chopped slices, the logo; it ends by itself, or at any touch, and never holds a key back */
+enum { PINK_ = 0xD6FA, HOT_ = 0x9EF7, DIM_PINK_ = 0xCEA9 };    /* (as the canvas holds them) */
+#define POWER_ON() do { boot_ms = 0; boot_done = 0; run(20); } while (0)
+#define TO(ms) while (!boot_done && fm1_ms - boot_ms < (ms)) run(5)
+    run(20); ok(!boot_done, "a power-on");
+    { int on = 0, whole = 0, odd = 0, i;
+      TO(700); shot("boot-1"); for (i = 0; i < 57600; i++) { on += scr[i] == PINK_; odd += scr[i] && scr[i] != PINK_ && scr[i] != HOT_ && scr[i] != DIM_PINK_; }
+      TO(1450); shot("boot-2"); TO(1850); shot("boot-3"); for (i = 0; i < 57600; i++) { whole += scr[i] == PINK_; odd += scr[i] && scr[i] != PINK_ && scr[i] != HOT_ && scr[i] != DIM_PINK_; }
+      ok(on > 3000 && whole > on * 3 / 2 && !odd, "  slices land, then the whole logo, in its ink");
+      TO(2100); shot("boot-4"); TO(2400); ok(boot_done && fm1_ms - boot_ms < 2400u, "  it ends by itself in 2.3 s"); }
+    POWER_ON(); ok(!boot_done, "  again"); fm1_in.notes = 1u; run(60); ok(boot_done && peak > 500, "  a key ends it, and sounds"); fm1_in.notes = 0; run(1500);
+    POWER_ON(); turn(3, 1); ok(boot_done && kn[K_ROLLS] == 1, "  a knob ends it, and turns"); turn(3, -1);
+    POWER_ON(); press(BTN_PLAY); ok(boot_done && RN.play, "  PLAY ends it, and plays"); press(BTN_PLAY); run(4000); peak = 0;
+    run(700); ok(peak == 0, "silent when nothing plays"); ok(rn_dec == RN_BLKS, "the 4-bit break unpacked");
     shot("start");
     fm1_in.notes = 1u << 4; run(60); ok(peak > 3000, "a white key plays its slice"); ok(RN.head == 2, "  A is slice 3"); fm1_in.notes = 0; run(60);
     press(BTN_PLAY); ok(RN.play, "PLAY"); run(1500); shot("straight");
