@@ -5,6 +5,8 @@ test:
 	./build/render build
 	python3 tests/app_host.py tests/app_test.c build/app_test
 	./build/app_test
+	./build/app_test day > /dev/null || true              # (for its pictures: the checks that start by night fail by day)
+	python3 tests/about_qr_test.py
 sim:
 	web/sim/build.sh
 break:

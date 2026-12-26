@@ -207,7 +207,8 @@ All OFF at power-on, so crow's own script plays on until you set one.
 ### GLO: ABOUT
 
 The last page: which build this is, and the maker's mark, a herdboy riding an ox home and playing his flute, cut into the
-break's sixteen slices. KNOB 1 right shows the audio's load and the credits; left goes back.
+break's sixteen slices. KNOB 1 right shows the audio's load and the credits;
+right again, a code that opens this manual on your phone. Left goes back.
 
 <p align="center"><img src="img/screen-about.png" width="240" alt="ABOUT: the herdboy on his ox, chopped into sixteen slices, under Rinse's name and build number"></p>
 

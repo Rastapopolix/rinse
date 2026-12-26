@@ -100,7 +100,7 @@ enum { PINK_ = 0xD6FA, HOT_ = 0x9EF7, DIM_PINK_ = 0xCEA9 };    /* (as the canvas
     press(BTN_GLO); ok(rn_page == PG_CROW3, "GLO: CROW 3"); press(BTN_GLO); ok(rn_page == PG_ABOUT, "GLO: ABOUT"); shot("about");
     { int off = 0, lit = 0, k0 = kn[K_BT]; for (int y = 20; y < 120; y++) for (int x = 0; x < 120; x++) { uint32_t v = MARK[(y * 120 + x) >> 1] >> (x & 1 ? 4 : 0) & 15; uint16_t c = scr[2 * y * 240 + 2 * x]; lit += v != 0; off += (v != 0) != (c != 0) || c != scr[(2 * y + 1) * 240 + 2 * x + 1]; }
       ok(!off && lit > 3000, "  the mark, cell for cell");
-      turn(2, 1); ok(ab_words == 1, "  KNOB 1 right: who made it"); shot("about2"); turn(3, 3); turn(4, 3); turn(5, 3); ok(kn[K_BT] == k0 && !kn[K_X1], "  KNOB 2-4: nothing"); turn(2, -1); ok(!ab_words, "  left: the mark"); }
+      turn(2, 1); ok(ab_words == 1, "  KNOB 1 right: who made it"); shot("about2"); turn(3, 3); turn(4, 3); turn(5, 3); ok(kn[K_BT] == k0 && !kn[K_X1], "  KNOB 2-4: nothing"); turn(2, 1); ok(ab_words == 2, "  right again: the manual's code"); shot("about-qr"); turn(2, 1); ok(ab_words == 2, "  and no further"); turn(2, -1); turn(2, -1); ok(!ab_words, "  left: the mark"); }
     press(BTN_GLO); ok(rn_page == PG_MIDI, "GLO: round to MIDI");
     /* MIDI out: play 4 bars and read what leaves */
     if (RN.play) press(BTN_PLAY);
