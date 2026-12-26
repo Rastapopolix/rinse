@@ -418,15 +418,24 @@ static void draw_page(void)
         }
     }
 }
-/* ---- ABOUT: the maker's mark (mark.h) under the name and the build; KNOB 1: who made it ---- */
+/* ---- ABOUT: the maker's mark (mark.h) under the name and the build; KNOB 1: who made it, then the manual's QR code ---- */
 #include "mark.h"
-static uint8_t ab_words;
+#include "about_qr.h"
+static uint8_t ab_words;                                /* 0 the mark, 1 the words, 2 the code */
 static void draw_about(void)
 {
     const uint16_t INK[16] = {0, INK_BRK, DIM_BRK, INK_BASS, DIM_BASS, INK_PAD, DIM_PAD, C_HOT};
     static const char *const BY[] = {"BY THEO DAINIS", "ON TESSERA'S", "PLATFORM, FROM", "MELODEE, FELUCCA", "AND FM1-BASE"};
     char b[16];
     int32_t x, y, i;
+    if (ab_words == 2u) {                               /* dark on light, night or day: six pixels a module, four modules clear round it */
+        const uint16_t light = rn_day ? c_ground : C_HOT, dark = rn_day ? C_HOT : c_ground;
+        c_box(4, 9, 3 * ABOUT_QR_N + 24, 3 * ABOUT_QR_N + 24, light);
+        for (y = 0; y < ABOUT_QR_N; y++) for (x = 0; x < ABOUT_QR_N; x++)
+            if (ABOUT_QR[y] >> (ABOUT_QR_N - 1 - x) & 1u) c_box(16 + 3 * x, 21 + 3 * y, 3, 3, dark);
+        c_text(1, 1, "MANUAL", 1, INK_BRK);
+        return;
+    }
     if (ab_words) {
         c_text(60 - (6 * 5 - 1), 4, "RINSE", 2, INK_BRK);
         c_text(60 - c_tw(SW_BUILD) / 2, 22, SW_BUILD, 1, C_HOT);
@@ -435,7 +444,7 @@ static void draw_about(void)
         for (i = 0; i < 120; i += 2) c_px(i, 43, DIM_BRK);
         for (i = 0; i < 5; i++) c_text(60 - c_tw(BY[i]) / 2, 49 + 10 * i, BY[i], 1, i ? INK_PAD : INK_BASS);
         c_text(60 - c_tw("GPL-3.0") / 2, 100, "GPL-3.0", 1, DIM_BRK);
-        c_text(60 - c_tw("KNOB 1: BACK") / 2, 112, "KNOB 1: BACK", 1, DIM_BRK);
+        c_text(60 - c_tw("KNOB 1 > MANUAL") / 2, 112, "KNOB 1 > MANUAL", 1, DIM_BRK);
         return;
     }
     for (y = c_oy; y < c_oy + 60; y++)
