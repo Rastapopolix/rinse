@@ -29,20 +29,25 @@ installs Rinse with it ([Your own break](#your-own-break)).
 | Control | What it does |
 | --- | --- |
 | **PLAY** | Starts the break from its first slice, or stops it |
-| **SELECT** | Turns through every page in order |
+| **SELECT** | Turns through this button's pages, and stops at the first and last |
 | **ALGORITHM** | Right: the next chop. Left: the one before. The same turn gives the same chop again |
 | **KNOB 1-4** | The page's four settings, top left to bottom right |
-| **HOME, FX, SEQ, ARP, ENV, GLO** | Their pages; pressed again, the next of theirs |
+| **HOME, FX, SEQ, ARP, ENV, GLO** | Their pages, where you left them; pressed again, the next of theirs. HOME always opens CHOP |
 | **REC** | On the BASS pages: record the white keys into the bass steps |
 | **SAVE** + a white key | What that slice starts with: KICK, SNARE or HAT (the chopper swaps like for like) |
 | **SAVE + SEQ** | USB HOST on or off |
 | **SAVE + GLO** | NIGHT or DAY: black, or dark inks on paper for a bright room |
 | **SAVE + OCT+** | The next colours: MOSAIC, SUNSET, OCEAN, NEON, or one ink, YELLOW, WHITE, GREEN, BLUE, PINK, LILAC |
 | **SAVE + OCT-** | Undo the last change to the bass steps; again, redo it |
-| **OCT- / OCT+** | On the BASS pages: the keys' bass an octave down or up. OCT- held: STEP moves in 32nds |
+| **OCT- / OCT+** | Tapped on the BASS pages: the keys' bass an octave down or up. OCT- held: STEP moves in 32nds |
+| **OCT+** held | Help. What the page is; then turn a knob, or press a button or key, for what that does. Nothing changes until you let go |
 
-The header shows the page's name, the last thing done (NEXT, a move's name, a slice's kind) and the tempo. On CHOP,
-the middle of the ring has the load: how much of the FM-1's time the sound takes.
+The header shows the page's name and its place among its button's (**2/4**), the last thing done (NEXT, a move's name, a
+slice's kind) and the tempo. The foot names the button's pages, with an arrow where there are more. CHOP and BSTEP fill the
+screen, so their place is at the bottom. In the middle of CHOP's ring is the load: how much of the FM-1's time the sound
+takes.
+
+<p align="center"><img src="img/screen-help.png" width="240" alt="Help: OCT+ held on the 808 page, saying what the page is for"></p>
 
 ## The keys
 
