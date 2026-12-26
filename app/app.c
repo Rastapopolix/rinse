@@ -109,7 +109,8 @@ static uint32_t rn_dec, rn_room;                        /* 4-bit blocks unpacked
 enum { RN_BLKS = (BRK_N + 503u) / 504u };
 static volatile uint32_t rn_cpu_q8, rn_cpu_top;         /* the audio's load: 256 = all of a block's time; the most since PLAY */
 
-/* ---- the knobs: four a page; SELECT turns the pages; HOME, FX, SEQ, ARP, ENV and GLO go to theirs, pressed again to the next ---- */
+/* ---- the knobs: four a page; HOME, FX, SEQ, ARP, ENV and GLO open their pages, where each was left, pressed again
+ * the next; SELECT turns the button's pages and stops at the ends ---- */
 enum { K_CHOP, K_ROLLS, K_GAPS, K_EDIT, K_BREAK, K_BASS, K_PAD, K_ECHO, K_TUNE, K_BITS, K_CRUNCH, K_RATE, K_BPM, K_HALF, K_KEY, K_MOVE,
        K_LINE, K_PHRS, K_WNDR, K_DENS, K_DECAY, K_GLIDE, K_PUNCH, K_DRIVE, K_BTONE, K_BDUCK, K_ACNT, K_BOCT, K_CHORD, K_PTONE, K_SWELL, K_PDUCK,
        K_SOUNDS,                                        /* (from here on: the FM-1's, not the sound's) */
@@ -143,7 +144,7 @@ static const struct { const char *name; uint8_t max, def; } KN[K_COUNT] = {
     {"STEP", 0, 0}, {"NOTE", 0, 0}, {"LEN", 0, 0}, {"FEEL", 0, 0}};
 static const uint8_t PG_K[PAGES] = {K_CHOP, K_BREAK, K_TUNE, K_BPM, K_LINE, K_DECAY, K_BTONE, K_BT, K_CHORD, K_MO_CLOCK, K_MP_BASS, K_CW_OUT1, K_CW_IN1, K_CW_JFOCT, K_X1};
 static const char *const PAGE_NAME[PAGES] = {"CHOP", "MIX", "SOUND", "TIME", "BASS", "808", "TONE", "BSTEP", "PAD", "MIDI", "PARTS", "CROW", "CROW 2", "CROW 3", "ABOUT"};
-static const char *const TAB_NAME[PAGES] = {"CHOP", "MIX", "SOUND", "TIME", "BASS", "808", "TONE", "STEP", "PAD", "MIDI", "PART", "CR1", "CR2", "CR3", ""};
+static const char *const TAB_NAME[PAGES] = {"CHOP", "MIX", "SOUND", "TIME", "BASS", "808", "TONE", "STEP", "PAD", "MIDI", "PART", "CR1", "CR2", "CR3", "ABOUT"};
 static const uint8_t PHR[3] = {1, 2, 4};
 static const char *const EDIT_NAME[5] = {"1BAR", "2BAR", "4BAR", "8BAR", "LOCK"};
 static const char *const ST_NAME[5] = {"1/8", "1/16", "16T", "1/32", "1/64"};
@@ -311,7 +312,18 @@ static int key_black(uint32_t k) { return (int)((0x54Au >> ((k + 5u) % 12u)) & 1
 static uint32_t midi_keys;                              /* slices held over MIDI (the audio's) */
 static volatile uint32_t hand_keys;
 static const struct { uint8_t btn, first, n; } PGB[6] = {   /* each page button, its pages */
-    {BTN_HOME, PG_CHOP, 2}, {BTN_FX, PG_SOUND, 1}, {BTN_SEQ, PG_TIME, 1}, {BTN_ARP, PG_BASS, 4}, {BTN_ENV, PG_PAD, 1}, {BTN_GLO, PG_MIDI, 6}};       /* (GLO past CROW 3, SELECT's last: ABOUT) */
+    {BTN_HOME, PG_CHOP, 2}, {BTN_FX, PG_SOUND, 1}, {BTN_SEQ, PG_TIME, 1}, {BTN_ARP, PG_BASS, 4}, {BTN_ENV, PG_PAD, 1}, {BTN_GLO, PG_MIDI, 6}};
+static uint8_t pg_last[6];                              /* each button's page, as it was left (HOME always opens CHOP, GLO never ABOUT) */
+static uint32_t page_group(void) { uint32_t g = 0; while (g < 5u && !(rn_page >= PGB[g].first && rn_page < (uint32_t)PGB[g].first + PGB[g].n)) g++; return g; }
+static void page_to(uint32_t p)
+{
+    uint32_t g;
+    rn_page = (uint8_t)p; g = page_group();
+    if (g && p != PG_ABOUT) pg_last[g] = (uint8_t)(p - PGB[g].first);
+}
+static uint8_t h_on, h_id; static uint32_t h_ms;        /* OCT+ held (help.c): down; the card, 0 the page's; since when */
+#define H_WAIT 400u
+static int h_show(void) { return h_on && (h_id || fm1_ms - h_ms >= H_WAIT); }
 
 static uint32_t page_knob(uint32_t i) { return i == 0u && RN.h_stutter ? (uint32_t)K_RATE : PG_K[rn_page] + i; }   /* (STUTTER held: KNOB 1 its rate) */
 #include "bstep.c"
@@ -319,13 +331,24 @@ static uint32_t page_knob(uint32_t i) { return i == 0u && RN.h_stutter ? (uint32
 
 static void app_frame(uint32_t m)
 {
-    static uint32_t drawn, dirty, black_was, white_was, latched, fine, oct_used;
+    static uint32_t drawn, dirty, black_was, white_was, latched, latched_b, fine, oct_used;
     const uint32_t save = fm1_in.buttons >> BTN_SAVE & 1u;
     uint32_t press = fm1_input_edges(0), notes = fm1_in.notes, white = 0, black = 0, k, w = 0, bk = 0, i, down, hand = press | notes;   /* (hand: something touched: the power-on ends) */
     if (!boot_ms) boot_ms = fm1_ms ? fm1_ms : 1u;
     if (rn_ram[1] && rn_dec < RN_BLKS) { uint32_t to = rn_dec + 8u > RN_BLKS ? RN_BLKS : rn_dec + 8u; rinse_decode4(rinse_break()->ad, rn_ram[1], rn_dec, to); rn_dec = to; }
     (void)fm1_input_note_edges();
     for (k = 0; k < 27u; k++) { if (key_black(k)) black |= (notes >> k & 1u) << bk++; else white |= (notes >> k & 1u) << w++; }
+    if (!save && (fm1_in.buttons & 3u) == 2u) {         /* OCT+ held: help. What is touched meanwhile is explained and does nothing */
+        const uint32_t w1 = white & ~white_was, b1 = black & ~black_was & ~latched_b, b = press & ~3u;
+        if (!h_on) { h_on = 1; h_id = 0; h_ms = fm1_ms; }
+        for (i = 0; i < 14u; i++) if (b >> i & 1u) h_id = (uint8_t)(H_OF_BTN + i);
+        for (i = 0; i < 11u; i++) if (b1 >> i & 1u) h_id = (uint8_t)(H_OF_MOVE + i);
+        if (w1) h_id = H_OF_KEY;
+        for (i = 0; i < 7u; i++) { const int32_t t = pn_take(i, fm1_enc_take(i)); if (t) h_id = (uint8_t)(1u + i); hand |= (uint32_t)t; }
+        latched |= w1; latched_b |= b1; press &= 3u;
+        if (h_show()) oct_used = 1;                     /* (then letting go isn't a tap) */
+    } else h_on = 0;
+    latched_b &= black; black &= ~latched_b;
     const uint32_t bass = rn_page >= PG_BASS && rn_page <= PG_BSTEP;
     down = white & ~white_was; white_was = white;
     if (save) {                                         /* SAVE + a white key: what that slice starts with (your own break on a sampler) */
@@ -363,7 +386,7 @@ static void app_frame(uint32_t m)
         else if (save && press & 2u) { rn_look = (uint8_t)((rn_look + 1u) % (uint32_t)LOOKS); look_set(); say(LOOK_NAME[rn_day][rn_look]); }   /* SAVE + OCT+: the inks */
         else if (bass && was != 3u && !save) {
             if (up & 1u && !oct_used && bk_oct > -1) { bk_oct--; say(bk_oct ? "OCT -1" : "OCT 0"); }
-            if (up & 2u && bk_oct < 1) { bk_oct++; say(bk_oct ? "OCT +1" : "OCT 0"); }
+            if (up & 2u && !oct_used && bk_oct < 1) { bk_oct++; say(bk_oct ? "OCT +1" : "OCT 0"); }
         }
         if (!now) oct_used = 0;
         was = now;
@@ -374,10 +397,11 @@ static void app_frame(uint32_t m)
 #endif
     if (save && press >> BTN_GLO & 1u) { rn_day ^= 1u; look_set(); say(rn_day ? "DAY" : "NIGHT"); }   /* SAVE + GLO */
     for (i = 0; i < 6u && !save; i++)
-        if (press >> PGB[i].btn & 1u) rn_page = (uint8_t)(rn_page >= PGB[i].first && rn_page + 1u < (uint32_t)PGB[i].first + PGB[i].n ? rn_page + 1u : PGB[i].first);
+        if (press >> PGB[i].btn & 1u) page_to(page_group() == i ? PGB[i].first + (rn_page - PGB[i].first + 1u) % PGB[i].n : (uint32_t)PGB[i].first + pg_last[i]);
     {
-        int32_t t = pn_take(0, fm1_enc_take(0)), p = (int32_t)rn_page + t;
-        rn_page = (uint8_t)(p < 0 ? 0 : p >= (int32_t)PAGES ? (int32_t)PAGES - 1 : p);
+        const uint32_t g = page_group();
+        int32_t t = pn_take(0, fm1_enc_take(0)), p = (int32_t)rn_page + t, a = PGB[g].first, z = a + PGB[g].n - 1;
+        if (t) page_to((uint32_t)(p < a ? a : p > z ? z : p));   /* SELECT: this button's pages, no further */
         hand |= (uint32_t)t;
         t = pn_take(1, fm1_enc_take(1));                /* ALGORITHM: the next chop, the one before */
         hand |= (uint32_t)t;

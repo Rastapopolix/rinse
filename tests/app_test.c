@@ -103,6 +103,30 @@ enum { PINK_ = 0xD6FA, HOT_ = 0x9EF7, DIM_PINK_ = 0xCEA9 };    /* (as the canvas
       turn(2, 1); ok(ab_words == 1, "  KNOB 1 right: who made it"); shot("about2"); turn(3, 3); turn(4, 3); turn(5, 3); ok(kn[K_BT] == k0 && !kn[K_X1], "  KNOB 2-4: nothing"); turn(2, 1); ok(ab_words == 2, "  right again: the manual's code"); shot("about-qr"); turn(2, 1); ok(ab_words == 2, "  and no further"); turn(2, -1); turn(2, -1); ok(!ab_words, "  left: the mark"); }
     press(BTN_GLO); ok(rn_page == PG_MIDI, "GLO: round to MIDI");
     /* MIDI out: play 4 bars and read what leaves */
+    /* the pages: SELECT stays in the button's and stops at the ends; a button comes back to the page it was left on, HOME to CHOP */
+    { int g, bad = 0, n = 0; char pl[8];
+      for (g = 0; g < 6; g++) { rn_page = PGB[g].first; turn(0, -1); bad += rn_page != PGB[g].first; for (int i = 1; i < PGB[g].n; i++) { turn(0, 1); bad += rn_page != PGB[g].first + i; } turn(0, 1); bad += rn_page != PGB[g].first + PGB[g].n - 1; n += PGB[g].n; }
+      ok(!bad && n == PAGES, "SELECT: each button's pages, stopping at both ends; every page has a button");
+      press(BTN_ARP); while (rn_page != PG_BASS3) press(BTN_ARP); page_place(pl); ok(!strcmp(pl, "3/4"), "TONE is 3/4"); shot("tone"); press(BTN_FX); page_place(pl); ok(!*pl, "SOUND, alone, has no number"); press(BTN_ARP); ok(rn_page == PG_BASS3, "ARP: back to TONE");
+      press(BTN_HOME); press(BTN_HOME); ok(rn_page == PG_MIX, "HOME twice: MIX"); press(BTN_FX); press(BTN_HOME); ok(rn_page == PG_CHOP, "HOME: always CHOP");
+      press(BTN_GLO); while (rn_page != PG_CROW3) press(BTN_GLO); shot("crow3"); press(BTN_GLO); ok(rn_page == PG_ABOUT, "past CROW 3: ABOUT"); press(BTN_FX); press(BTN_GLO); ok(rn_page == PG_CROW3, "GLO comes back to CROW 3, not ABOUT"); }
+    /* help: OCT+ held. Every card fits; what is touched does nothing; a tap is still a tap */
+    { int bad = 0, cards = 0, page = PG_BASS2, over; char w[H_LINES][H_WIDE + 1];
+      for (rn_page = 0; rn_page < PAGES; rn_page++) for (int id = 0; id < 41; id++) { if (id == 9 || (id > 23 && id < 30)) continue; RnCard c = h_card(id); h_wrap(c.says, w, &over); cards++;
+        if (over || !*c.name || !*c.says || strlen(c.name) > 15) { bad++; printf("  card %d on %s: %s\n", id, PAGE_NAME[rn_page], c.name); } }
+      printf("%d help cards\n", cards); ok(!bad, "every help card fits its nine lines");
+      rn_page = page; if (RN.play) press(BTN_PLAY); while (bk_oct > 0) bk_oct--; run(60);
+      uint8_t kw[K_COUNT]; memcpy(kw, kn, K_COUNT); uint32_t sd = RN.seed, mb = RN.mute_brk; int oct = bk_oct;
+      fm1_in.buttons |= 2; fm1_in.pressed |= 2; run(100); ok(!h_show(), "OCT+ just pressed: no help yet"); run(500); ok(h_show() && !h_id, "  held: the page's"); shot("help");
+      for (int e = 0; e < 7; e++) { fm1_in.enc_steps[e] += 3; run(40); ok(h_id == e + 1, h_card(e + 1).name); if (e == 2) shot("help_knob"); }
+      for (int b = 2; b < 14; b++) { fm1_in.pressed |= 1u << b; fm1_in.buttons |= 1u << b; if (b == BTN_SAVE) { fm1_in.buttons &= ~(1u << b); continue; } run(40); bad += h_id != H_OF_BTN + b; fm1_in.buttons &= ~(1u << b); run(20); }
+      for (int k = 0, at = -1; k < 11; k++) { do at++; while (!key_black(at)); fm1_in.notes = 1u << at; run(60); bad += h_id != H_OF_MOVE + k; fm1_in.notes = 0; run(40); }
+      fm1_in.notes = 4; run(60); bad += h_id != H_OF_KEY || RN.bkeys;
+      fm1_in.buttons = 0; run(100); bad += RN.bkeys != 0; fm1_in.notes = 0; run(60); ok(!bad, "  every button and key: its card");
+      ok(!h_show() && !memcmp(kw, kn, K_COUNT) && RN.seed == sd && rn_page == page && !RN.play && RN.mute_brk == mb && bk_oct == oct, "let go: nothing has changed");
+      fm1_in.notes = 4; run(60); ok(RN.bkeys == 2, "  and the keys play again"); fm1_in.notes = 0; run(60);
+      press(1); ok(bk_oct == oct + 1, "OCT+ tapped on BASS: the keys an octave up"); press(0); ok(bk_oct == oct, "  OCT-: back");
+      press(BTN_HOME); fm1_in.buttons |= 2; fm1_in.pressed |= 2; run(500); shot("help_chop"); fm1_in.buttons = 0; run(60); }
     if (RN.play) press(BTN_PLAY);
     kn[K_CHOP] = 10; kn[K_ROLLS] = 10; kn[K_GAPS] = 6; kn[K_MO_CLOCK] = 1; kn[K_MP_SLICE] = MP_MIDI; kn[K_MP_BASS] = MP_BOTH; kn[K_MP_PAD] = MP_MIDI; run(200);
     ok(!RN.brk_own && RN.bass_own && !RN.pad_own, "MIDI alone: silent here; +: both");

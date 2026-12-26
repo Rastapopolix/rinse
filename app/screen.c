@@ -165,6 +165,42 @@ static void ring_corners(void)
         if (on) { const int32_t x = right ? cx - 9 - w : cx + 10; c_box(x - 2, cy - 5, w + 4, 11, c_ground); c_tag(x, cy - 3, b, C_HOT); }
     }
 }
+static void page_place(char *b)                         /* 2/4: this page of its button's; one alone says nothing */
+{
+    const uint32_t g = page_group();
+    *b = 0;
+    if (PGB[g].n < 2u) return;
+    num(b, rn_page - PGB[g].first + 1); b += str_len(b); *b++ = '/'; num(b, PGB[g].n);
+}
+static void c_arrow(int32_t x, int32_t y, int right, uint16_t c) { int32_t i; for (i = 0; i < 3; i++) c_box(x + (right ? i : 2 - i), y + i, 1, 5 - 2 * i, c); }   /* 3 x 5: more pages that way */
+static void ring_place(void)                            /* a ring page has no header or foot: its place at the bottom, between the corners */
+{
+    char b[8];
+    const uint32_t g = page_group();
+    int32_t w;
+    page_place(b); w = c_tw(b);
+    c_text(R_X - w / 2, 113, b, 1, c_dim);
+    if (rn_page > PGB[g].first) c_arrow(R_X - w / 2 - 6, 114, 0, c_ink);
+    if (rn_page + 1u < (uint32_t)PGB[g].first + PGB[g].n) c_arrow(R_X - w / 2 + w + 3, 114, 1, c_ink);
+}
+static void c_foot(void)                                /* this button's pages, the one shown inverted; those that don't fit, an arrow that way */
+{
+    const uint32_t g = page_group(), n = PGB[g].n, at = rn_page - PGB[g].first;
+    const char *const *t = TAB_NAME + PGB[g].first;
+    uint32_t i, a = 0, z;
+    int32_t x, w = -5;
+    c_box(0, 109, C_N, 1, c_ink);
+    for (i = 0; i < n; i++) w += c_tw(t[i]) + 5;
+    z = n;
+    if (w > 116) for (;; a++) {                         /* the first run of tabs that holds this page, 5 cells kept each side for the arrows */
+        for (z = a, w = -5; z < n && w + 5 + c_tw(t[z]) <= 106; z++) w += c_tw(t[z]) + 5;
+        if (at < z || a + 1u >= n) break;
+    }
+    x = z - a < n ? 7 : 2;
+    if (a) c_arrow(1, 113, 0, c_ink);
+    if (z < n) c_arrow(116, 113, 1, c_ink);
+    for (i = a; i < z; i++) { if (i == at) c_tag(x, 112, t[i], c_ink); else c_text(x, 112, t[i], 1, c_dim); x += c_tw(t[i]) + 5; }
+}
 static void ring_middle(const char *top, const char *big, const char *foot, uint16_t c, uint16_t d)
 {
     const char *w = rn_said && fm1_ms - rn_said_ms < 1100u ? rn_said : 0;
@@ -210,6 +246,7 @@ static void draw_chop(void)
     num(f, (int32_t)(rn_cpu_q8 * 100u >> 8)); str_cpy(f + str_len(f), "%", 2);
     ring_middle("CHOP", b, f, INK_BRK, DIM_BRK);
     ring_corners();
+    if (c_oy) ring_place();
 }
 
 /* ---- BSTEP ---- */
@@ -295,6 +332,7 @@ static void draw_steps(void)
     }
     ring_middle(top, big, foot, still && RN.bt_note[bt_pos] ? C_HOT : INK_BASS, DIM_BASS);
     ring_corners();
+    if (c_oy) ring_place();
 }
 
 /* ---- the other pages: dials over the two bars ---- */
@@ -390,16 +428,17 @@ static void c_knobs(void)                               /* the row of four: rows
 static void draw_page(void)
 {
     char b[16];
-    uint32_t i, j;
+    uint32_t i;
     if (!c_oy) {
         const char *w = rn_said && fm1_ms - rn_said_ms < 1100u ? rn_said : 0;
         c_text(1, 1, PAGE_NAME[rn_page], 1, c_ink);
-        num(b, (int32_t)(rn_cpu_q8 * 100u >> 8)); str_cpy(b + str_len(b), "%", 2);
-        if (w) c_tag(60 - c_tw(w) / 2, 1, w, C_HOT);
+        if (w) c_tag(66 - c_tw(w) / 2, 1, w, C_HOT);
+        else {
+            page_place(b); c_text(5 + c_tw(PAGE_NAME[rn_page]), 1, b, 1, c_dim);
 #if MELODEE_USB_HOST
-        else if (uh.on) c_tag(50, 1, "HOST", c_ink);
+            if (uh.on) c_tag(67, 1, "HOST", c_ink);
 #endif
-        else c_text(66 - c_tw(b), 1, b, 1, c_dim);
+        }
         kn_text(K_BPM, b);
         c_text(C_N - 1 - c_tw(b), 1, b, 1, c_ink);
         if (RN.play) for (i = 0; i < 4u; i++) c_box(C_N - 7 - c_tw(b) + (int32_t)i, 1 + (int32_t)i, 1, 7 - 2 * (int32_t)i, c_ink);
@@ -408,15 +447,7 @@ static void draw_page(void)
         for (i = 0; i < C_N; i += 2u) c_px((int32_t)i, 50, c_dim);
     }
     draw_score();
-    if (c_oy) {                                         /* the foot: this button's pages, the one shown inverted */
-        int32_t x;
-        c_box(0, 109, C_N, 1, c_ink);
-        for (j = 0; j < 6u && !(rn_page >= PGB[j].first && rn_page < (uint32_t)PGB[j].first + PGB[j].n); j++) {}
-        if (j < 6u) {
-            x = 2;                                      /* (from the left, five cells apart: Tessera's) */
-            for (i = 0; i < PGB[j].n; i++) { const char *t = TAB_NAME[PGB[j].first + i]; if (PGB[j].first + i == rn_page) c_tag(x, 112, t, c_ink); else c_text(x, 112, t, 1, c_dim); x += c_tw(t) + 5; }
-        }
-    }
+    if (c_oy) c_foot();
 }
 /* ---- ABOUT: the maker's mark (mark.h) under the name and the build; KNOB 1: who made it, then the manual's QR code ---- */
 #include "mark.h"
@@ -454,6 +485,7 @@ static void draw_about(void)
     c_box(x - 1, 0, C_N - x + 1, 9, c_ground); c_text(x, 1, SW_BUILD, 1, DIM_BRK);
     c_box(71, 10, 49, 9, c_ground); c_text(72, 11, "KNOB 1 >", 1, DIM_BRK);
 }
+#include "help.c"
 #include "boot.c"
 static void draw_half(int32_t oy)
 {
@@ -473,6 +505,7 @@ static void draw_half(int32_t oy)
     else { c_ink = INK_BRK; c_dim = DIM_BRK; }
     if (!boot_done && !c_oy) { boot_t = fm1_ms - boot_ms; boot_done = boot_t >= BOOT_END; }   /* (both halves the same moment) */
     if (!boot_done && boot_t < BOOT_TURN) draw_boot(boot_t);
+    else if (h_show()) draw_help();
     else if (rn_page == PG_CHOP) draw_chop(); else if (rn_page == PG_BSTEP) draw_steps(); else if (rn_page == PG_ABOUT) draw_about(); else draw_page();
     if (!boot_done && boot_t >= BOOT_TURN) draw_boot(boot_t);
     cv_blit(0, (uint32_t)oy);
