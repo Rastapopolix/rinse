@@ -419,6 +419,25 @@ function playBlock(again) {
   };
   tick();
 }
+function playSlice(s) {                              // one slice as Rinse holds it, at PLAY STRAIGHT's speed
+  if (!block) return;
+  stop();
+  const ctx = audio(), mu = readBlock(block).mu, buf = ctx.createBuffer(1, SLICE, RATE), d = buf.getChannelData(0);
+  for (let i = 0; i < SLICE; i++) d[i] = unmu(mu[s * SLICE + i]) / 32768;
+  const node = ctx.createBufferSource(); node.buffer = buf; node.connect(ctx.destination); node.start();
+  playing = { node, what: "one" }; sliceNow = s; drawSeen(); drawKinds();
+  node.onended = () => { if (playing && playing.node === node) stop(); };
+}
+let seenAt = 0, seenHeld = -1;                       // click a slice, slide across them, or the arrow keys and Space
+const seenOf = (e) => { const r = sv.getBoundingClientRect(); return Math.max(0, Math.min(15, Math.floor((e.clientX - r.left) / r.width * 16))); };
+sv.addEventListener("pointerdown", (e) => { if (e.button) return; seenAt = seenHeld = seenOf(e); sv.setPointerCapture(e.pointerId); playSlice(seenAt); });
+sv.addEventListener("pointermove", (e) => { if (seenHeld >= 0 && seenOf(e) !== seenHeld) { seenAt = seenHeld = seenOf(e); playSlice(seenAt); } });
+for (const n of ["pointerup", "pointercancel"]) sv.addEventListener(n, () => { seenHeld = -1; });
+sv.addEventListener("keydown", (e) => {
+  const d = { ArrowLeft: 15, ArrowRight: 1, " ": 0 }[e.key];
+  if (d === undefined || e.ctrlKey || e.metaKey || e.altKey) return;
+  e.preventDefault(); seenAt = (seenAt + d) % 16; playSlice(seenAt);
+});
 $("play").addEventListener("click", () => { if (playing && playing.what === "blk") stop(); else if (block) playBlock(false); });
 
 /* ---- onward: the simulator, the install page, a file ---- */

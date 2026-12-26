@@ -31,7 +31,8 @@
 .kinds button[data-k="2"] { border-color: var(--soft); color: var(--soft); }
 .kinds button:hover, .kinds button:focus-visible { background: var(--hot); color: var(--bg); outline: none; }
 .kinds button.now { background: var(--ink); color: var(--bg); }
-#seen { width: 100%; height: 120px; display: block; }
+#seen { width: 100%; height: 120px; display: block; cursor: pointer; touch-action: pan-y; }
+#seen:focus-visible { outline: 2px solid var(--hot); }
 .legend { font: 13px/1.4 var(--px); text-transform: uppercase; color: var(--soft); }
 .legend b { color: var(--ink); } .legend i { font-style: normal; color: var(--bass); }
 @media (max-width: 760px) { .ctrls { grid-template-columns: repeat(2, minmax(0, 1fr)); } .kinds button { font-size: 12px; } }
@@ -95,7 +96,8 @@ happens in this browser: nothing is uploaded.</p>
 
 <section aria-labelledby="hear">
   <h2 id="hear"><span class="no">03</span>HEAR IT AS RINSE WILL</h2>
-  <canvas id="seen" class="pix" width="384" height="60" aria-label="The break as Rinse holds it: sixteen slices, their loudness"></canvas>
+  <canvas id="seen" class="pix" width="384" height="60" tabindex="0" aria-label="The break as Rinse holds it: sixteen slices, their loudness. Left and right play the slices, Space the same one again"></canvas>
+  <p class="note">Click a slice to hear it.</p>
   <p class="note" id="info"></p>
   <div class="row">
     <button class="btn" id="play">PLAY STRAIGHT</button>
