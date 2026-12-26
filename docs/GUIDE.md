@@ -229,7 +229,10 @@ The [break editor](https://rastapopolix.github.io/rinse/editor/) cuts a break of
 Rinse with it in the built-in one's place. Nothing is uploaded anywhere: the file stays on your computer.
 
 1. **Open a recording**: WAV, AIFF, MP3, FLAC, whatever your browser plays. Mono or stereo, any rate.
-2. **Mark the loop**: drag its start and end over two bars (or one: it plays twice). The tempo follows from the loop.
+2. **Mark the loop**: the editor finds two bars in the recording, however long it is. If it has the tempo wrong, type
+   the right one in TEMPO. Or do it by hand, over two bars (or one: it plays twice), and the tempo follows: drag the
+   yellow bar over the picture to move the loop, its white ends to size it. LOOP IT plays the loop while you do. The
+   wheel zooms, dragging the picture scrolls. In a break of four bars, << LOOP and LOOP >> step from two to the other two. With the picture clicked, the arrow keys work as on Live's loop brace.
 3. **Check the slices**: sixteen, an eighth each. Drag a marker onto its hit, or press SNAP TO HITS to move each to
    the nearest one. Click a slice's letter for what it starts with: K (kick), S (snare) or H (hat or ghost).
 4. **Listen**: PLAY STRAIGHT plays it as Rinse will hear it (8-bit); TRY IN THE SIMULATOR plays it in Rinse in the

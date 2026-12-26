@@ -3,6 +3,7 @@
 // stretched or squeezed to an eighth) -> the block the firmware reads (../rinsebreak.js), heard here, tried in the
 // simulator, or handed to the install page. All of it in this tab: nothing is uploaded.
 import { makeBlock, readBlock, unmu, SLICES, SLICE, N, RATE, KINDS } from "../rinsebreak.js";
+import { analyse, findLoop, kindsAt } from "./loopfind.js";
 
 const $ = (id) => document.getElementById(id);
 const say = (s) => { $("status").textContent = s; };
@@ -26,9 +27,9 @@ async function open(file) {
     fname = file.name;
     $("name").value = file.name.replace(/\.[^.]+$/, "").toUpperCase().replace(/[^ -Z]/g, " ").replace(/ +/g, " ").trim().slice(0, 11) || "MY BREAK";
     $("work").hidden = false;
-    guessLoop(); snap(); guessKinds();
-    view = [0, src.length / srcRate];
-    say(`${file.name}: ${(src.length / srcRate).toFixed(2)} s at ${srcRate} Hz. Check the loop and the slices, then listen.`);
+    stop(); peaks(); an = analyse(src, srcRate);
+    const found = guessLoop({ either: true });
+    say(`${file.name}: ${(src.length / srcRate).toFixed(2)} s at ${srcRate} Hz. ${found}`);
     rebuild(); draw();
   } catch (e) { say(`${file.name}: this browser can't read it (${e.message}). Try a WAV.`); }
 }
@@ -55,39 +56,30 @@ function lowpass(x, rate, f) {
   return y;
 }
 
-/* ---- the hits: where the sound jumps (an onset per peak of the rise in loudness, 40 ms apart at least) ---- */
-let hitsCache = null;
-function hits() {
-  if (hitsCache) return hitsCache;
-  const hop = Math.round(srcRate * 0.005), n = Math.floor(src.length / hop), e = new Float32Array(n), flux = new Float32Array(n);
-  let prev = 0;
-  for (let f = 0; f < n; f++) {
-    let s = 0;
-    for (let i = f * hop; i < (f + 1) * hop; i++) { const d = src[i] - (i ? src[i - 1] : 0); s += d * d + src[i] * src[i] * 0.3; }
-    e[f] = Math.log1p(1000 * s / hop);
-    flux[f] = Math.max(0, e[f] - prev); prev = e[f];
-  }
-  let mean = 0; for (const v of flux) mean += v; mean /= n || 1;
-  let sd = 0; for (const v of flux) sd += (v - mean) ** 2; sd = Math.sqrt(sd / (n || 1));
-  const out = [], gap = Math.round(0.04 / 0.005);
-  for (let f = 1; f < n - 1; f++) {
-    if (flux[f] > mean + 1.2 * sd && flux[f] >= flux[f - 1] && flux[f] >= flux[f + 1]) {
-      if (out.length && f - out[out.length - 1].f < gap) { if (flux[f] > out[out.length - 1].v) out[out.length - 1] = { f, v: flux[f] }; }
-      else out.push({ f, v: flux[f] });
-    }
-  }
-  return (hitsCache = out.map((o) => ({ t: (o.f * hop) / srcRate, v: o.v })));
+/* ---- the loop: found in the recording (loopfind.js), at the tempo typed if there is one ---- */
+let an = null, placed = false;                       // the recording's analysis; has a handle been dragged?
+const hits = () => an.hits;
+function setLoop(l) {
+  own = false;
+  $("bars").value = String(l.bars);
+  marks = [l.from, l.to]; even(); snap(); guessKinds(); loopTo();
+  const len = src.length / srcRate, d = l.to - l.from;   // the picture: the loop, with some of what's around it
+  view = l.whole || d > len * 0.5 ? [0, len] : [Math.max(0, l.from - d * 0.25), Math.min(len, l.to + d * 0.25)];
 }
-function guessLoop() {
-  hitsCache = null;
-  const h = hits(), end = trimEnd();
-  const a = h.length ? Math.max(0, h[0].t - 0.004) : 0;
-  marks = new Array(S() + 1).fill(0).map((_, k) => a + (end - a) * k / S());
-}
-function trimEnd() {                                 // the file's end, its trailing silence left out
-  let i = src.length - 1;
-  while (i > 0 && Math.abs(src[i]) < 0.003) i--;
-  return Math.min(src.length, i + 1) / srcRate;
+const tell = (l) => l.whole ? `The whole file is the loop: ${l.bars === 1 ? "one bar" : "two bars"} at ${l.bpm.toFixed(1)} BPM.`
+  : `Found ${l.bars === 1 ? "one bar" : "two bars"} at ${l.bpm.toFixed(1)} BPM, ${l.from.toFixed(2)} to ${l.to.toFixed(2)} s.`;
+const WRONG = "Wrong tempo? Type the right one in TEMPO.";
+function guessLoop(o = {}) {                         // -> what it found, in words
+  placed = false;
+  const l = findLoop(an, { bars: bars(), ...o });
+  if (l) {
+    setLoop(l);
+    const all = Math.round((an.end - (an.hits.length ? an.hits[0].t : 0)) * l.bpm / 240);
+    return `${all > l.bars ? `About ${all} bars. ` : ""}${tell(l)} ${WRONG}`;
+  }
+  const a = an.hits.length ? Math.max(0, an.hits[0].t - 0.004) : 0;
+  setLoop({ from: a, to: Math.max(a + 0.2, an.end), bars: bars(), whole: true });
+  return "No loop found in it: drag the white handles to one or two bars.";
 }
 function even() {
   const a = marks[0], b = marks[marks.length - 1], n = S();
@@ -103,18 +95,9 @@ function snap() {                                    // each inner marker to the
   }
 }
 
-/* ---- what each slice starts with: its first 60 ms, low against high ---- */
+/* ---- what each slice starts with ---- */
 function guessKinds() {
-  const n = S(), e = [], lowR = [], highR = [];
-  for (let k = 0; k < n; k++) {
-    const i0 = Math.floor(marks[k] * srcRate), i1 = Math.min(src.length, i0 + Math.floor(0.06 * srcRate));
-    let lo = 0, all = 0, hi = 0, l = 0, a = Math.exp(-2 * Math.PI * 150 / srcRate);
-    for (let i = i0; i < i1; i++) { l = a * l + (1 - a) * src[i]; const d = src[i] - (i ? src[i - 1] : 0); lo += l * l; all += src[i] * src[i]; hi += d * d; }
-    e.push(all); lowR.push(lo / (all || 1)); highR.push(hi / (all || 1));
-  }
-  const top = Math.max(...e) || 1;
-  const k8 = [];
-  for (let k = 0; k < n; k++) k8.push(lowR[k] > 0.42 && e[k] > 0.15 * top ? 0 : e[k] > 0.3 * top && highR[k] > 0.08 ? 1 : 2);
+  const n = S(), k8 = kindsAt(an, marks.slice(0, n));
   for (let k = 0; k < 16; k++) kinds[k] = k8[k % n];
   drawKinds();
 }
@@ -126,7 +109,7 @@ function drawKinds() {
     b.title = `Slice ${k + 1}: ${KINDS[kinds[k]]}. Click to change.`; b.setAttribute("aria-label", b.title);
     if (k === sliceNow) b.classList.add("now");
     b.addEventListener("click", () => {
-      kinds[k] = (kinds[k] + 1) % 3;
+      own = true; kinds[k] = (kinds[k] + 1) % 3;
       if (bars() === 1) kinds[(k + 8) % 16] = kinds[k];
       drawKinds(); rebuild();
     });
@@ -134,83 +117,216 @@ function drawKinds() {
   }
 }
 
-/* ---- the picture ---- */
-const cv = $("wave"), g = cv.getContext("2d");
+/* ---- the picture: a ruler with the loop's brace on top, the recording and the slices under it, all of the file above ---- */
+const cv = $("wave"), g = cv.getContext("2d"), ov = $("over"), og = ov.getContext("2d");
+const RULER = 48, PK = 128;                          // the ruler's height, in the canvas's own pixels; samples a stored peak
+const fileLen = () => src.length / srcRate;
 const tx = (t) => (t - view[0]) / (view[1] - view[0]) * cv.width, xt = (x) => view[0] + x / cv.width * (view[1] - view[0]);
+let pk = null;                                       // the lowest and highest of every PK samples: long files draw as fast as short
+function peaks() {
+  const n = Math.ceil(src.length / PK); pk = { lo: new Float32Array(n), hi: new Float32Array(n) };
+  for (let i = 0; i < src.length; i++) { const k = i / PK | 0, v = src[i]; if (v < pk.lo[k]) pk.lo[k] = v; if (v > pk.hi[k]) pk.hi[k] = v; }
+}
+function span(t0, t1) {                              // the lowest and highest sample from t0 to t1
+  let i0 = Math.max(0, Math.floor(t0 * srcRate)), i1 = Math.min(src.length, Math.max(i0 + 1, Math.floor(t1 * srcRate))), lo = 0, hi = 0;
+  if (i1 - i0 > 4 * PK) { for (let k = i0 / PK | 0; k < i1 / PK; k++) { if (pk.lo[k] < lo) lo = pk.lo[k]; if (pk.hi[k] > hi) hi = pk.hi[k]; } }
+  else for (let i = i0; i < i1; i++) { if (src[i] < lo) lo = src[i]; if (src[i] > hi) hi = src[i]; }
+  return [lo, hi];
+}
+function setView(a, b) {                             // look from a to b s, kept inside the file
+  const len = fileLen(), w = Math.min(len, Math.max(0.05, b - a));
+  a = Math.max(0, Math.min(len - w, a)); view = [a, a + w]; draw();
+}
+const zoom = (k, t = (view[0] + view[1]) / 2) => setView(t - (t - view[0]) * k, t + (view[1] - t) * k);
+const pan = (d) => setView(view[0] + d, view[1] + d);
+const toLoop = () => { const d = loopLen() * 0.08; setView(marks[0] - d, marks[S()] + d); };
+const playhead = () => !playing ? -1 : playing.what === "src" ? Math.min(playing.to, playing.from + audio().currentTime - playT0) : playing.what === "loop" ? playing.pos : -1;
+function tri(x, y, d) { g.beginPath(); g.moveTo(x, y - 12); g.lineTo(x + d * 16, y); g.lineTo(x, y + 12); g.fill(); }
 function draw() {
-  if (!src) return;
-  const W = cv.width, H = cv.height, mid = H / 2;
+  if (!src || !pk) return;
+  const W = cv.width, H = cv.height, mid = (H + RULER) / 2, amp = (H - RULER) / 2 * 0.95, xa = tx(marks[0]), xb = tx(marks[S()]);
   g.fillStyle = "#0A0A0A"; g.fillRect(0, 0, W, H);
-  g.fillStyle = "#16130A"; g.fillRect(tx(marks[0]), 0, tx(marks[S()]) - tx(marks[0]), H);
-  g.fillStyle = GRID; g.fillRect(0, mid, W, 1);
+  g.fillStyle = "#16130A"; g.fillRect(xa, RULER, xb - xa, H);
+  g.fillStyle = GRID; g.fillRect(0, RULER, W, 2); g.fillRect(0, mid, W, 1);
   for (let x = 0; x < W; x++) {                      // min and max a column
-    const i0 = Math.max(0, Math.floor(xt(x) * srcRate)), i1 = Math.min(src.length, Math.max(i0 + 1, Math.floor(xt(x + 1) * srcRate)));
-    let lo = 0, hi = 0;
-    for (let i = i0; i < i1; i++) { if (src[i] < lo) lo = src[i]; if (src[i] > hi) hi = src[i]; }
-    const t = xt(x), inLoop = t >= marks[0] && t < marks[S()];
-    g.fillStyle = inLoop ? INK : DIM;
-    g.fillRect(x, mid - hi * mid * 0.95, 1, Math.max(1, (hi - lo) * mid * 0.95));
+    const t = xt(x), [lo, hi] = span(t, xt(x + 1));
+    g.fillStyle = t >= marks[0] && t < marks[S()] ? INK : DIM;
+    g.fillRect(x, mid - hi * amp, 1, Math.max(1, (hi - lo) * amp));
   }
   g.font = '22px "Tessera Mono", monospace'; g.textAlign = "left";
+  const secs = view[1] - view[0], step = [0.05, 0.1, 0.25, 0.5, 1, 2, 5, 10, 30, 60, 120, 300].find((s) => secs / s <= 14) || 600;
+  g.fillStyle = "#6A6A6A";                           // the time, along the ruler
+  for (let k = Math.ceil(view[0] / step); k * step <= view[1]; k++) {
+    const x = Math.round(tx(k * step)); g.fillRect(x, RULER - 14, 2, 14);
+    g.fillText(`${(k * step).toFixed(step < 0.1 || step === 0.25 ? 2 : step < 1 ? 1 : 0)}`, x + 6, RULER - 5);
+  }
   for (let k = 0; k <= S(); k++) {
     const x = Math.round(tx(marks[k])), end = k === 0 || k === S();
     g.fillStyle = end ? HOT : (kinds[k % 16] === 1 ? PINK : INK);
-    g.fillRect(x - (end ? 2 : 1), 0, end ? 4 : 2, H);
-    if (end) { g.fillRect(x - 10, 0, 20, 14); g.fillRect(x - 10, H - 14, 20, 14); }
-    if (k < S()) { g.fillStyle = kinds[k % 16] === 1 ? PINK : INK; g.fillText(String(k + 1), x + 6, 26); }
+    g.fillRect(x - (end ? 2 : 1), RULER, end ? 4 : 2, H);
+    if (k < S()) { g.fillStyle = kinds[k % 16] === 1 ? PINK : INK; g.fillText(String(k + 1), x + 6, RULER + 26); }
   }
-  if (playing && playing.what === "src") {
-    const t = playing.from + (audio().currentTime - playT0);
-    if (t < playing.to) { g.fillStyle = HOT; g.fillRect(tx(t), 0, 2, H); }
-  }
+  const ba = Math.max(0, xa), bb = Math.min(W, xb);  // the brace: drag it to move the loop, its ends to size it
+  if (bb > ba) { g.fillStyle = drag === "move" ? HOT : INK; g.fillRect(ba, 4, bb - ba, 18); }
+  g.fillStyle = HOT;
+  for (const x of [xa, xb]) if (x >= -2 && x <= W + 2) g.fillRect(Math.max(0, Math.min(W - 20, x === xa ? x - 2 : x - 18)), 0, 20, 30);
+  // an end that is out of sight has a tab at that edge: click it to go there
+  edgeTabs().forEach((e) => { g.fillStyle = HOT; g.fillRect(e.x, H / 2 - 32, 44, 64 + 24); g.fillStyle = "#0A0A0A"; tri(e.x + (e.d < 0 ? 30 : 14), H / 2 + 12, e.d); });
+  const p = playhead(); if (p >= view[0] && p <= view[1]) { g.fillStyle = HOT; g.fillRect(tx(p), RULER, 2, H); }
+  drawOver();
 }
-let drag = -1;
-function nearest(x) {
-  let best = -1, d = 14 * cv.width / cv.clientWidth;
-  for (let k = 0; k <= S(); k++) { const e = Math.abs(tx(marks[k]) - x); if (e < d) { d = e; best = k; } }
-  return best;
+function edgeTabs() {                                // [{k: which end, d: which way, x}]
+  const out = [], W = cv.width;
+  for (const k of [0, S()]) { const x = tx(marks[k]); if (x < -2) out.push({ k, d: -1, x: 0 }); else if (x > W + 2) out.push({ k, d: 1, x: W - 44 }); }
+  return out.filter((e, i) => !out.some((o, j) => j < i && o.x === e.x));   // (both the same way: one tab)
+}
+function drawOver() {                                // all of the recording: the loop in it, and what the picture below shows
+  const W = ov.width, H = ov.height, len = fileLen(), X = (t) => t / len * W;
+  og.fillStyle = "#0A0A0A"; og.fillRect(0, 0, W, H);
+  og.fillStyle = "#262626"; og.fillRect(X(view[0]), 0, X(view[1] - view[0]), H);
+  for (let x = 0; x < W; x++) {
+    const t = x / W * len, [lo, hi] = span(t, (x + 1) / W * len);
+    og.fillStyle = t >= marks[0] && t < marks[S()] ? INK : DIM;
+    og.fillRect(x, H / 2 - hi * H * 0.45, 1, Math.max(1, (hi - lo) * H * 0.45));
+  }
+  og.strokeStyle = HOT; og.lineWidth = 3; og.strokeRect(X(view[0]) + 1.5, 1.5, Math.max(6, X(view[1] - view[0]) - 3), H - 3);
+}
+
+/* ---- moving the loop: from the brace, its ends, the keys and the buttons ---- */
+let drag = null, grab = null, own = false;           // what's held; what it was then; slices or letters set by hand (left alone)
+function place(a, b, done = true) {                  // the loop from a to b s: the slices keep their places in it, then find their hits
+  const n = S(), a0 = marks[0], b0 = marks[n], len = fileLen();
+  if (b - a > len || b - a < 0.2) return false;
+  if (a < 0) { b -= a; a = 0; } if (b > len) { a -= b - len; b = len; }
+  marks = marks.map((m) => a + (m - a0) / (b0 - a0) * (b - a)); marks[0] = a; marks[n] = b;
+  placed = true; loopTo(); showTempo();
+  if (done) settle();
+  return true;
+}
+function settle() { if (!own) { snap(); guessKinds(); } rebuild(); draw(); }
+function see() {                                     // bring the loop into sight if it left it
+  const w = view[1] - view[0], a = marks[0], b = marks[S()];
+  if (b - a > w) { if (a < view[0] || a > view[1]) setView(a - w * 0.05, a + w * 0.95); }
+  else if (a < view[0]) pan(a - view[0] - w * 0.05); else if (b > view[1]) pan(b - view[1] + w * 0.05);
+}
+const nudge = (d) => { place(...clampMove(marks[0] + d)); see(); };
+function clampMove(a) { const l = loopLen(); a = Math.max(0, Math.min(fileLen() - l, a)); return [a, a + l]; }
+function size(k) { if (place(marks[0], marks[0] + loopLen() * k)) see(); else say(k > 1 ? "Twice the loop is longer than the recording." : "The loop can't be shorter."); }
+const k2 = () => cv.width / cv.clientWidth;
+function toHit(t, free) {                            // a hit close by pulls the handle to it (not with Alt held)
+  const w = 8 * k2() / cv.width * (view[1] - view[0]);
+  let b = null; if (!free) for (const h of hits()) { const d = Math.abs(h.t - 0.004 - t); if (d < w && (!b || d < b.d)) b = { d, t: Math.max(0, h.t - 0.004) }; }
+  return b ? b.t : t;
+}
+function what(x, y) {                                // what is under the pointer
+  const r = 12 * k2(), n = S(), xa = tx(marks[0]), xb = tx(marks[n]), top = y < RULER;
+  const da = Math.abs(xa - x), db = Math.abs(xb - x);
+  if (!top) for (const e of edgeTabs()) if (x >= e.x && x <= e.x + 44 && Math.abs(y - cv.height / 2 - 12) < 48) return { go: e.k };
+  if (Math.min(da, db) < r) return { mark: da < db ? 0 : n };
+  if (top) return x > xa && x < xb ? { move: true } : { ruler: true };
+  let best = -1, d = r;
+  for (let k = 1; k < n; k++) { const e = Math.abs(tx(marks[k]) - x); if (e < d) { d = e; best = k; } }
+  return best > 0 ? { mark: best } : {};
 }
 const cxOf = (e) => (e.clientX - cv.getBoundingClientRect().left) * cv.width / cv.clientWidth;
+const cyOf = (e) => (e.clientY - cv.getBoundingClientRect().top) * cv.height / cv.clientHeight;
 cv.addEventListener("pointerdown", (e) => {
-  if (!src) return;
-  const x = cxOf(e);
-  drag = nearest(x);
-  if (drag >= 0) { cv.setPointerCapture(e.pointerId); return; }
-  const t = xt(x);                                   // a click in the loop: that slice, from the recording
-  for (let k = 0; k < S(); k++) if (t >= marks[k] && t < marks[k + 1]) { audSrc(marks[k], marks[k + 1]); return; }
+  if (!src || e.button > 1) return;
+  const x = cxOf(e), w = e.button === 1 ? { ruler: true } : what(x, cyOf(e));
+  if (e.button === 1) e.preventDefault();
+  if (w.go !== undefined) { const s = view[1] - view[0], at = marks[w.go], f = w.go ? 0.85 : 0.15; setView(at - s * f, at + s * (1 - f)); return; }
+  if (w.mark !== undefined || w.move || w.ruler) {
+    drag = w.mark !== undefined ? w.mark : w.move ? "move" : "ruler";
+    grab = { x, t: xt(x), a: marks[0], view: [...view], cx: e.clientX, cy: e.clientY, moved: false };
+    cv.setPointerCapture(e.pointerId); draw(); return;
+  }
+  drag = "body"; grab = { x, t: xt(x), view: [...view], cx: e.clientX, cy: e.clientY, moved: false };   // drag: scroll; click: hear it
+  cv.setPointerCapture(e.pointerId);
 });
+function hear(t) { for (let k = 0; k < S(); k++) if (t >= marks[k] && t < marks[k + 1]) { audSrc(marks[k], marks[k + 1]); return; } }
+let last = null;
+function dragTo(e) {
+  const x = cxOf(e), n = S(), t = Math.max(0, Math.min(fileLen(), xt(x)));
+  if (drag === "ruler") {                            // sideways scrolls, up and down zooms
+    const [a, b] = grab.view, k = Math.pow(2, (grab.cy - e.clientY) / 60), w = Math.min(fileLen(), Math.max(0.05, (b - a) * k));
+    const a1 = grab.t - x / cv.width * w; setView(a1, a1 + w);
+  } else if (drag === "body") {
+    const [a, b] = grab.view, a1 = grab.t - x / cv.width * (b - a); setView(a1, a1 + b - a);
+  } else if (drag === "move") place(...clampMove(toHit(grab.a + xt(x) - grab.t, e.altKey)), false);
+  else if (drag === 0) place(Math.min(toHit(t, e.altKey), marks[n] - 0.2), marks[n], false);
+  else if (drag === n) place(marks[0], Math.max(toHit(t, e.altKey), marks[0] + 0.2), false);
+  else { own = true; marks[drag] = Math.max(marks[drag - 1] + 0.01, Math.min(marks[drag + 1] - 0.01, t)); }
+  draw();
+}
 cv.addEventListener("pointermove", (e) => {
   if (!src) return;
-  const x = cxOf(e);
-  if (drag < 0) { cv.style.cursor = nearest(x) >= 0 ? "ew-resize" : "crosshair"; return; }
-  const t = Math.max(0, Math.min(src.length / srcRate, xt(x))), n = S();
-  if (drag === 0 || drag === n) {                   // an end: the slices inside keep their places in the loop
-    const a = marks[0], b = marks[n], na = drag === 0 ? Math.min(t, b - 0.2) : a, nb = drag === n ? Math.max(t, a + 0.2) : b;
-    marks = marks.map((m) => na + (m - a) / (b - a) * (nb - na));
-  } else marks[drag] = Math.max(marks[drag - 1] + 0.01, Math.min(marks[drag + 1] - 0.01, t));
-  draw(); showTempo();
+  if (drag === null) { const w = what(cxOf(e), cyOf(e)); cv.style.cursor = w.mark !== undefined ? "ew-resize" : w.move ? "grab" : w.go !== undefined ? "pointer" : w.ruler ? "all-scroll" : "crosshair"; return; }
+  if (!grab.moved && Math.hypot(e.clientX - grab.cx, e.clientY - grab.cy) < 3) return;
+  if (drag === "move" || drag === "body") cv.style.cursor = "grabbing";
+  if (!grab.moved) { grab.moved = true; last = e; if (drag !== "ruler" && drag !== "body") requestAnimationFrame(edge); }
+  last = e; dragTo(e);
 });
-cv.addEventListener("pointerup", () => { if (drag >= 0) { drag = -1; rebuild(); } });
-cv.addEventListener("wheel", (e) => {
+function edge() {                                    // held past an edge: the picture scrolls along
+  if (drag === null || !last) return;
+  const x = cxOf(last), w = view[1] - view[0], d = x < 0 ? x : x > cv.width ? x - cv.width : 0;
+  if (d) { pan(Math.max(-1, Math.min(1, d / 300)) * w * 0.03); dragTo(last); }
+  requestAnimationFrame(edge);
+}
+function drop1(e) { if (drag === null) return; const d = drag, m = grab.moved, t = grab.t; drag = last = grab = null; if (d === "body" && !m && e.type === "pointerup") { hear(t); return; } if (m && d !== "ruler" && d !== "body") { if (typeof d === "number" && d > 0 && d < S()) rebuild(); else settle(); } draw(); }
+cv.addEventListener("pointerup", drop1); cv.addEventListener("pointercancel", drop1);
+cv.addEventListener("dblclick", (e) => { if (src && cyOf(e) < RULER) toLoop(); });
+cv.addEventListener("wheel", (e) => {                // the wheel zooms; with Shift, or sideways, it scrolls
   if (!src) return;
   e.preventDefault();
-  const t = xt(cxOf(e)), k = e.deltaY > 0 ? 1.25 : 0.8, len = src.length / srcRate;
-  let a = t - (t - view[0]) * k, b = t + (view[1] - t) * k;
-  if (b - a > len) { a = 0; b = len; }
-  if (a < 0) { b -= a; a = 0; } if (b > len) { a -= b - len; b = len; }
-  view = [Math.max(0, a), Math.min(len, Math.max(b, a + 0.05))]; draw();
+  const side = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.shiftKey ? e.deltaY : 0;
+  if (side) pan(side / cv.clientWidth * (view[1] - view[0])); else zoom(Math.pow(1.0022, Math.max(-150, Math.min(150, e.deltaY))), xt(cxOf(e)));
 }, { passive: false });
-$("zoomout").addEventListener("click", () => { view = [0, src.length / srcRate]; draw(); });
-$("snap").addEventListener("click", () => { snap(); guessKinds(); rebuild(); draw(); say("Each slice moved to the nearest hit."); });
-$("even").addEventListener("click", () => { even(); rebuild(); draw(); });
-$("guess").addEventListener("click", () => { guessLoop(); snap(); guessKinds(); rebuild(); draw(); });
+cv.addEventListener("keydown", (e) => {              // as Live's loop brace has them
+  if (!src) return;
+  const c = e.ctrlKey || e.metaKey, l = loopLen(), one = e.shiftKey ? 0.001 : l / S();
+  const f = { ArrowLeft: () => nudge(-one), ArrowRight: () => nudge(one), ArrowUp: () => c ? size(2) : nudge(l), ArrowDown: () => c ? size(0.5) : nudge(-l),
+    " ": () => $("loopit").click(), "+": () => zoom(0.7), "=": () => zoom(0.7), "-": () => zoom(1.4), z: toLoop, Z: toLoop }[e.key];
+  if (f && !(c && !e.key.startsWith("Arrow"))) { e.preventDefault(); f(); }
+});
+let ovHeld = null;                                   // the overview: drag its window, or click elsewhere to go there
+const ovT = (e) => (e.clientX - ov.getBoundingClientRect().left) / ov.clientWidth * fileLen();
+ov.addEventListener("pointerdown", (e) => {
+  if (!src) return;
+  const t = ovT(e), w = view[1] - view[0];
+  if (t < view[0] || t > view[1]) setView(t - w / 2, t + w / 2);
+  ovHeld = t - view[0]; ov.setPointerCapture(e.pointerId);
+});
+ov.addEventListener("pointermove", (e) => { if (ovHeld !== null) { const w = view[1] - view[0], a = ovT(e) - ovHeld; setView(a, a + w); } });
+for (const n of ["pointerup", "pointercancel"]) ov.addEventListener(n, () => { ovHeld = null; });
+$("zoomout").addEventListener("click", () => setView(0, fileLen()));
+$("zoomloop").addEventListener("click", toLoop);
+$("half").addEventListener("click", () => size(0.5));
+$("twice").addEventListener("click", () => size(2));
+$("back").addEventListener("click", () => nudge(-loopLen()));
+$("fwd").addEventListener("click", () => nudge(loopLen()));
+$("prev").addEventListener("click", () => nudge(-loopLen() / (bars() * 4)));
+$("next").addEventListener("click", () => nudge(loopLen() / (bars() * 4)));
+$("snap").addEventListener("click", () => { own = false; snap(); guessKinds(); rebuild(); draw(); say("Each slice moved to the nearest hit."); });
+$("even").addEventListener("click", () => { own = true; even(); rebuild(); draw(); });
+$("guess").addEventListener("click", () => { const s = guessLoop(); rebuild(); draw(); say(s); });
 $("bars").addEventListener("change", () => {
-  const a = marks[0], b = marks[marks.length - 1];
-  marks = [a, b]; even(); snap(); guessKinds(); rebuild(); draw();
+  const a = marks[0], b = marks[marks.length - 1], n = bars(), was = (3 - n) * 240 / (b - a);   // the other length's tempo
+  const l = findLoop(an, { bars: n, bpm: was, from: placed ? a : null });
+  if (l && was >= 40 && was <= 300) { setLoop(l); say(tell(l)); } else { marks = [a, b]; even(); snap(); guessKinds(); }
+  rebuild(); draw();
+});
+$("bpm").addEventListener("change", () => {          // a tempo typed: from the start handle if it was placed, else the best loop at it
+  const v = Number($("bpm").value.replace(",", "."));
+  if (!src) return;
+  if (!(v >= 40 && v <= 300)) { say("A tempo is 40 to 300 BPM."); showTempo(); return; }
+  const l = findLoop(an, { bars: bars(), bpm: v, from: placed ? marks[0] : null });
+  if (!l) { say(`${bars() === 1 ? "One bar" : "Two bars"} at ${v} BPM won't fit${placed ? " after the start handle" : " in this recording"}.`); showTempo(); return; }
+  setLoop(l); rebuild(); draw();
+  say(placed ? `The loop ends ${l.to.toFixed(2)} s, for ${v} BPM from your start.` : tell(l));
 });
 $("name").addEventListener("input", () => rebuild());
 $("gain").addEventListener("change", () => rebuild());
-function showTempo() { const bpm = bars() * 4 * 60 / loopLen(); $("bpm").textContent = `${bpm.toFixed(1)} BPM`; return bpm; }
+function showTempo() { const bpm = bars() * 4 * 60 / loopLen(); $("bpm").value = bpm.toFixed(1); return bpm; }
 
 /* ---- the block: each slice from its marker to the next, read at 22.05 kHz into 4,864 samples ---- */
 let rebuildT = 0;
@@ -233,7 +349,8 @@ function make() {
   const stretch = (SLICE / RATE) / (loopLen() / n) ;
   $("info").textContent = `${r.name} · ${r.bpm} BPM · 16 slices of ${SLICE} samples at 22.05 kHz, as 8-bit and 4-bit` +
     (Math.abs(stretch - 1) > 0.002 ? ` · played at ${r.bpm} BPM it sounds as recorded; at 170, ${(170 / r.bpm * 100).toFixed(0)} % the speed` : "") +
-    (peak > 0.999 && k === 1 ? " · it clips: choose AS LOUD AS IT GOES" : "");
+    (peak > 0.999 && k === 1 ? " · it clips: choose AS LOUD AS IT GOES" : "") +
+    (stretch < 0.5 || stretch > 2.5 ? " · THAT'S NO TEMPO FOR A BREAK: is the loop really " + (bars() === 1 ? "one bar" : "two bars") + "?" : "");
   drawSeen();
   if (playing && playing.what === "blk") playBlock(true);
 }
@@ -256,7 +373,7 @@ function drawSeen() {
 }
 
 /* ---- listening ---- */
-function stop() { if (playing) { try { playing.node.stop(); } catch (_) {} playing = null; } sliceNow = -1; $("play").textContent = "PLAY STRAIGHT"; drawSeen(); drawKinds(); draw(); }
+function stop() { if (playing) { try { playing.node.stop(); } catch (_) {} playing = null; } sliceNow = -1; $("play").textContent = "PLAY STRAIGHT"; $("loopit").textContent = "LOOP IT"; drawSeen(); drawKinds(); draw(); }
 function audSrc(a, b) {
   stop();
   const ctx = audio(), n = Math.max(1, Math.floor((b - a) * srcRate)), buf = ctx.createBuffer(1, n, srcRate);
@@ -266,6 +383,26 @@ function audSrc(a, b) {
   node.onended = () => { if (playing && playing.node === node) stop(); };
   const tick = () => { if (playing && playing.node === node) { draw(); requestAnimationFrame(tick); } }; tick();
 }
+function loopTo() {                                  // the recording is looping: the new ends count at once
+  if (!playing || playing.what !== "loop") return;
+  playing.node.loopStart = marks[0]; playing.node.loopEnd = marks[S()];
+}
+$("loopit").addEventListener("click", () => {        // the recording itself, round and round between the handles
+  if (playing && playing.what === "loop") { stop(); return; }
+  stop();
+  const ctx = audio(), buf = ctx.createBuffer(1, src.length, srcRate); buf.copyToChannel(src, 0);
+  const node = ctx.createBufferSource(); node.buffer = buf; node.loop = true; node.connect(ctx.destination);
+  playing = { node, what: "loop", pos: marks[0] }; playT0 = ctx.currentTime; loopTo(); node.start(0, marks[0]);
+  $("loopit").textContent = "STOP";
+  const tick = () => {
+    if (!playing || playing.node !== node) return;
+    const now = ctx.currentTime, a = marks[0], b = marks[S()];
+    playing.pos += now - playT0; playT0 = now;
+    if (playing.pos >= b) playing.pos = a + (playing.pos - b) % (b - a);
+    draw(); requestAnimationFrame(tick);
+  };
+  tick();
+});
 function playBlock(again) {
   const ctx = audio(), at = again && playing ? (ctx.currentTime - playT0) % (N / RATE) : 0;
   if (playing) { try { playing.node.stop(); } catch (_) {} }
@@ -273,7 +410,7 @@ function playBlock(again) {
   for (let i = 0; i < N; i++) d[i] = unmu(r.mu[i]) / 32768;    // (8-bit, as the FM-1 has it)
   const node = ctx.createBufferSource(); node.buffer = buf; node.loop = true; node.connect(ctx.destination); node.start(0, at);
   playing = { node, what: "blk" }; playT0 = ctx.currentTime - at;
-  $("play").textContent = "STOP";
+  $("play").textContent = "STOP"; $("loopit").textContent = "LOOP IT";
   const tick = () => {
     if (!playing || playing.node !== node) return;
     const s = Math.floor(((ctx.currentTime - playT0) % (N / RATE)) / (SLICE / RATE));

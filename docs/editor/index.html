@@ -17,12 +17,14 @@
 .drop p { margin: 8px auto; }
 #work[hidden] { display: none; }
 .wave { position: relative; margin: 12px 0 4px; user-select: none; touch-action: none; }
-.wave canvas { width: 100%; height: 200px; display: block; background: #0A0A0A; cursor: crosshair; }
+.wave canvas { width: 100%; height: 220px; display: block; background: #0A0A0A; cursor: crosshair; }
+.wave #over { height: 36px; margin-bottom: 4px; cursor: grab; }
+.wave canvas:focus-visible { outline: 2px solid var(--hot); }
+.wave ~ .row { margin: 10px 0; }
 .ctrls { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px 20px; margin: 16px 0; }
 .ctrls label { font: 14px/1.2 var(--px); text-transform: uppercase; color: var(--ink); display: block; }
 .ctrls input[type=text], .ctrls input[type=number], .ctrls select { width: 100%; margin-top: 6px; font: 18px/1 var(--px); text-transform: uppercase;
   background: var(--bg); color: var(--hot); border: 2px solid var(--ink); padding: 6px 8px 4px; }
-.ctrls .val { font: 18px/1 var(--px); color: var(--hot); margin-top: 10px; }
 .kinds { display: grid; grid-template-columns: repeat(16, 1fr); gap: 3px; margin: 6px 0 4px; }
 .kinds button { font: 16px/1 var(--px); padding: 8px 0 6px; border: 2px solid var(--ink); background: var(--bg); color: var(--ink); cursor: pointer; }
 .kinds button[data-k="1"] { border-color: var(--bass); color: var(--bass); }
@@ -56,9 +58,23 @@ happens in this browser: nothing is uploaded.</p>
 <div id="work" hidden>
 <section aria-labelledby="cut">
   <h2 id="cut"><span class="no">02</span>MARK THE LOOP, PLACE THE SLICES</h2>
-  <p class="note">Drag the two white handles to the loop's start and end (two bars, or one). The yellow markers are the
-  slices: drag one onto its hit, or press SNAP TO HITS. Click a slice to hear it. Scroll on the picture to zoom.</p>
-  <div class="wave"><canvas id="wave" width="1920" height="400" aria-label="The recording, the loop and the slices"></canvas></div>
+  <p class="note">The editor looks for the best two bars in the recording. If it has the tempo wrong, type the right one
+  in TEMPO; or drag the yellow bar on top to move the loop,
+  and its white ends to size it (Alt: not pulled to hits). LOOP IT plays it while you do. The yellow markers are the
+  slices: drag one onto its hit, or press SNAP TO HITS. Click a slice to hear it. The wheel zooms;
+  drag the picture, or the strip above it, to scroll. A longer recording is fine: Rinse holds two bars of it.</p>
+  <div class="wave"><canvas id="over" width="1920" height="72" aria-label="All of the recording: drag to scroll"></canvas>
+  <canvas id="wave" width="1920" height="440" tabindex="0" aria-label="The recording, the loop and the slices. Arrow keys move the loop, Ctrl and up or down doubles or halves it, Space plays it"></canvas></div>
+  <div class="row">
+    <button class="btn small" id="loopit">LOOP IT</button>
+    <button class="btn small" id="back" title="The bars before these">&lt;&lt; LOOP</button>
+    <button class="btn small" id="prev" title="Move the loop a beat earlier">&lt; BEAT</button>
+    <button class="btn small" id="next" title="Move the loop a beat later">BEAT &gt;</button>
+    <button class="btn small" id="fwd" title="The bars after these">LOOP &gt;&gt;</button>
+    <button class="btn small" id="half" title="Half as long, from the same start">HALF</button>
+    <button class="btn small" id="twice" title="Twice as long, from the same start">DOUBLE</button>
+    <button class="btn small" id="zoomloop">ZOOM TO LOOP</button>
+  </div>
   <div class="row">
     <button class="btn small" id="snap">SNAP TO HITS</button>
     <button class="btn small" id="even">EVEN SLICES</button>
@@ -67,7 +83,7 @@ happens in this browser: nothing is uploaded.</p>
   </div>
   <div class="ctrls">
     <div><label for="bars">LOOP</label><select id="bars"><option value="2">2 BARS</option><option value="1">1 BAR</option></select></div>
-    <div><label>TEMPO</label><div class="val" id="bpm">-</div></div>
+    <div><label for="bpm">TEMPO (BPM)</label><input id="bpm" type="text" inputmode="decimal" maxlength="6" autocomplete="off"></div>
     <div><label for="name">NAME</label><input id="name" type="text" maxlength="11" value="MY BREAK" spellcheck="false"></div>
     <div><label for="gain">LOUDNESS</label><select id="gain"><option value="norm">AS LOUD AS IT GOES</option><option value="keep">AS RECORDED</option></select></div>
   </div>
