@@ -17,6 +17,7 @@
 <style>
 .hero { display: grid; grid-template-columns: 480px 1fr; gap: 48px; align-items: center; margin: 16px 0 8px; }
 .hero .screen { width: 480px; height: 480px; display: block; }
+button.screen { padding: 0; border: 0; background: none; cursor: pointer; } button.screen canvas { width: 100%; height: auto; display: block; }   /* (hero.js: the break playing; a press stops it) */
 .hero .row { margin-top: 28px; }
 .cols { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; }
 .cols h3 { margin-top: 8px; }
@@ -142,5 +143,6 @@
 (<code>tools/make_break.py</code>), so it can ship. M-VAVE and FM-1 are trademarks of their respective owners.</p></div></footer>
 </div>
 <span class="slices" aria-hidden="true"></span>
+<script src="hero.js" defer></script>
 </body>
 </html>
