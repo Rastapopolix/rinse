@@ -86,6 +86,7 @@ if shot.exists():
     hero = Image.open(shot).convert("RGBA")
     g = hero.getpixel((120, 1))
     hero.putdata([(0, 0, 0, 0) if p == g or (p[2] < 100 or p[1] > 200) and (i % 240 - 121) ** 2 + (i // 240 - 121) ** 2 > 102 ** 2 else p for i, p in enumerate(hero.getdata())])
+    hero.paste((0, 0, 0, 0), (96, 138, 146, 156))        # (and the load in the middle: the PC has none to show)
     hero.save(IMG / "hero.png")
     deck = hero.resize((480, 480), Image.NEAREST)
     og.paste(deck, (75, 75), deck)
