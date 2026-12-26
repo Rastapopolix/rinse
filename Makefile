@@ -13,4 +13,5 @@ break:
 	python3 tools/make_break.py --wav build
 web-test: break                                         # (numpy, scipy, node) the browser's encoder and baking in
 	node web/break_test.mjs
+	node web/loop_test.mjs
 .PHONY: test sim break web-test
