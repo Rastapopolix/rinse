@@ -4,6 +4,8 @@ Chops and layers drum breaks on the M-VAVE FM-1, on [Tessera](https://github.com
 A Tessera edition, after Soft Wax and Reel. This is the first test build: one break, programmed for it
 (`tools/make_break.py`, no recording in it), as 8-bit mu-law and as 4-bit ADPCM.
 
+Part of **[the Tessera family](https://rastapopolix.github.io/)**, free instruments for the M-VAVE FM-1. Not sure which one? [Pick by what you want to do](https://rastapopolix.github.io/#pick).
+
 - **White keys**: the 16 slices; held, a slice repeats every eighth. On the BASS pages they play the bass, on PAD they
   choose its chord. SAVE + a white key: what that slice starts with, kick, snare or hat (for a break of your own on a sampler).
 - **Black keys**: THROW, STUTTER (KNOB 1: its rate), REVERSE, DROP (all but the bass, back on the next bar), then held
