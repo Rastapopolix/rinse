@@ -452,13 +452,51 @@ static void draw_page(void)
 /* ---- ABOUT: the maker's mark (mark.h) under the name and the build; KNOB 1: who made it, then the manual's QR code ---- */
 #include "mark.h"
 #include "about_qr.h"
-static uint8_t ab_words;                                /* 0 the mark, 1 the words, 2 the code */
+static uint8_t ab_words;                                /* 0 the mark, 1 the words, 2 the code, 3 USB HOST's scan (between the last two, while it is on) */
+#if MELODEE_USB_HOST
+/* ABOUT, KNOB 1 right of the words while USB HOST is on: what the port found, the devices by name, then the platform's scan port by port
+ * (usb_host.c uh_diag_line, as Tessera's ABOUT). KNOB 2 scrolls */
+static int uh_diag_line(uint32_t i, char *b);
+static uint8_t ab_top;
+static int ab_usb_line(uint32_t i, char *b)             /* line i (24 letters); 0: past the last */
+{
+    uint32_t s, n = 0;
+    for (s = 0; s < UH_DEVS; s++)
+        if (uh_d[s].addr && i == n++) { b[0] = (char)('0' + n); b[1] = ' '; str_cpy(b + 2, uh_d[s].name[0] ? uh_d[s].name : "DEVICE", 14); return 1; }
+    if (!n && i == n++) { str_cpy(b, uh_dg.root ? "NO MIDI DEVICE" : "NOTHING FOUND", 20); return 1; }
+    return uh_diag_line(i - n, b);
+}
+static uint32_t ab_usb_lines(void) { char b[25]; uint32_t n = 0; while (n < 48u && ab_usb_line(n, b)) n++; return n; }
+static void ab_usb_turn(int32_t st, uint32_t rows)      /* KNOB 2 */
+{
+    const uint32_t n = ab_usb_lines(), top = n > rows ? n - rows : 0u;
+    if (st > 0 && ab_top < top) ab_top++; else if (st < 0 && ab_top) ab_top--;
+    if (ab_top > top) ab_top = (uint8_t)top;
+}
+enum { AB_ROWS = 10 };
+static void draw_about_usb(void)
+{
+    char b[25];
+    int32_t i, n = (int32_t)ab_usb_lines();
+    const char *f = n > AB_ROWS ? "KNOB 2 SCROLLS" : "KNOB 1 > MANUAL";
+    ab_usb_turn(0, AB_ROWS);
+    c_text(1, 1, "USB HOST", 1, INK_BRK);
+    for (i = 0; i < 120; i++) { c_px(i, 9, INK_BRK); c_px(i, 109, INK_BRK); }
+    for (i = 0; i < AB_ROWS && ab_usb_line((uint32_t)(ab_top + i), b); i++) { b[20] = 0; c_text(1, 13 + 9 * i, b, 1, INK_BRK); }
+    c_text(60 - c_tw(f) / 2, 112, f, 1, DIM_BRK);
+}
+#endif
 static void draw_about(void)
 {
     const uint16_t INK[16] = {0, INK_BRK, DIM_BRK, INK_BASS, DIM_BASS, INK_PAD, DIM_PAD, C_HOT};
     static const char *const BY[] = {"BY THEO DAINIS", "ON TESSERA'S", "PLATFORM, FROM", "MELODEE, FELUCCA", "AND FM1-BASE"};
     char b[16];
     int32_t x, y, i;
+    const char *next = "KNOB 1 > MANUAL";
+#if MELODEE_USB_HOST
+    if (uh.on) next = "KNOB 1 > USB HOST"; else if (ab_words == 3u) ab_words = 1;
+    if (ab_words == 3u) { draw_about_usb(); return; }
+#endif
     if (ab_words == 2u) {                               /* dark on light, night or day: six pixels a module, four modules clear round it */
         const uint16_t light = rn_day ? c_ground : C_HOT, dark = rn_day ? C_HOT : c_ground;
         c_box(4, 9, 3 * ABOUT_QR_N + 24, 3 * ABOUT_QR_N + 24, light);
@@ -475,7 +513,7 @@ static void draw_about(void)
         for (i = 0; i < 120; i += 2) c_px(i, 43, DIM_BRK);
         for (i = 0; i < 5; i++) c_text(60 - c_tw(BY[i]) / 2, 49 + 10 * i, BY[i], 1, i ? INK_PAD : INK_BASS);
         c_text(60 - c_tw("GPL-3.0") / 2, 100, "GPL-3.0", 1, DIM_BRK);
-        c_text(60 - c_tw("KNOB 1 > MANUAL") / 2, 112, "KNOB 1 > MANUAL", 1, DIM_BRK);
+        c_text(60 - c_tw(next) / 2, 112, next, 1, DIM_BRK);
         return;
     }
     for (y = c_oy; y < c_oy + 60; y++)
@@ -484,6 +522,15 @@ static void draw_about(void)
     c_box(0, 0, 31, 9, c_ground); c_text(1, 1, "RINSE", 1, INK_BRK);
     c_box(x - 1, 0, C_N - x + 1, 9, c_ground); c_text(x, 1, SW_BUILD, 1, DIM_BRK);
     c_box(71, 10, 49, 9, c_ground); c_text(72, 11, "KNOB 1 >", 1, DIM_BRK);
+}
+static void ab_turn(uint32_t i, int32_t t)               /* ABOUT's KNOB 1, and KNOB 2 on the scan */
+{
+#if MELODEE_USB_HOST
+    if (i == 1u && ab_words == 3u) ab_usb_turn(t, AB_ROWS);
+    if (!i && ab_words == 3u) { ab_words = t > 0 ? 2 : 1; return; }
+    if (!i && uh.on && ab_words == (t > 0 ? 1u : 2u)) { ab_words = 3; ab_top = 0; return; }
+#endif
+    if (!i) ab_words = (uint8_t)(t > 0 ? ab_words + (ab_words < 2u) : ab_words - (ab_words > 0u));
 }
 #include "help.c"
 #include "boot.c"

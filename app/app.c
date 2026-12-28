@@ -411,7 +411,7 @@ static void app_frame(uint32_t m)
             t = pn_take(2u + i, fm1_enc_take(2u + i));
             if (!t) continue;
             hand = 1;
-            if (rn_page == PG_ABOUT) { if (!i) ab_words = (uint8_t)(t > 0 ? ab_words + (ab_words < 2u) : ab_words - (ab_words > 0u)); continue; }   /* KNOB 1: the mark, the words, the manual's code */
+            if (rn_page == PG_ABOUT) { ab_turn(i, t); continue; }   /* KNOB 1: the mark, the words, the manual's code */
             k = page_knob(i);
             c_mark = (uint8_t)(i + 1u); c_mark_ms = fm1_ms;
             if (k >= K_BT) { oct_used |= fine; bt_turn(k - K_BT, t, fine); continue; }
