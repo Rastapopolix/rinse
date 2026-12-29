@@ -6,8 +6,8 @@ swapped for another of its kind, turned round, rolled, left out. Under it an 808
 chop, and a pad can hold a chord over it all. It is a [Tessera](https://github.com/Rastapopolix/tessera) edition, after
 Soft Wax and Reel, on Tessera's FM-1 platform.
 
-This guide is for the first test builds. Nothing is kept when you switch off yet: the settings, your bass steps and
-the MIDI and crow set-up start again at power-on. The break you install stays.
+This guide is for the first test builds. What you want to keep, keep in a [scene](#edit-scenes): the sound, the chop and
+your bass steps come back at power-on, with the tempo, the key, the MIDI and crow set-up and the colours.
 
 <p align="center"><img src="img/screen-chopped.png" width="240" alt="Rinse's CHOP page: sixteen slices round a ring, the chop inside them"></p>
 
@@ -29,17 +29,18 @@ installs Rinse with it ([Your own breaks](#your-own-breaks)).
 | Control | What it does |
 | --- | --- |
 | **PLAY** | Starts the break from its first slice, or stops it |
+| **PRESETS** | On any page: the next scene you have kept, or the one before ([SCENES](#edit-scenes)) |
 | **SELECT** | Turns through this button's pages, and stops at the first and last |
 | **ALGORITHM** | Right: the next chop. Left: the one before. The same turn gives the same chop again |
 | **KNOB 1-4** | The page's four settings, top left to bottom right |
-| **HOME, SEL, FX, SEQ, ARP, LFO, ENV, GLO** | Their pages, where you left them; pressed again, the next of theirs. HOME always opens CHOP |
+| **HOME, SEL, EDIT, FX, SEQ, ARP, LFO, ENV, GLO** | Their pages, where you left them; pressed again, the next of theirs. HOME always opens CHOP |
 | **REC** | On the BASS pages: record the white keys into the bass steps |
-| **SAVE** + a white key | What that slice starts with: KICK, SNARE or HAT (the chopper swaps like for like) |
+| **SAVE** + a white key | What that slice starts with: KICK, SNARE or HAT (the chopper swaps like for like). On SCENES: keeps a scene |
 | **SAVE + SEQ** | USB HOST on or off |
 | **SAVE + GLO** | NIGHT or DAY: black, or dark inks on paper for a bright room |
-| **SAVE + LFO** | LIGHTS: how bright the buttons are that aren't lit. OFF, LOW, MID, HIGH, then the same with the keys glowing too. Not kept at power-off yet |
+| **SAVE + LFO** | LIGHTS: how bright the buttons are that aren't lit. OFF, LOW, MID, HIGH, then the same with the keys glowing too. Kept once you have a scene |
 | **SAVE + OCT+** | The next colours: MOSAIC, SUNSET, OCEAN, NEON, or one ink, YELLOW, WHITE, GREEN, BLUE, PINK, LILAC |
-| **SAVE + OCT-** | Undo the last change to the bass steps; again, redo it |
+| **SAVE + OCT-** | Undo the last change to the bass steps; again, redo it. On SCENES: the last scene kept over, back |
 | **OCT- / OCT+** | Tapped on the BASS pages: the keys' bass an octave down or up. OCT- held: STEP moves in 32nds |
 | **OCT+** held | Help. What the page is; then turn a knob, or press a button or key, for what that does. Nothing changes until you let go |
 
@@ -145,6 +146,38 @@ Put your own in any of the three: [Your own breaks](#your-own-breaks).
 
 One break's kicks under another's snares: KFRM B, SFRM A. It goes by what each slice starts with, so whatever else is in
 the slice comes along.
+
+### EDIT: SCENES
+
+<p align="center"><img src="img/screen-scenes.png" width="240" alt="The SCENES page: WHEN, CLR, BPM and KEY over eight boxes, four of them kept, the fourth playing"></p>
+
+Eight parts of a tune: an intro, a build, a drop, a breakdown. A scene is the whole sound: every knob, the exact chop,
+the mix of the breaks, the drums, your bass steps, and whether the break and the bass are muted.
+
+- **SAVE + one of the first eight white keys** keeps what is playing there.
+- **The key alone** brings a scene in. While Rinse plays it waits for its bar (its box blinks), then starts from its first
+  step; stopped, it comes at once. The key of the scene playing starts it again, with the chop as you kept it.
+- **PRESETS**, on any page, goes to the next scene you have kept, or the one before.
+- **SAVE + OCT-** brings back the scene you last kept over or cleared.
+
+| Knob | Setting | What it does |
+| --- | --- | --- |
+| 1 | WHEN | How many bars a scene waits for: 1, 2, 4 or 8, counted since the last one came in |
+| 2 | CLR | Right, then right again: empties the scene playing |
+| 3 | BPM | The tempo |
+| 4 | KEY | The key |
+
+The tempo, the key and BITS belong to the tune: changing scene leaves them alone. In each box the four bars are the
+levels of the break, the drums, the bass and the pad.
+
+**Kept at power-off.** Rinse starts on the scene you kept last. Keep one while it plays and it is written when you stop:
+don't switch off before that. The MIDI and crow set-up and the colours are kept too, by themselves, once you have kept a
+scene. Scenes play whatever breaks are installed as A, B and C.
+
+> Rinse keeps its scenes in a place that Reel, Insular, Carpincho, Achuma, Ferric and Tessera MIDI also use for theirs, as
+> the FM-1 has too little room for all. If another's are there, Rinse says whose and asks for the same key again before it
+> replaces them; they are gone then. Going back to one of those can replace Rinse's in the same way. There is one copy, so
+> don't switch off in the moment after a stop while it saves.
 
 ### FX: SOUND
 
@@ -307,6 +340,7 @@ right again, a code that opens this manual on your phone. Left goes back.
 the pad's hold its chord, and on any other play the slices (12-27 or 36-51). CC 20 up move the sound's knobs in the
 pages' order (CHOP 20, ROLL 21, GAPS 22 .. PDCK 51, then the drums', DRUM 52 .. HDEC 63); 70-73 are BEND,
 MANY, FLIP and SBND, 74-81 BRKA to KEYS; CC 102-110 hold the moves (THROW to HALF) from 64 up.
+Program changes 1-8 bring in the scenes.
 
 **Out**: the clock if CLK is on, and the slices, bass and pad each where MIDI and PARTS send them.
 

@@ -72,7 +72,7 @@ img.pix { display: block; width: 480px; max-width: 100%; height: auto; margin: 2
 <main>
 <h1>MANUAL</h1>
 <p>Rinse chops and layers drum breaks on the M-VAVE FM-1. A two-bar break is cut into sixteen slices, one an eighth note, set round the screen like a record's grooves. The chopper rearranges them as it plays, a slice at a time: swapped for another of its kind, turned round, rolled, left out. Under it an 808 plays a bass line made from the same chop, and a pad can hold a chord over it all. It is a <a href="https://github.com/Rastapopolix/tessera">Tessera</a> edition, after Soft Wax and Reel, on Tessera's FM-1 platform.</p>
-<p>This guide is for the first test builds. Nothing is kept when you switch off yet: the settings, your bass steps and the MIDI and crow set-up start again at power-on. The break you install stays.</p>
+<p>This guide is for the first test builds. What you want to keep, keep in a <a href="#edit-scenes">scene</a>: the sound, the chop and your bass steps come back at power-on, with the tempo, the key, the MIDI and crow set-up and the colours.</p>
 <p class="shot"><img class="pix" src="../img/screen-chopped.png" alt="Rinse's CHOP page: sixteen slices round a ring, the chop inside them"></p>
 <h2 id="getting-started">Getting started</h2>
 <ol><li><b>Install it.</b> Open the <a href="https://rastapopolix.github.io/rinse/install/">install page</a> in Chrome or Edge, connect the FM-1 by USB and press Install. Rinse goes on over Tessera; an FM-1 on the official firmware needs Tessera first.</li><li><b>Press PLAY.</b> The break plays straight through, slice after slice, at 170 BPM.</li><li><b>Turn KNOB 1, CHOP.</b> Steps start to play other slices. Turn ALGORITHM for another chop, back for the one before.</li><li><b>Press the white keys.</b> Each plays its slice; held, it repeats every eighth.</li><li><b>Press the black keys.</b> THROW, STUTTER, REVERSE and DROP, then five held moves, then the two mutes.</li><li><b>Bring in the bass.</b> HOME twice for MIX: BASS is up already. ARP for its line.</li></ol>
@@ -81,17 +81,18 @@ img.pix { display: block; width: 480px; max-width: 100%; height: auto; margin: 2
 <div class="tbl"><table>
 <tr><th>Control</th><th>What it does</th></tr>
 <tr><td><b>PLAY</b></td><td>Starts the break from its first slice, or stops it</td></tr>
+<tr><td><b>PRESETS</b></td><td>On any page: the next scene you have kept, or the one before (<a href="#edit-scenes">SCENES</a>)</td></tr>
 <tr><td><b>SELECT</b></td><td>Turns through this button's pages, and stops at the first and last</td></tr>
 <tr><td><b>ALGORITHM</b></td><td>Right: the next chop. Left: the one before. The same turn gives the same chop again</td></tr>
 <tr><td><b>KNOB 1-4</b></td><td>The page's four settings, top left to bottom right</td></tr>
-<tr><td><b>HOME, SEL, FX, SEQ, ARP, LFO, ENV, GLO</b></td><td>Their pages, where you left them; pressed again, the next of theirs. HOME always opens CHOP</td></tr>
+<tr><td><b>HOME, SEL, EDIT, FX, SEQ, ARP, LFO, ENV, GLO</b></td><td>Their pages, where you left them; pressed again, the next of theirs. HOME always opens CHOP</td></tr>
 <tr><td><b>REC</b></td><td>On the BASS pages: record the white keys into the bass steps</td></tr>
-<tr><td><b>SAVE</b> + a white key</td><td>What that slice starts with: KICK, SNARE or HAT (the chopper swaps like for like)</td></tr>
+<tr><td><b>SAVE</b> + a white key</td><td>What that slice starts with: KICK, SNARE or HAT (the chopper swaps like for like). On SCENES: keeps a scene</td></tr>
 <tr><td><b>SAVE + SEQ</b></td><td>USB HOST on or off</td></tr>
 <tr><td><b>SAVE + GLO</b></td><td>NIGHT or DAY: black, or dark inks on paper for a bright room</td></tr>
-<tr><td><b>SAVE + LFO</b></td><td>LIGHTS: how bright the buttons are that aren't lit. OFF, LOW, MID, HIGH, then the same with the keys glowing too. Not kept at power-off yet</td></tr>
+<tr><td><b>SAVE + LFO</b></td><td>LIGHTS: how bright the buttons are that aren't lit. OFF, LOW, MID, HIGH, then the same with the keys glowing too. Kept once you have a scene</td></tr>
 <tr><td><b>SAVE + OCT+</b></td><td>The next colours: MOSAIC, SUNSET, OCEAN, NEON, or one ink, YELLOW, WHITE, GREEN, BLUE, PINK, LILAC</td></tr>
-<tr><td><b>SAVE + OCT-</b></td><td>Undo the last change to the bass steps; again, redo it</td></tr>
+<tr><td><b>SAVE + OCT-</b></td><td>Undo the last change to the bass steps; again, redo it. On SCENES: the last scene kept over, back</td></tr>
 <tr><td><b>OCT- / OCT+</b></td><td>Tapped on the BASS pages: the keys' bass an octave down or up. OCT- held: STEP moves in 32nds</td></tr>
 <tr><td><b>OCT+</b> held</td><td>Help. What the page is; then turn a knob, or press a button or key, for what that does. Nothing changes until you let go</td></tr></table></div>
 <p>The header shows the page's name and its place among its button's (<b>2/4</b>), the last thing done (NEXT, a move's name, a slice's kind) and the tempo. The foot names the button's pages, with an arrow where there are more. CHOP and BSTEP fill the screen, so their place is at the bottom. In the middle of CHOP's ring is the load: how much of the FM-1's time the sound takes.</p>
@@ -158,6 +159,19 @@ img.pix { display: block; width: 480px; max-width: 100%; height: auto; margin: 2
 <tr><td>3</td><td>HFRM</td><td>The hats and ghosts from</td></tr>
 <tr><td>4</td><td>KEYS</td><td>The break under the white keys, and the one whose slices SAVE + a white key sorts</td></tr></table></div>
 <p>One break's kicks under another's snares: KFRM B, SFRM A. It goes by what each slice starts with, so whatever else is in the slice comes along.</p>
+<h3 id="edit-scenes">EDIT: SCENES</h3>
+<p class="shot"><img class="pix" src="../img/screen-scenes.png" alt="The SCENES page: WHEN, CLR, BPM and KEY over eight boxes, four of them kept, the fourth playing"></p>
+<p>Eight parts of a tune: an intro, a build, a drop, a breakdown. A scene is the whole sound: every knob, the exact chop, the mix of the breaks, the drums, your bass steps, and whether the break and the bass are muted.</p>
+<ul><li><b>SAVE + one of the first eight white keys</b> keeps what is playing there.</li><li><b>The key alone</b> brings a scene in. While Rinse plays it waits for its bar (its box blinks), then starts from its first step; stopped, it comes at once. The key of the scene playing starts it again, with the chop as you kept it.</li><li><b>PRESETS</b>, on any page, goes to the next scene you have kept, or the one before.</li><li><b>SAVE + OCT-</b> brings back the scene you last kept over or cleared.</li></ul>
+<div class="tbl"><table>
+<tr><th>Knob</th><th>Setting</th><th>What it does</th></tr>
+<tr><td>1</td><td>WHEN</td><td>How many bars a scene waits for: 1, 2, 4 or 8, counted since the last one came in</td></tr>
+<tr><td>2</td><td>CLR</td><td>Right, then right again: empties the scene playing</td></tr>
+<tr><td>3</td><td>BPM</td><td>The tempo</td></tr>
+<tr><td>4</td><td>KEY</td><td>The key</td></tr></table></div>
+<p>The tempo, the key and BITS belong to the tune: changing scene leaves them alone. In each box the four bars are the levels of the break, the drums, the bass and the pad.</p>
+<p><b>Kept at power-off.</b> Rinse starts on the scene you kept last. Keep one while it plays and it is written when you stop: don't switch off before that. The MIDI and crow set-up and the colours are kept too, by themselves, once you have kept a scene. Scenes play whatever breaks are installed as A, B and C.</p>
+<blockquote><p>Rinse keeps its scenes in a place that Reel, Insular, Carpincho, Achuma, Ferric and Tessera MIDI also use for theirs, as the FM-1 has too little room for all. If another's are there, Rinse says whose and asks for the same key again before it replaces them; they are gone then. Going back to one of those can replace Rinse's in the same way. There is one copy, so don't switch off in the moment after a stop while it saves.</p></blockquote>
 <h3 id="fx-sound">FX: SOUND</h3>
 <div class="tbl"><table>
 <tr><th>Knob</th><th>Setting</th><th>What it does</th></tr>
@@ -264,7 +278,7 @@ img.pix { display: block; width: 480px; max-width: 100%; height: auto; margin: 2
 <p>The last page: which build this is, and the maker's mark, a herdboy riding an ox home and playing his flute, cut into the break's sixteen slices. KNOB 1 right shows the audio's load and the credits; right again, a code that opens this manual on your phone. Left goes back.</p>
 <p class="shot"><img class="pix" src="../img/screen-about.png" alt="ABOUT: the herdboy on his ox, chopped into sixteen slices, under Rinse's name and build number"></p>
 <h2 id="midi">MIDI</h2>
-<p><b>In</b> (USB, and the TRS MIDI IN): the clock, Start and Stop. Notes on the bass's channel (PARTS) play the bass, on the pad's hold its chord, and on any other play the slices (12-27 or 36-51). CC 20 up move the sound's knobs in the pages' order (CHOP 20, ROLL 21, GAPS 22 .. PDCK 51, then the drums', DRUM 52 .. HDEC 63); 70-73 are BEND, MANY, FLIP and SBND, 74-81 BRKA to KEYS; CC 102-110 hold the moves (THROW to HALF) from 64 up.</p>
+<p><b>In</b> (USB, and the TRS MIDI IN): the clock, Start and Stop. Notes on the bass's channel (PARTS) play the bass, on the pad's hold its chord, and on any other play the slices (12-27 or 36-51). CC 20 up move the sound's knobs in the pages' order (CHOP 20, ROLL 21, GAPS 22 .. PDCK 51, then the drums', DRUM 52 .. HDEC 63); 70-73 are BEND, MANY, FLIP and SBND, 74-81 BRKA to KEYS; CC 102-110 hold the moves (THROW to HALF) from 64 up. Program changes 1-8 bring in the scenes.</p>
 <p><b>Out</b>: the clock if CLK is on, and the slices, bass and pad each where MIDI and PARTS send them.</p>
 <p><b>USB HOST</b> (SAVE + SEQ): the FM-1's USB-C port becomes a host for up to four USB MIDI devices on a powered hub, and for crow. Each device shows by its name on MIDI and PARTS. On ABOUT, KNOB 1 from the words goes to what the port found: the devices by name, then the hub port by port (KNOB 2 scrolls).</p>
 <h2 id="your-own-breaks">Your own breaks</h2>

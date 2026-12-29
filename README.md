@@ -10,9 +10,10 @@ Part of **[the Tessera family](https://rastapopolix.github.io/)**, free instrume
   choose its chord. SAVE + a white key: what that slice starts with, kick, snare or hat (for a break of your own on a sampler).
 - **Black keys**: THROW, STUTTER (KNOB 1: its rate), REVERSE, DROP (all but the bass, back on the next bar), then held
   CRUNCH, PITCH, FILTER, SPACE, HALF, and the mutes for the break and the bass.
-- **Pages**: HOME: CHOP, MIX, ROLL (BEND, MANY, FLIP; SBND for STUTTER). SEL: BREAKS, BY DRUM. FX: SOUND. SEQ: TIME (BPM, HALF, KEY, MOVE). ARP: BASS, 808, TONE, BSTEP. LFO: DRUMS, KICK, TOPS. ENV: PAD. GLO: MIDI,
+- **Pages**: HOME: CHOP, MIX, ROLL (BEND, MANY, FLIP; SBND for STUTTER). SEL: BREAKS, BY DRUM. EDIT: SCENES. FX: SOUND. SEQ: TIME (BPM, HALF, KEY, MOVE). ARP: BASS, 808, TONE, BSTEP. LFO: DRUMS, KICK, TOPS. ENV: PAD. GLO: MIDI,
   PARTS, CROW 1-3. SELECT turns through the button's own, and OCT+ held is help. ALGORITHM: the next chop, the one before.
 - **Breaks**: A, B and C. BRKA-C: how often a step comes from each, HOLD how long at a time; BY DRUM: the kicks, snares, hats from one. Your own in any place, from the editor.
+- **SCENES**: eight whole sounds (every knob, the chop's seed, the steps, the mutes). SAVE + white key 1-8 keeps, the key brings it in on the bar (WHEN), PRESETS steps through them, program changes too. Tempo, key and BITS are the tune's. Flash sector `0xF9000` ("RNS1", `app/scenes.c`), shared with Reel, Insular, Carpincho, Achuma, Ferric and Tessera MIDI: it asks before it replaces another's.
 - **DRUMS**: a made kick, snare and hats under the break, from a drum-and-bass map (FILL, FEEL), or under the break's own hits (FOLO).
 - **BASS**: LINE is KICK, LONG or RIFF, made from the chop's seed (WNDR, DENS), or STEPS, your own from BSTEP, as Soft
   Wax's: PHRS 1, 2 or 4 bars; on past STEPS twice: CLEAR; SAVE + OCT-: UNDO; REC on any BASS page records the keys.
@@ -23,7 +24,7 @@ Part of **[the Tessera family](https://rastapopolix.github.io/)**, free instrume
 - **crow, Just Friends, W/**: as Soft Wax. IN 1 and 2 move any sound knob or hold a move.
 - **MIDI in** (USB, TRS): the clock, Start, Stop; the bass on its channel, the pad on its, slices on any other (12-27 or
   36-51); CC 20 up the sound's knobs in page order, CC 102-110 the moves.
-- The load is in the header, and in the middle of CHOP's ring. Nothing is saved yet: settings and steps go at power-off.
+- The load is in the header, and in the middle of CHOP's ring. The scenes are the only thing saved.
 
 `make test` (gcc, clang), `make sim` (a page to play in the browser), `./build.sh` (the FM-1; CI does it on every push).
 GPL-3.0.

@@ -12,7 +12,9 @@ static void ev_slice(uint32_t slice, float vel);
 static void ev_slice_off(void);
 static void ev_bass(int note, float vel);
 static void ev_bass_off(void);
+static int ev_scene(Rinse *r);                         /* a bar's top: 1, a scene came in */
 #else
+#define ev_scene(r) 0
 #define ev_slice(s, v) ((void)0)
 #define ev_slice_off() ((void)0)
 #define ev_bass(n, v) ((void)0)
@@ -376,7 +378,7 @@ static RN_HOT void rn_steps(Rinse *r)                   /* STEPS: the places the
 static RN_HOT void rn_step_on(Rinse *r)
 {
     r->step = (r->step + 1u) % RN_STEPS;
-    if (r->step % 8u == 0u) rn_bar(r);
+    if (r->step % 8u == 0u) { if (ev_scene(r)) r->step = 0; rn_bar(r); }
     r->hit = 0; r->hits = r->plan[r->step].rolls;
     rn_hit(r);
     if (!r->bkeys && r->line != LINE_STEPS && r->bline[r->step].deg != RN_REST)

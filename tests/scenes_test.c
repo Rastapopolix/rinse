@@ -1,0 +1,70 @@
+/* SPDX-License-Identifier: GPL-3.0-only
+ * SCENES (app/scenes.c) through the firmware's own frames, audio and flash driver on a simulated chip (app_host.py). */
+#include <stdio.h>
+#include <sys/mman.h>
+#define FM1_TICKS_PER_US 24u
+uint32_t sim_room = 0x40000u; static uint8_t nor[0x100000]; static int erases, bad, playing_erase, cut;
+int sim_erase(uint32_t o) { erases++; if (o != 0xF9000u) bad++; playing_erase |= RN.play; for (int i = 0; i < 4096; i++) nor[o + i] = cut == 1 ? nor[o + i] | (uint8_t)(i * 7) : 0xFF; return cut == 1; }
+int sim_prog(uint32_t o, const uint8_t *p, uint32_t n) { if (cut) return 1; if (o < 0xF9000u || o + n > 0xF9F00u) bad++; for (uint32_t i = 0; i < n; i++) { if (~nor[o + i] & p[i]) bad++; nor[o + i] &= p[i]; } return 0; }
+int sim_read(uint32_t o, uint8_t *p, uint32_t n) { for (uint32_t i = 0; i < n; i++) p[i] = nor[o + i]; return 0; }
+static uint16_t scr[240 * 240];
+void sim_blit(uint32_t x, uint32_t y, uint32_t w, uint32_t h, const uint16_t *p) { for (uint32_t r = 0; r < h; r++) for (uint32_t c = 0; c < w; c++) scr[(y + r) * 240 + x + c] = p[r * w + c]; }
+static int fails, checks; static void ok(int c, const char *w) { checks++; if (!c) { fails++; printf("FAIL %s\n", w); } }
+static int32_t o[2 * RN_BLOCK]; static uint32_t q;
+static void block(void) { app_audio_block(o, RN_BLOCK, 0); mo_r = mo_w; q += 320; if (q >= 441u * 16u) { q -= 441u * 16u; app_frame(fm1_ms); } }
+static void run(uint32_t ms) { for (uint32_t i = 0; i < ms * 441u / 320u; i++) block(); }
+static void press(uint32_t b) { fm1_in.buttons |= 1u << b; fm1_in.pressed |= 1u << b; run(40); fm1_in.buttons &= ~(1u << b); run(40); }
+static void turn(uint32_t e, int n) { fm1_in.enc_steps[e] += n; run(40); }
+static const uint8_t WK[8] = {0, 2, 4, 6, 7, 9, 11, 12};
+static void key(int i) { fm1_in.notes = 1u << WK[i]; run(40); fm1_in.notes = 0; run(40); }
+static void keep(int i) { fm1_in.buttons |= 1u << BTN_SAVE; run(40); key(i); fm1_in.buttons &= ~(1u << BTN_SAVE); run(40); }
+static void shot(const char *n) { char p[99]; run(80); sprintf(p, rn_day ? "build/%s-day.ppm" : "build/%s.ppm", n); FILE *f = fopen(p, "wb"); fprintf(f, "P6 240 240 255\n"); for (int i = 0; i < 57600; i++) { uint16_t v = scr[i] >> 8 | scr[i] << 8; fputc((v >> 11) * 255 / 31, f); fputc((v >> 5 & 63) * 255 / 63, f); fputc((v & 31) * 255 / 31, f); } fclose(f); }
+static void power(void) { fm1_ms += 5000; app_boot_settings(); app_boot_storage(); app_boot_state(); app_master(1024); boot_done = 1; run(100); }
+int main(int argc, char **argv)
+{
+    (void)argv;
+    static const uint32_t IO[][2] = {{0x10000u, 0x60000u}, {0x1C00000u, 0x80000u}, {0x1EE0000u, 0x10000u}};
+    for (int i = 0; i < 3; i++) mmap((void *)(uintptr_t)IO[i][0], IO[i][1], 3, MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED, -1, 0);
+    memset(nor, 0xFF, sizeof nor); fm1_ms = 1000; rn_day = argc > 1; power();
+    ok(!erases && !sc_now, "nothing kept, nothing written");
+    /* four scenes, unlike in all */
+    press(BTN_EDIT); ok(rn_page == PG_SCENE, "EDIT: SCENES"); key(0); ok(!sc_now && !strcmp(rn_said, "1 EMPTY"), "an empty one stays out");
+    uint32_t sd[4]; RnStep pl[4][16];
+    for (int i = 0; i < 4; i++) {
+        kn[K_CHOP] = 4 + 4 * i; kn[K_ROLLS] = 3 * i; kn[K_BASS] = 5 + 5 * i; kn[K_KIT] = 18 - 5 * i; kn[K_PAD] = i * 6; kn[K_MIXB] = 5 * i; kn[K_EDIT] = 4; kn[K_LINE] = i == 2 ? LINE_STEPS : LINE_LONG; RN.mute_brk = i == 3;
+        RN.seed = 0xABCD0000u + 977u * i; for (int k = 0; k < 128; k++) { RN.bt_note[k] = i == 2 && !(k % 5) ? 1 + k % 37 : 0; RN.bt_len[k] = 1 + k % 16; RN.bt_feel[k] = k % 4; }
+        kn_apply(); { uint32_t f = irq_save(); rinse_plan(&RN); irq_restore(f); } run(40); sd[i] = RN.seed; memcpy(pl[i], RN.plan, sizeof RN.plan); keep(i); ok(sc_has(i) && sc_now == i + 1, "SAVE + a key keeps it"); run(700); }
+    ok(erases == 4 && !bad && sc_there == SC_OURS, "written, each once"); shot("scenes");
+    /* stopped: at once, and the same in all */
+    for (int i = 3; i >= 0; i--) { key(i); ok(sc_now == i + 1 && RN.seed == sd[i] && !memcmp(pl[i], RN.plan, sizeof RN.plan) && kn[K_BASS] == 5 + 5 * i && RN.mute_brk == (i == 3), "a key brings it in"); }
+    key(2); { int w = 0; for (int k = 0; k < 128; k++) { const int n = !(k % 5) ? 1 + k % 37 : 0; w += RN.bt_note[k] != n || (n && (RN.bt_len[k] != 1 + k % 16 || RN.bt_feel[k] != k % 4)); } ok(!w, "its bass steps, every place"); } key(0);
+    /* TEMPO and KEY stay the tune's */
+    turn(4, 30); turn(5, 2); { const int b = kn[K_BPM], ke = kn[K_KEY]; ok(b == 160 && ke == 7, "BPM and KEY on the page"); key(1); ok(kn[K_BPM] == b && kn[K_KEY] == ke, "a scene leaves them alone"); key(0); }
+    /* playing: on the bar WHEN says, from its first step */
+    for (int w = 0; w < 4; w++) {
+        kn[K_WHEN] = w; key(0); press(BTN_PLAY); run(100); while (RN.bars < 2u || RN.step % 8u != 3u) block(); key(1); ok(sc_q == 2 && sc_now == 1, "asked for: waits");
+        uint32_t bars = 0; int st = -1, n = 0; while (sc_now == 1 && n++ < 60000) { bars = RN.bars; st = (int)RN.step; block(); }
+        ok(sc_now == 2 && RN.step == 0 && RN.bars == 1 && bars % (1u << w) == 0 && st % 8 == 7 && RN.seed == sd[1], "in on its bar, step 1, the kept chop"); if (n > 60000) printf("  WHEN %d never\n", w);
+        press(BTN_PLAY); run(2000); }
+    /* kept while playing: RAM now, the flash at the stop */
+    kn[K_WHEN] = 1; press(BTN_PLAY); run(300); { const int e = erases; kn[K_CRUNCH] = 13; run(40); keep(4); run(3000); ok(sc_has(4) && erases == e, "kept while playing: not written yet"); press(BTN_PLAY); run(2500); ok(erases == e + 1 && !playing_erase, "written at the stop"); }
+    /* PRESETS, any page; a program change */
+    press(BTN_HOME); turn(6, 1); ok(sc_now == 1, "PRESETS round to 1"); turn(6, -1); ok(sc_now == 5, "  and back to 5"); sc_pc = 3; run(40); ok(sc_now == 3, "a program change");
+    /* UNDO, CLR */
+    press(BTN_EDIT); key(1); { uint8_t was[SC_ONE]; memcpy(was, sc_slot(1), SC_ONE); kn[K_CHOP] = 19; run(40); keep(1); ok(memcmp(was, sc_slot(1), SC_ONE) != 0, "kept over"); fm1_in.buttons |= 1u << BTN_SAVE; run(40); press(0); fm1_in.buttons &= ~(1u << BTN_SAVE); run(40); ok(!memcmp(was, sc_slot(1), SC_ONE), "SAVE + OCT-: back");
+      turn(3, 1); ok(sc_has(1), "CLR asks"); run(400); turn(3, 1); ok(!sc_has(1), "  again: empty"); fm1_in.buttons |= 1u << BTN_SAVE; run(40); press(0); fm1_in.buttons &= ~(1u << BTN_SAVE); run(40); ok(sc_has(1), "  UNDO"); run(1500); }
+    /* power off and on */
+    key(2); keep(2); RN.cls[17] = 1; keep(2); kn[K_MO_CLOCK] = 1; kn[K_CW_IN1] = K_SOUNDS + 4; rn_look = 3; look_set(); run(6000); { uint8_t im[SC_LEN]; memcpy(im, sc_im + 128, SC_LEN - 128); const int b = kn[K_BPM], e = erases, d = rn_day; run(9000); ok(erases == e, "written once, not over and over"); rn_look = 0;
+      power(); ok(sc_there == SC_OURS && !memcmp(im, sc_im + 128, SC_LEN - 128), "power off and on: all there"); ok(sc_now == 3 && RN.seed == sd[2] && kn[K_BPM] == b && kn[K_KEY] == 7, "  it starts on the scene kept last, in the tune's tempo and key");
+      ok(kn[K_MO_CLOCK] == 1 && kn[K_CW_IN1] == K_SOUNDS + 4 && rn_look == 3 && rn_day == d && RN.cls[17] == 1, "  MIDI, crow, the look, a slice's kind"); ok(!RN.play, "  stopped"); }
+    /* a damaged sector: empty; a cut save: no crash, and the next one works */
+    nor[0xF9000u + 900] ^= 4; power(); ok(sc_there == SC_EMPTY && !sc_has(0), "damaged: reads as empty"); press(BTN_EDIT); keep(0); run(700); ok(sc_there == SC_OURS, "  and is written afresh");
+    cut = 1; keep(1); run(700); ok(!strcmp(rn_said, "NOT SAVED") && sc_has(1), "the chip refuses: NOT SAVED, still in RAM"); cut = 0; keep(1); run(700); ok(sc_there == SC_OURS, "  the next one works"); power(); ok(sc_has(0) && sc_has(1), "  both there");
+    /* another firmware's presets: asked first */
+    memset(nor + 0xF9000u, 0x55, 3840); memcpy(nor + 0xF9000u, "RLP1", 4); { const int e = erases; power(); ok(sc_there == SC_OTHERS && !sc_has(0), "Reel's presets there: no scenes of ours"); rn_day ^= 1; look_set(); run(6000); rn_day ^= 1; look_set(); run(6000); ok(erases == e, "  the look alone never writes over them");
+      press(BTN_EDIT); keep(3); ok(!sc_has(3) && sc_asking(), "  it asks"); shot("scenes_ask"); run(5000); ok(erases == e && nor[0xF9000u] == 'R' && nor[0xF9001u] == 'L', "  no answer: untouched"); keep(3); keep(3); run(700); ok(sc_has(3) && erases == e + 1 && sc_there == SC_OURS, "  the same again: Rinse's now"); }
+    ok(!bad && !playing_erase, "only its own sector, only stopped");
+    /* a scene of nonsense: every value checked */
+    { uint8_t s[SC_ONE]; uint32_t x = 7; int w = 0; for (int r = 0; r < 300; r++) { for (int i = 0; i < SC_ONE; i++) { x = x * 1664525u + 1013904223u; s[i] = x >> 24; } sc_apply(s); for (int k = 0; k < K_SOUNDS; k++) w += kn[k] > KN[k].max; for (int k = 0; k < 128; k++) w += RN.bt_note[k] > BT_TOP || !RN.bt_len[k] || RN.bt_len[k] > 16; run(20); } ok(!w, "a scene of nonsense stays in range"); }
+    printf("scenes_test: %d checks, %d failed\n", checks, fails); return fails != 0;
+}

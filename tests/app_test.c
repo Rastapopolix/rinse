@@ -121,7 +121,7 @@ enum { PINK_ = 0xD6FA, HOT_ = 0x9EF7, DIM_PINK_ = 0xCEA9 };    /* (as the canvas
     /* MIDI out: play 4 bars and read what leaves */
     /* the pages: SELECT stays in the button's and stops at the ends; a button comes back to the page it was left on, HOME to CHOP */
     { int g, bad = 0, n = 0; char pl[8];
-      for (g = 0; g < 8; g++) { rn_page = PGB[g].first; turn(0, -1); bad += rn_page != PGB[g].first; for (int i = 1; i < PGB[g].n; i++) { turn(0, 1); bad += rn_page != PGB[g].first + i; } turn(0, 1); bad += rn_page != PGB[g].first + PGB[g].n - 1; n += PGB[g].n; }
+      for (g = 0; g < 9; g++) { rn_page = PGB[g].first; turn(0, -1); bad += rn_page != PGB[g].first; for (int i = 1; i < PGB[g].n; i++) { turn(0, 1); bad += rn_page != PGB[g].first + i; } turn(0, 1); bad += rn_page != PGB[g].first + PGB[g].n - 1; n += PGB[g].n; }
       ok(!bad && n == PAGES, "SELECT: each button's pages, stopping at both ends; every page has a button");
       press(BTN_ARP); while (rn_page != PG_BASS3) press(BTN_ARP); page_place(pl); ok(!strcmp(pl, "3/4"), "TONE is 3/4"); shot("tone"); press(BTN_FX); page_place(pl); ok(!*pl, "SOUND, alone, has no number"); press(BTN_ARP); ok(rn_page == PG_BASS3, "ARP: back to TONE");
       press(BTN_HOME); press(BTN_HOME); ok(rn_page == PG_MIX, "HOME twice: MIX"); press(BTN_FX); press(BTN_HOME); ok(rn_page == PG_CHOP, "HOME: always CHOP");
