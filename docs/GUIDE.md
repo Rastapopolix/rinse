@@ -227,7 +227,8 @@ pages' order (CHOP 20, ROLL 21, GAPS 22 .. PDCK 51); CC 102-110 hold the moves (
 **Out**: the clock if CLK is on, and the slices, bass and pad each where MIDI and PARTS send them.
 
 **USB HOST** (SAVE + SEQ): the FM-1's USB-C port becomes a host for up to four USB MIDI devices on a powered hub, and
-for crow. Each device shows by its name on MIDI and PARTS.
+for crow. Each device shows by its name on MIDI and PARTS. On ABOUT, KNOB 1 from the words goes to what the port found:
+the devices by name, then the hub port by port (KNOB 2 scrolls).
 
 ## Your own break
 
