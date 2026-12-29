@@ -74,7 +74,7 @@ jobs:
         if: always()
         run: |
           python3 tools/audio_calls.py tessera/build/melodee.dis | while IFS= read -r line; do echo "::notice title=audio::$line"; done
-      - name: The break block (one, where the install page looks) and baking a break into this build
+      - name: The break blocks (three, where the install page looks) and baking a break into this build
         run: |
           python -m pip install numpy scipy
           make break

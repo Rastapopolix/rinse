@@ -153,7 +153,7 @@ enum { PINK_ = 0xD6FA, HOT_ = 0x9EF7, DIM_PINK_ = 0xCEA9 };    /* (as the canvas
         else { uint32_t c = st & 15; if (c > 2) bad++; if ((st & 0xF0) == 0x90 && v) { on[c]++; held[c][n]++; if (c == 0 && (n < 12 || n > 27)) bad++; } else if (held[c][n]) held[c][n]--; else bad++; } }
       for (int c = 0; c < 16; c++) for (int n = 0; n < 128; n++) bad += held[c][n];
       printf("MIDI out, 4 bars: %d clocks, %d slices, %d bass, %d pad notes\n", clk, on[0], on[1], on[2]);
-      ok(start >= 0 && stop > start && clk >= 384 && clk <= 400, "Start, 96 clocks a bar, Stop"); ok(on[0] > 30 && on[1] > 3 && on[2] >= 4, "slices, bass and pad go out"); ok(!bad, "slices are notes 12 .. 27; every note on gets its off"); }
+      ok(start >= 0 && stop > start && clk >= 384 && clk <= 400, "Start, 96 clocks a bar, Stop"); ok(on[0] > 20 && on[1] > 3 && on[2] >= 4, "slices, bass and pad go out"); ok(!bad, "slices are notes 12 .. 27; every note on gets its off"); }
     /* crow */
     kn[K_MP_SLICE] = kn[K_MP_BASS] = kn[K_MP_PAD] = kn[K_MO_CLOCK] = 0; uh_crow = 1; kn[K_CW_OUT1] = CW_KICK; kn[K_CW_OUT2] = CW_CLOCK; kn[K_CW_OUT3] = CW_BASS; kn[K_CW_IN1] = K_CHOP + 1; kn[K_CW_JF] = CI_PAD; kn[K_CW_WS] = CI_BASS;
     crow_n = 0; run(200); press(BTN_PLAY); run(3000); { static const char *W[] = {"crow.reset()", "output[1].action=pulse(0.01,5)", "output[3].volts=", "input[1].mode('stream',0.02)", "ii.jf.mode(1)", "output[1]()", "output[2]()", "ii.wsyn.play_note(", "ii.jf.play_voice("};

@@ -22,7 +22,7 @@ the MIDI and crow set-up start again at power-on. The break you install stays.
 6. **Bring in the bass.** HOME twice for MIX: BASS is up already. ARP for its line.
 
 Want your own break? The [break editor](https://rastapopolix.github.io/rinse/editor/) cuts one in your browser and
-installs Rinse with it ([Your own break](#your-own-break)).
+installs Rinse with it ([Your own breaks](#your-own-breaks)).
 
 ## The panel
 
@@ -32,7 +32,7 @@ installs Rinse with it ([Your own break](#your-own-break)).
 | **SELECT** | Turns through this button's pages, and stops at the first and last |
 | **ALGORITHM** | Right: the next chop. Left: the one before. The same turn gives the same chop again |
 | **KNOB 1-4** | The page's four settings, top left to bottom right |
-| **HOME, FX, SEQ, ARP, LFO, ENV, GLO** | Their pages, where you left them; pressed again, the next of theirs. HOME always opens CHOP |
+| **HOME, SEL, FX, SEQ, ARP, LFO, ENV, GLO** | Their pages, where you left them; pressed again, the next of theirs. HOME always opens CHOP |
 | **REC** | On the BASS pages: record the white keys into the bass steps |
 | **SAVE** + a white key | What that slice starts with: KICK, SNARE or HAT (the chopper swaps like for like) |
 | **SAVE + SEQ** | USB HOST on or off |
@@ -52,7 +52,7 @@ takes.
 
 ## The keys
 
-**The white keys** are the sixteen slices, from the lowest (F) up. A slice pressed plays at once, over the chop;
+**The white keys** are the sixteen slices of break A (or B or C: KEYS on BY DRUM), from the lowest (F) up. A slice pressed plays at once, over the chop;
 held, it plays again every eighth until you let go. On the BASS pages they play the bass instead, and on PAD they
 choose the pad's chord: each key a degree of the key's scale.
 
@@ -112,6 +112,39 @@ The pitch of the rolls. How often there is a roll at all is ROLL, on CHOP.
 | 2 | MANY | How many of the rolls bend, from none to all |
 | 3 | FLIP | How many of those go the other way, so some climb and some fall |
 | 4 | SBND | The same for STUTTER: held, it climbs or falls by this many semitones a beat, two octaves at most |
+
+### SEL: BREAKS
+
+<p align="center"><img src="img/screen-breaks.png" width="240" alt="The BREAKS page: BRKA, BRKB, BRKC and HOLD, with dashes under the slices that come from B and C"></p>
+
+Rinse holds three breaks, **A**, **B** and **C**, and plays from all of them. Each step takes its slice from one of the
+three, at its own place in it, so the groove goes on while the drummer changes.
+
+| Knob | Setting | What it does |
+| --- | --- | --- |
+| 1 | BRKA | How often a step comes from A |
+| 2 | BRKB | How often from B |
+| 3 | BRKC | How often from C |
+| 4 | HOLD | How long it stays with one break before it may change: **1/8**, **1/4**, **1/2**, **1BAR** or **2BAR** |
+
+Two at 20 share it evenly; one at 20 and one at 5 is mostly the first, with now and then a piece of the other. At
+power-on it is A alone. EDIT and ALGORITHM draw a new mix with each new chop, and LOCK keeps it. Under the slices, a dash
+marks one from B, two dashes one from C; on CHOP's ring it is a dot or two, and the number in the middle has the letter.
+
+A loose drummer in a small room is A, a tight, bright one with shuffled ghosts B, and a slow, heavy one in a big room C.
+Put your own in any of the three: [Your own breaks](#your-own-breaks).
+
+### SEL again: BY DRUM
+
+| Knob | Setting | What it does |
+| --- | --- | --- |
+| 1 | KFRM | The kicks from: **MIX** (as BREAKS has it), or always **A**, **B** or **C** |
+| 2 | SFRM | The snares from |
+| 3 | HFRM | The hats and ghosts from |
+| 4 | KEYS | The break under the white keys, and the one whose slices SAVE + a white key sorts |
+
+One break's kicks under another's snares: KFRM B, SFRM A. It goes by what each slice starts with, so whatever else is in
+the slice comes along.
 
 ### FX: SOUND
 
@@ -236,7 +269,7 @@ A white key on this page sets the chord's root: a degree of KEY's scale.
 | 1 | CLK | MIDI clock out, OFF or ON |
 | 2 | SLCE | Where the slices go: **LOCAL** (Rinse's own sound), **ALL** or a device by its name (MIDI alone), or **+** and a device (both) |
 | 3 | CH | The slices' channel |
-| 4 | MAP | **OCTA**: slices as notes 12-27, the Octatrack's SLICES map (OS 1.40 on). **PADS**: 36-51, for a sampler's pads |
+| 4 | MAP | **OCTA**: slices as notes 12-27, the Octatrack's SLICES map (OS 1.40 on). **PADS**: 36-51 for A, 52-67 for B, 68-83 for C, for a sampler's pads |
 
 ### GLO again: PARTS
 
@@ -273,7 +306,7 @@ right again, a code that opens this manual on your phone. Left goes back.
 **In** (USB, and the TRS MIDI IN): the clock, Start and Stop. Notes on the bass's channel (PARTS) play the bass, on
 the pad's hold its chord, and on any other play the slices (12-27 or 36-51). CC 20 up move the sound's knobs in the
 pages' order (CHOP 20, ROLL 21, GAPS 22 .. PDCK 51, then the drums', DRUM 52 .. HDEC 63); 70-73 are BEND,
-MANY, FLIP and SBND; CC 102-110 hold the moves (THROW to HALF) from 64 up.
+MANY, FLIP and SBND, 74-81 BRKA to KEYS; CC 102-110 hold the moves (THROW to HALF) from 64 up.
 
 **Out**: the clock if CLK is on, and the slices, bass and pad each where MIDI and PARTS send them.
 
@@ -281,10 +314,10 @@ MANY, FLIP and SBND; CC 102-110 hold the moves (THROW to HALF) from 64 up.
 for crow. Each device shows by its name on MIDI and PARTS. On ABOUT, KNOB 1 from the words goes to what the port found:
 the devices by name, then the hub port by port (KNOB 2 scrolls).
 
-## Your own break
+## Your own breaks
 
 The [break editor](https://rastapopolix.github.io/rinse/editor/) cuts a break of your own in the browser and installs
-Rinse with it in the built-in one's place. Nothing is uploaded anywhere: the file stays on your computer.
+Rinse with it in the place of A, B or C. Nothing is uploaded anywhere: the file stays on your computer.
 
 1. **Open a recording**: WAV, AIFF, MP3, FLAC, whatever your browser plays. Mono or stereo, any rate.
 2. **Mark the loop**: the editor finds two bars in the recording, however long it is. If it has the tempo wrong, type
@@ -295,12 +328,13 @@ Rinse with it in the built-in one's place. Nothing is uploaded anywhere: the fil
    the nearest one. Click a slice's letter for what it starts with: K (kick), S (snare) or H (hat or ghost).
 4. **Listen**: PLAY STRAIGHT plays it as Rinse will hear it (8-bit), a click on one of its slices just that one; TRY IN THE SIMULATOR plays it in Rinse in the
    browser, chopper and all.
-5. **Install**: INSTALL WITH THIS BREAK sends Rinse with your break to the FM-1. SAVE BREAK keeps it as a `.rinse`
+5. **Choose its place**, A, B or C. KEEP IT, MAKE ANOTHER goes on to the next one.
+6. **Install**: INSTALL WITH THIS BREAK sends Rinse with your break to the FM-1. SAVE BREAK keeps it as a `.rinse`
    file for later, to install from the install page.
 
 The break becomes 16 slices of 4,864 samples at 22.05 kHz: each slice is stretched or squeezed to fit, so it plays in
-time at any tempo and keeps its pitch at the break's own. To go back to the built-in break, install Rinse again
-without one.
+time at any tempo and keeps its pitch at the break's own. To go back to a built-in break, press
+THE BUILT-IN ONE beside it on the install page and install again.
 
 Use recordings you're allowed to use: your own, or ones whose licence lets you.
 

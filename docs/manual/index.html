@@ -66,7 +66,7 @@ img.pix { display: block; width: 480px; max-width: 100%; height: auto; margin: 2
 <li><a href="#the-keys">THE KEYS</a></li>
 <li><a href="#the-pages">THE PAGES</a></li>
 <li><a href="#midi">MIDI</a></li>
-<li><a href="#your-own-break">YOUR OWN BREAK</a></li>
+<li><a href="#your-own-breaks">YOUR OWN BREAKS</a></li>
 <li><a href="#something-wrong">SOMETHING WRONG?</a></li>
 </ol></nav>
 <main>
@@ -76,7 +76,7 @@ img.pix { display: block; width: 480px; max-width: 100%; height: auto; margin: 2
 <p class="shot"><img class="pix" src="../img/screen-chopped.png" alt="Rinse's CHOP page: sixteen slices round a ring, the chop inside them"></p>
 <h2 id="getting-started">Getting started</h2>
 <ol><li><b>Install it.</b> Open the <a href="https://rastapopolix.github.io/rinse/install/">install page</a> in Chrome or Edge, connect the FM-1 by USB and press Install. Rinse goes on over Tessera; an FM-1 on the official firmware needs Tessera first.</li><li><b>Press PLAY.</b> The break plays straight through, slice after slice, at 170 BPM.</li><li><b>Turn KNOB 1, CHOP.</b> Steps start to play other slices. Turn ALGORITHM for another chop, back for the one before.</li><li><b>Press the white keys.</b> Each plays its slice; held, it repeats every eighth.</li><li><b>Press the black keys.</b> THROW, STUTTER, REVERSE and DROP, then five held moves, then the two mutes.</li><li><b>Bring in the bass.</b> HOME twice for MIX: BASS is up already. ARP for its line.</li></ol>
-<p>Want your own break? The <a href="https://rastapopolix.github.io/rinse/editor/">break editor</a> cuts one in your browser and installs Rinse with it (<a href="#your-own-break">Your own break</a>).</p>
+<p>Want your own break? The <a href="https://rastapopolix.github.io/rinse/editor/">break editor</a> cuts one in your browser and installs Rinse with it (<a href="#your-own-breaks">Your own breaks</a>).</p>
 <h2 id="the-panel">The panel</h2>
 <div class="tbl"><table>
 <tr><th>Control</th><th>What it does</th></tr>
@@ -84,7 +84,7 @@ img.pix { display: block; width: 480px; max-width: 100%; height: auto; margin: 2
 <tr><td><b>SELECT</b></td><td>Turns through this button's pages, and stops at the first and last</td></tr>
 <tr><td><b>ALGORITHM</b></td><td>Right: the next chop. Left: the one before. The same turn gives the same chop again</td></tr>
 <tr><td><b>KNOB 1-4</b></td><td>The page's four settings, top left to bottom right</td></tr>
-<tr><td><b>HOME, FX, SEQ, ARP, LFO, ENV, GLO</b></td><td>Their pages, where you left them; pressed again, the next of theirs. HOME always opens CHOP</td></tr>
+<tr><td><b>HOME, SEL, FX, SEQ, ARP, LFO, ENV, GLO</b></td><td>Their pages, where you left them; pressed again, the next of theirs. HOME always opens CHOP</td></tr>
 <tr><td><b>REC</b></td><td>On the BASS pages: record the white keys into the bass steps</td></tr>
 <tr><td><b>SAVE</b> + a white key</td><td>What that slice starts with: KICK, SNARE or HAT (the chopper swaps like for like)</td></tr>
 <tr><td><b>SAVE + SEQ</b></td><td>USB HOST on or off</td></tr>
@@ -97,7 +97,7 @@ img.pix { display: block; width: 480px; max-width: 100%; height: auto; margin: 2
 <p>The header shows the page's name and its place among its button's (<b>2/4</b>), the last thing done (NEXT, a move's name, a slice's kind) and the tempo. The foot names the button's pages, with an arrow where there are more. CHOP and BSTEP fill the screen, so their place is at the bottom. In the middle of CHOP's ring is the load: how much of the FM-1's time the sound takes.</p>
 <p class="shot"><img class="pix" src="../img/screen-help.png" alt="Help: OCT+ held on the 808 page, saying what the page is for"></p>
 <h2 id="the-keys">The keys</h2>
-<p><b>The white keys</b> are the sixteen slices, from the lowest (F) up. A slice pressed plays at once, over the chop; held, it plays again every eighth until you let go. On the BASS pages they play the bass instead, and on PAD they choose the pad's chord: each key a degree of the key's scale.</p>
+<p><b>The white keys</b> are the sixteen slices of break A (or B or C: KEYS on BY DRUM), from the lowest (F) up. A slice pressed plays at once, over the chop; held, it plays again every eighth until you let go. On the BASS pages they play the bass instead, and on PAD they choose the pad's chord: each key a degree of the key's scale.</p>
 <p><b>The black keys</b> are the moves, under the labels printed on them:</p>
 <div class="tbl"><table>
 <tr><th>Key</th><th>Printed</th><th>Move</th><th>What it does</th></tr>
@@ -139,6 +139,25 @@ img.pix { display: block; width: 480px; max-width: 100%; height: auto; margin: 2
 <tr><td>2</td><td>MANY</td><td>How many of the rolls bend, from none to all</td></tr>
 <tr><td>3</td><td>FLIP</td><td>How many of those go the other way, so some climb and some fall</td></tr>
 <tr><td>4</td><td>SBND</td><td>The same for STUTTER: held, it climbs or falls by this many semitones a beat, two octaves at most</td></tr></table></div>
+<h3 id="sel-breaks">SEL: BREAKS</h3>
+<p class="shot"><img class="pix" src="../img/screen-breaks.png" alt="The BREAKS page: BRKA, BRKB, BRKC and HOLD, with dashes under the slices that come from B and C"></p>
+<p>Rinse holds three breaks, <b>A</b>, <b>B</b> and <b>C</b>, and plays from all of them. Each step takes its slice from one of the three, at its own place in it, so the groove goes on while the drummer changes.</p>
+<div class="tbl"><table>
+<tr><th>Knob</th><th>Setting</th><th>What it does</th></tr>
+<tr><td>1</td><td>BRKA</td><td>How often a step comes from A</td></tr>
+<tr><td>2</td><td>BRKB</td><td>How often from B</td></tr>
+<tr><td>3</td><td>BRKC</td><td>How often from C</td></tr>
+<tr><td>4</td><td>HOLD</td><td>How long it stays with one break before it may change: <b>1/8</b>, <b>1/4</b>, <b>1/2</b>, <b>1BAR</b> or <b>2BAR</b></td></tr></table></div>
+<p>Two at 20 share it evenly; one at 20 and one at 5 is mostly the first, with now and then a piece of the other. At power-on it is A alone. EDIT and ALGORITHM draw a new mix with each new chop, and LOCK keeps it. Under the slices, a dash marks one from B, two dashes one from C; on CHOP's ring it is a dot or two, and the number in the middle has the letter.</p>
+<p>A loose drummer in a small room is A, a tight, bright one with shuffled ghosts B, and a slow, heavy one in a big room C. Put your own in any of the three: <a href="#your-own-breaks">Your own breaks</a>.</p>
+<h3 id="sel-again-by-drum">SEL again: BY DRUM</h3>
+<div class="tbl"><table>
+<tr><th>Knob</th><th>Setting</th><th>What it does</th></tr>
+<tr><td>1</td><td>KFRM</td><td>The kicks from: <b>MIX</b> (as BREAKS has it), or always <b>A</b>, <b>B</b> or <b>C</b></td></tr>
+<tr><td>2</td><td>SFRM</td><td>The snares from</td></tr>
+<tr><td>3</td><td>HFRM</td><td>The hats and ghosts from</td></tr>
+<tr><td>4</td><td>KEYS</td><td>The break under the white keys, and the one whose slices SAVE + a white key sorts</td></tr></table></div>
+<p>One break's kicks under another's snares: KFRM B, SFRM A. It goes by what each slice starts with, so whatever else is in the slice comes along.</p>
 <h3 id="fx-sound">FX: SOUND</h3>
 <div class="tbl"><table>
 <tr><th>Knob</th><th>Setting</th><th>What it does</th></tr>
@@ -224,7 +243,7 @@ img.pix { display: block; width: 480px; max-width: 100%; height: auto; margin: 2
 <tr><td>1</td><td>CLK</td><td>MIDI clock out, OFF or ON</td></tr>
 <tr><td>2</td><td>SLCE</td><td>Where the slices go: <b>LOCAL</b> (Rinse's own sound), <b>ALL</b> or a device by its name (MIDI alone), or <b>+</b> and a device (both)</td></tr>
 <tr><td>3</td><td>CH</td><td>The slices' channel</td></tr>
-<tr><td>4</td><td>MAP</td><td><b>OCTA</b>: slices as notes 12-27, the Octatrack's SLICES map (OS 1.40 on). <b>PADS</b>: 36-51, for a sampler's pads</td></tr></table></div>
+<tr><td>4</td><td>MAP</td><td><b>OCTA</b>: slices as notes 12-27, the Octatrack's SLICES map (OS 1.40 on). <b>PADS</b>: 36-51 for A, 52-67 for B, 68-83 for C, for a sampler's pads</td></tr></table></div>
 <h3 id="glo-again-parts">GLO again: PARTS</h3>
 <div class="tbl"><table>
 <tr><th>Knob</th><th>Setting</th><th>What it does</th></tr>
@@ -245,13 +264,13 @@ img.pix { display: block; width: 480px; max-width: 100%; height: auto; margin: 2
 <p>The last page: which build this is, and the maker's mark, a herdboy riding an ox home and playing his flute, cut into the break's sixteen slices. KNOB 1 right shows the audio's load and the credits; right again, a code that opens this manual on your phone. Left goes back.</p>
 <p class="shot"><img class="pix" src="../img/screen-about.png" alt="ABOUT: the herdboy on his ox, chopped into sixteen slices, under Rinse's name and build number"></p>
 <h2 id="midi">MIDI</h2>
-<p><b>In</b> (USB, and the TRS MIDI IN): the clock, Start and Stop. Notes on the bass's channel (PARTS) play the bass, on the pad's hold its chord, and on any other play the slices (12-27 or 36-51). CC 20 up move the sound's knobs in the pages' order (CHOP 20, ROLL 21, GAPS 22 .. PDCK 51, then the drums', DRUM 52 .. HDEC 63); 70-73 are BEND, MANY, FLIP and SBND; CC 102-110 hold the moves (THROW to HALF) from 64 up.</p>
+<p><b>In</b> (USB, and the TRS MIDI IN): the clock, Start and Stop. Notes on the bass's channel (PARTS) play the bass, on the pad's hold its chord, and on any other play the slices (12-27 or 36-51). CC 20 up move the sound's knobs in the pages' order (CHOP 20, ROLL 21, GAPS 22 .. PDCK 51, then the drums', DRUM 52 .. HDEC 63); 70-73 are BEND, MANY, FLIP and SBND, 74-81 BRKA to KEYS; CC 102-110 hold the moves (THROW to HALF) from 64 up.</p>
 <p><b>Out</b>: the clock if CLK is on, and the slices, bass and pad each where MIDI and PARTS send them.</p>
 <p><b>USB HOST</b> (SAVE + SEQ): the FM-1's USB-C port becomes a host for up to four USB MIDI devices on a powered hub, and for crow. Each device shows by its name on MIDI and PARTS. On ABOUT, KNOB 1 from the words goes to what the port found: the devices by name, then the hub port by port (KNOB 2 scrolls).</p>
-<h2 id="your-own-break">Your own break</h2>
-<p>The <a href="https://rastapopolix.github.io/rinse/editor/">break editor</a> cuts a break of your own in the browser and installs Rinse with it in the built-in one's place. Nothing is uploaded anywhere: the file stays on your computer.</p>
-<ol><li><b>Open a recording</b>: WAV, AIFF, MP3, FLAC, whatever your browser plays. Mono or stereo, any rate.</li><li><b>Mark the loop</b>: the editor finds two bars in the recording, however long it is. If it has the tempo wrong, type the right one in TEMPO. Or do it by hand, over two bars (or one: it plays twice), and the tempo follows: drag the yellow bar over the picture to move the loop, its white ends to size it. LOOP IT plays the loop while you do. The wheel zooms, dragging the picture scrolls. In a break of four bars, &lt;&lt; LOOP and LOOP &gt;&gt; step from two to the other two. With the picture clicked, the arrow keys work as on Live's loop brace.</li><li><b>Check the slices</b>: sixteen, an eighth each. Drag a marker onto its hit, or press SNAP TO HITS to move each to the nearest one. Click a slice's letter for what it starts with: K (kick), S (snare) or H (hat or ghost).</li><li><b>Listen</b>: PLAY STRAIGHT plays it as Rinse will hear it (8-bit), a click on one of its slices just that one; TRY IN THE SIMULATOR plays it in Rinse in the browser, chopper and all.</li><li><b>Install</b>: INSTALL WITH THIS BREAK sends Rinse with your break to the FM-1. SAVE BREAK keeps it as a <code>.rinse</code> file for later, to install from the install page.</li></ol>
-<p>The break becomes 16 slices of 4,864 samples at 22.05 kHz: each slice is stretched or squeezed to fit, so it plays in time at any tempo and keeps its pitch at the break's own. To go back to the built-in break, install Rinse again without one.</p>
+<h2 id="your-own-breaks">Your own breaks</h2>
+<p>The <a href="https://rastapopolix.github.io/rinse/editor/">break editor</a> cuts a break of your own in the browser and installs Rinse with it in the place of A, B or C. Nothing is uploaded anywhere: the file stays on your computer.</p>
+<ol><li><b>Open a recording</b>: WAV, AIFF, MP3, FLAC, whatever your browser plays. Mono or stereo, any rate.</li><li><b>Mark the loop</b>: the editor finds two bars in the recording, however long it is. If it has the tempo wrong, type the right one in TEMPO. Or do it by hand, over two bars (or one: it plays twice), and the tempo follows: drag the yellow bar over the picture to move the loop, its white ends to size it. LOOP IT plays the loop while you do. The wheel zooms, dragging the picture scrolls. In a break of four bars, &lt;&lt; LOOP and LOOP &gt;&gt; step from two to the other two. With the picture clicked, the arrow keys work as on Live's loop brace.</li><li><b>Check the slices</b>: sixteen, an eighth each. Drag a marker onto its hit, or press SNAP TO HITS to move each to the nearest one. Click a slice's letter for what it starts with: K (kick), S (snare) or H (hat or ghost).</li><li><b>Listen</b>: PLAY STRAIGHT plays it as Rinse will hear it (8-bit), a click on one of its slices just that one; TRY IN THE SIMULATOR plays it in Rinse in the browser, chopper and all.</li><li><b>Choose its place</b>, A, B or C. KEEP IT, MAKE ANOTHER goes on to the next one.</li><li><b>Install</b>: INSTALL WITH THIS BREAK sends Rinse with your break to the FM-1. SAVE BREAK keeps it as a <code>.rinse</code> file for later, to install from the install page.</li></ol>
+<p>The break becomes 16 slices of 4,864 samples at 22.05 kHz: each slice is stretched or squeezed to fit, so it plays in time at any tempo and keeps its pitch at the break's own. To go back to a built-in break, press THE BUILT-IN ONE beside it on the install page and install again.</p>
 <p>Use recordings you're allowed to use: your own, or ones whose licence lets you.</p>
 <h2 id="something-wrong">Something wrong?</h2>
 <ul><li><b>No sound:</b> PLAY lit? MIX's BRK up? The BRK mute (POLY) off?</li><li><b>The install stops:</b> hold <b>OCT-</b> alone while you switch on (the update mode), then press Install again.</li><li><b>Back to Tessera:</b> Tessera's <a href="https://rastapopolix.github.io/tessera/webapp/installer/">web installer</a>, as usual.</li></ul>
