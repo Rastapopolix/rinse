@@ -398,6 +398,8 @@ The pad's notes over MIDI, and on Just Friends and W/, follow NOTE, OCT and PLAY
 
 ### GLO: LANES, LANE 2
 
+<p align="center"><img src="img/screen-lanes.png" width="240" alt="The LANES page: DRUM, LANE and NOTE"></p>
+
 The DRUMS (the made ones, not the break) over MIDI, each hit on a lane of its own.
 
 | Page | Knob | Setting | What it does |

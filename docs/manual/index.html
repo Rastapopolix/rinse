@@ -273,10 +273,31 @@ img.pix { display: block; width: 480px; max-width: 100%; height: auto; margin: 2
 <div class="tbl"><table>
 <tr><th>Knob</th><th>Setting</th><th>What it does</th></tr>
 <tr><td>1</td><td>CHRD</td><td>The chord: <b>MIN</b>, <b>7TH</b>, <b>9TH</b>, <b>SUS</b>, <b>5TH</b></td></tr>
-<tr><td>2</td><td>PTON</td><td>Its tone</td></tr>
-<tr><td>3</td><td>SWEL</td><td>How slowly it swells in and fades</td></tr>
-<tr><td>4</td><td>PDCK</td><td>How far it ducks under the kick</td></tr></table></div>
-<p>A white key on this page sets the chord's root: a degree of KEY's scale.</p>
+<tr><td>2</td><td>CUT</td><td>The low-pass's cutoff, from dark (250 Hz) to open (8 kHz)</td></tr>
+<tr><td>3</td><td>RESO</td><td>Its resonance: a peak at the cutoff, 0 for none</td></tr>
+<tr><td>4</td><td>SWEL</td><td>How slowly it swells in and fades</td></tr></table></div>
+<p>A white key on any PAD page sets the chord's root: a degree of KEY's scale. The pad's level is PAD on MIX.</p>
+<h3 id="env-again-voice">ENV again: VOICE</h3>
+<p class="shot"><img class="pix" src="../img/screen-voice.png" alt="The VOICE page: SND, NOTE, OCT and SPRD over the two bars, the pad's chord held under them"></p>
+<div class="tbl"><table>
+<tr><th>Knob</th><th>Setting</th><th>What it does</th></tr>
+<tr><td>1</td><td>SND</td><td><b>SAW</b>: two soft saws a note. <b>STRNG</b>: brighter and thinner, with vibrato. <b>GLASS</b>: clear tones with bells over them that come and go</td></tr>
+<tr><td>2</td><td>NOTE</td><td>How many of the chord's notes, 1 to 4: the root, its fifth, then the rest from the bottom</td></tr>
+<tr><td>3</td><td>OCT</td><td>-2 to +2 octaves</td></tr>
+<tr><td>4</td><td>SPRD</td><td>How wide: mono, to the notes fanned out left and right</td></tr></table></div>
+<h3 id="env-a-third-time-pulse">ENV a third time: PULSE</h3>
+<div class="tbl"><table>
+<tr><th>Knob</th><th>Setting</th><th>What it does</th></tr>
+<tr><td>1</td><td>PLAY</td><td><b>HOLD</b> the chord, <b>PULSE</b> all of it in time, or a note at a time: <b>UP</b>, <b>DOWN</b> or <b>RND</b></td></tr>
+<tr><td>2</td><td>RATE</td><td>How often: <b>1/16</b>, <b>1/8</b>, <b>3/16</b> (starting over on each bar), <b>1/4</b>, <b>1/2</b> or <b>1BAR</b>. Nothing on HOLD</td></tr>
+<tr><td>3</td><td>GATE</td><td>How long it stays open each time</td></tr>
+<tr><td>4</td><td>PDCK</td><td>How far the pad ducks under the kick</td></tr></table></div>
+<h3 id="env-a-fourth-time-sweep">ENV a fourth time: SWEEP</h3>
+<div class="tbl"><table>
+<tr><th>Knob</th><th>Setting</th><th>What it does</th></tr>
+<tr><td>1</td><td>SWEP</td><td>How far the cutoff opens from where CUT is, and back. 0: still</td></tr>
+<tr><td>2</td><td>SBAR</td><td>How long one sweep takes: 1, 2, 4 or 8 bars</td></tr></table></div>
+<p>The pad's notes over MIDI, and on Just Friends and W/, follow NOTE, OCT and PLAY.</p>
 <h3 id="glo-midi">GLO: MIDI</h3>
 <div class="tbl"><table>
 <tr><th>Knob</th><th>Setting</th><th>What it does</th></tr>
@@ -291,6 +312,16 @@ img.pix { display: block; width: 480px; max-width: 100%; height: auto; margin: 2
 <tr><td>2</td><td>CH</td><td>Its channel</td></tr>
 <tr><td>3</td><td>PAD</td><td>Where the pad goes</td></tr>
 <tr><td>4</td><td>CH</td><td>Its channel</td></tr></table></div>
+<h3 id="glo-lanes-lane-2">GLO: LANES, LANE 2</h3>
+<p class="shot"><img class="pix" src="../img/screen-lanes.png" alt="The LANES page: DRUM, LANE and NOTE"></p>
+<p>The DRUMS (the made ones, not the break) over MIDI, each hit on a lane of its own.</p>
+<div class="tbl"><table>
+<tr><th>Page</th><th>Knob</th><th>Setting</th><th>What it does</th></tr>
+<tr><td>LANES</td><td>1</td><td>DRUM</td><td>Where they go, as SLCE</td></tr>
+<tr><td>LANES</td><td>2</td><td>LANE</td><td><b>GM1-GM16</b>: all on that channel, as General MIDI's notes: kick 36, snare 38, hats 42. <b>1-3</b> to <b>14-16</b>: a channel each, kick, snare, hats. <b>OWN</b>: LANE 2's channels</td></tr>
+<tr><td>LANES</td><td>3</td><td>NOTE</td><td>The note each sends with a channel each. <b>AUTO</b>: 36 for an Analog Rytm on USB HOST, else 60</td></tr>
+<tr><td>LANE 2</td><td>1-3</td><td>KICK, SNAR, HATS</td><td>Each one's channel, while LANE is OWN</td></tr></table></div>
+<p>What plays them doesn't matter: the map, FOLO, a turn or a build. DRUM on DRUMS at 0, or a drum's own level at 0, sends nothing.</p>
 <h3 id="glo-crow-crow-2-crow-3">GLO: CROW, CROW 2, CROW 3</h3>
 <p>With USB HOST on (SAVE + SEQ) and a monome crow on the FM-1's USB, directly or on a powered hub:</p>
 <div class="tbl"><table>
@@ -304,7 +335,7 @@ img.pix { display: block; width: 480px; max-width: 100%; height: auto; margin: 2
 <p>The last page: which build this is, the audio's load and the credits. KNOB 1 right shows a code that opens this manual on your phone; right again, the maker's mark, a herdboy riding an ox home and playing his flute, cut into the break's sixteen slices. Left goes back.</p>
 <p class="shot"><img class="pix" src="../img/screen-about.png" alt="ABOUT: the herdboy on his ox, chopped into sixteen slices"></p>
 <h2 id="midi">MIDI</h2>
-<p><b>In</b> (USB, and the TRS MIDI IN): the clock, Start and Stop. Notes on the bass's channel (PARTS) play the bass, on the pad's hold its chord, and on any other play the slices (12-27 or 36-51). CC 20 up move the sound's knobs in order (CHOP 20, ROLL 21, GAPS 22 .. PDCK 51, with ECHO 27 and STUTTER's rate 31, then the drums', DRUM 52 .. HDEC 63); 70-73 are BEND, MANY, FLIP and SBND, 74-81 BRKA to KEYS, 82-85 TURN to GAP; CC 102-110 hold the moves (THROW to HALF) from 64 up. Program changes 1-8 bring in the scenes.</p>
+<p><b>In</b> (USB, and the TRS MIDI IN): the clock, Start and Stop. Notes on the bass's channel (PARTS) play the bass, on the pad's hold its chord, and on any other play the slices (12-27 or 36-51). CC 20 up move the sound's knobs in order (CHOP 20, ROLL 21, GAPS 22 .. PDCK 51, with ECHO 27 and STUTTER's rate 31, then the drums', DRUM 52 .. HDEC 63); 70-73 are BEND, MANY, FLIP and SBND, 74-81 BRKA to KEYS, 82-85 TURN to GAP, 86-95 the pad's RESO, SND, NOTE, OCT, SPRD, PLAY, RATE, GATE, SWEP and SBAR; CC 102-110 hold the moves (THROW to HALF) from 64 up. Program changes 1-8 bring in the scenes.</p>
 <p><b>Out</b>: the clock if CLK is on, and the slices, bass and pad each where MIDI and PARTS send them.</p>
 <p><b>USB HOST</b> (SAVE + SEQ): the FM-1's USB-C port becomes a host for up to four USB MIDI devices on a powered hub, and for crow. Each device shows by its name on MIDI and PARTS. On ABOUT, KNOB 1 from the words goes to what the port found: the devices by name, then the hub port by port (KNOB 2 scrolls).</p>
 <h2 id="your-own-breaks">Your own breaks</h2>
