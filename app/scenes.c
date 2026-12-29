@@ -139,6 +139,39 @@ static int ev_scene(Rinse *r)                           /* a bar's top, in the a
     return 1;
 }
 
+/* what is ahead, for the TURNS and BUILDS (turn.c), at a bar's top once it has begun: the bars to the next scene, this one
+ * too (0: none known), and if that one is fuller, its break's level + 1. Fuller: more break, bass and drums than play now */
+static uint32_t sc_full(uint32_t brk, uint32_t bass, uint32_t kit, uint32_t fill, uint32_t mutes, uint32_t half)
+{
+    return (mutes & 1u ? 0u : brk) + (mutes & 2u ? 0u : bass) + (kit ? kit + fill / 4u : 0u) + (half ? 0u : 6u);
+}
+static uint32_t ev_ahead(Rinse *r, uint32_t *lift)
+{
+    const uint32_t w = 1u << kn[K_WHEN], gone = r->bars - 1u, ask = w - (gone & (w - 1u));
+    uint32_t left, to;
+    const uint8_t *s;
+    *lift = 0;
+    if (sc_q && sc_has(sc_q - 1u)) { left = ask; to = sc_q; }                         /* one asked for by hand */
+    else if (!sg_on()) return 0;
+    else if (sg_ask && sg_plays(sg_ask - 1u)) { left = ask; to = sg_row[sg_ask - 1u] & 15u; }
+    else if (sg_now == SG_HELD) return 0;
+    else {
+        const uint32_t len = sg_now < sg_len() ? sg_bars(sg_now) : 1u, i = sg_find(sg_now + 1u, 1, kn[K_SONG] == 1u);
+        left = len > gone ? len - gone : 1u;
+        if (i == SG_HELD) return left;                  /* (the end) */
+        to = sg_row[i] & 15u;
+    }
+    s = sc_slot(to - 1u);
+#define SC_OF(k) ((uint32_t)((k) < s[1] ? s[SC_KN + (k)] : KN[k].def))
+    if (sc_full(SC_OF(K_BREAK), SC_OF(K_BASS), SC_OF(K_KIT), SC_OF(K_KX), s[2], SC_OF(K_HALF)) >=
+        sc_full(kn[K_BREAK], kn[K_BASS], kn[K_KIT], kn[K_KX], (r->mute_brk ? 1u : 0u) | (r->mute_bass ? 2u : 0u), kn[K_HALF]) + 6u) {
+        const uint32_t l = s[2] & 1u ? 0u : SC_OF(K_BREAK);
+        *lift = (l > 20u ? 20u : l) + 1u;
+    }
+#undef SC_OF
+    return left;
+}
+
 /* ---- the sector ---- */
 static void sc_dev(uint8_t *b)                          /* the FM-1's own, as kept */
 {

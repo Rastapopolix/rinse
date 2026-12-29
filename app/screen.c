@@ -117,7 +117,7 @@ static int32_t c_polar(int32_t dx, int32_t dy, int32_t *d4)   /* a cell's angle,
  * turning in ACCENT: the value inverted (a box filled), never the name ---- */
 static int kn_list(uint32_t k)                          /* a choice, not an amount */
 {
-    return k == K_EDIT || k == K_BITS || k == K_RATE || k == K_HALF || k == K_KEY || k == K_MOVE || k == K_LINE || k == K_PHRS || k == K_CHORD || k == K_KY || k == K_KFOL || (k >= K_HOLD && k <= K_KEYB) || (k >= K_WHEN && k <= K_SONG) ||
+    return k == K_EDIT || k == K_BITS || k == K_RATE || k == K_HALF || k == K_KEY || k == K_MOVE || k == K_LINE || k == K_PHRS || k == K_CHORD || k == K_KY || k == K_KFOL || (k >= K_HOLD && k <= K_KEYB) || (k >= K_BUILD && k <= K_BGAP) || (k >= K_WHEN && k <= K_SONG) ||
            (k >= K_MO_CLOCK && k <= K_CW_WS) || k == K_BT + 3u;
 }
 static uint32_t kn_ratio(uint32_t k)                    /* how far round its dial is, 0 .. 1000 */
@@ -230,7 +230,7 @@ static void draw_chop(void)
                 if (here) { const int now = play && (hp >> 2) + 4u >= in && (hp >> 2) < in + 4u; if (d < top || now) c_px(x, y, now ? C_HOT : INK_BRK); }
                 else if (d < top && (d < 29 * 4 + 2 || d >= top - 4 || c_fill(RN.cls[at], x, y))) c_px(x, y, RN.keys >> sl & 1u ? INK_BRK : DIM_BRK);
             } else if (d < 26 * 4 && d >= 22 * 4) {     /* the chop: a step as it was (thin), another slice (thick), a roll (cut up), left out (nothing) */
-                const RnStep *s = &RN.plan[sl];
+                const RnStep *s = rinse_step(&RN, sl);
                 const int now = play && sl == c_at.step;
                 if (s->gap || in < 6u || in >= 58u) continue;
                 if (s->rolls > 1u && ((in - 6u) * s->rolls * 2u / 52u & 1u)) continue;
@@ -405,8 +405,8 @@ static void draw_score(void)
     const uint32_t play = c_at.play;
     int32_t x, y, hx = (int32_t)c_at.hx;
     uint32_t i, k;
-    for (i = 0; i < RN_STEPS; i++) {                    /* the break, as the chop plays it */
-        const RnStep *s = &RN.plan[i];
+    for (i = 0; i < RN_STEPS; i++) {                    /* the break, as the chop plays it, and a turn over it */
+        const RnStep *s = rinse_step(&RN, i);
         const int32_t x0 = 4 + 7 * (int32_t)i;
         const int now = play && i == c_at.step && !RN.dropped && !RN.mute_brk;
         if (!(i & 7u)) for (y = 53; y < 108; y += 2) c_px(x0 - 1, y, DIM_BRK);
