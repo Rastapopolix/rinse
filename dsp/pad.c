@@ -178,7 +178,7 @@ SW_HOT void pad_block(Pad *p, float *L, float *R, float *rv, int n)
         if (p->track) for (k = 0; k < PAD_V; k++) p->v[k].gate = 0.0f;   /* (+PAD: silent, but the chord still held) */
         else pad_go(p);
     }
-    if (!on) { p->y[0] = p->y[1] = 0.0f; p->lp[0][0] = p->lp[0][1] = p->lp[1][0] = p->lp[1][1] = p->hp[0] = p->hp[1] = 0.0f; return; }
+    if (!on) { p->sh = p->shift; p->y[0] = p->y[1] = 0.0f; p->lp[0][0] = p->lp[0][1] = p->lp[1][0] = p->lp[1][1] = p->hp[0] = p->hp[1] = 0.0f; return; }   /* (silent: it comes back where it belongs, no slide) */
     p->sh += (p->shift - p->sh) * (p->glide > 0.0f ? tc(p->glide * 0.25f, SR / (float)n) : 0.015f);   /* OCTAVE, PITCH: a semitone over GLIDE (0: ~50 ms) */
     if (fm_fabsf(p->shift - p->sh) < (p->glide > 0.0f ? 0.02f : 0.001f)) p->sh = p->shift;   /* (the last 2 cents: there) */
     p->drift += (float)n * (0.11f / SR);

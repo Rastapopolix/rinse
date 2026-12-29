@@ -325,7 +325,19 @@ img.pix { display: block; width: 480px; max-width: 100%; height: auto; margin: 2
 <tr><th>Knob</th><th>Setting</th><th>What it does</th></tr>
 <tr><td>1</td><td>SWEP</td><td>How far the cutoff opens from where CUT is, and back. 0: still</td></tr>
 <tr><td>2</td><td>SBAR</td><td>How long one sweep takes: 1, 2, 4 or 8 bars</td></tr></table></div>
-<p>The pad's notes over MIDI, and on Just Friends and W/, follow NOTE, OCT and PLAY.</p>
+<h3 id="env-a-fifth-time-evolve">ENV a fifth time: EVOLVE</h3>
+<p class="shot"><img class="pix" src="../img/screen-evolve.png" alt="The EVOLVE page: SEMI, GLID, EVOL and EBAR over the two bars, and under them the chord the pad holds now, C sharp major seventh, home"></p>
+<div class="tbl"><table>
+<tr><th>Knob</th><th>Setting</th><th>What it does</th></tr>
+<tr><td>1</td><td>SEMI</td><td>The whole pad up or down, -12 to +12 semitones, out of the key too. It slides there without starting again. 0: in key</td></tr>
+<tr><td>2</td><td>GLID</td><td>How slowly SEMI slides: <b>FAST</b>, then 120 ms to 6.4 seconds</td></tr>
+<tr><td>3</td><td>EVOL</td><td>How far and how often the chord wanders by itself. 0: off</td></tr>
+<tr><td>4</td><td>EBAR</td><td>How many bars until it is home again: 4, 8 or 16</td></tr></table></div>
+<p>EVOL works on the bar lines while Rinse plays. The first bar of every 4, 8 or 16 is always the chord itself (home), and the last stays close to it. The higher EVOL is, the more bars move, and the further:</p>
+<ul><li><b>1 to 5:</b> the same chord, voiced higher or lower.</li><li><b>6 to 10:</b> also a colour: its third a step up or down, or its root up to the ninth.</li><li><b>11 to 15:</b> also the whole chord a third up or down the key.</li><li><b>16 to 20:</b> also a fourth or a fifth up, or a step down.</li></ul>
+<p>It keeps to the key, and leaves out a note that would rub against the bass's root. The page names the chord as it is now, and says <b>HOME</b> or <b>MOVED</b>. A white key brings it home, on that key's chord. It plays the same way each time from PLAY. It works on top of MOVE (SEQ), which moves the bass as well.</p>
+<blockquote><p><b>Try this:</b> a dark, slow pad, and SEMI down 1 for two bars before a drop, then back to 0. GLID sets how long it leans.</p></blockquote>
+<p>The pad's notes over MIDI, and on Just Friends and W/, follow NOTE, OCT, PLAY, SEMI and EVOL. SEMI changes those notes at once, without the slide.</p>
 <h3 id="glo-midi">GLO: MIDI</h3>
 <div class="tbl"><table>
 <tr><th>Knob</th><th>Setting</th><th>What it does</th></tr>
@@ -379,7 +391,7 @@ img.pix { display: block; width: 480px; max-width: 100%; height: auto; margin: 2
 <p>The last page: which build this is, the audio's load and the credits. KNOB 1 right shows a code that opens this manual on your phone; right again, the maker's mark, a herdboy riding an ox home and playing his flute, cut into the break's sixteen slices. Left goes back.</p>
 <p class="shot"><img class="pix" src="../img/screen-about.png" alt="ABOUT: the herdboy on his ox, chopped into sixteen slices"></p>
 <h2 id="midi">MIDI</h2>
-<p><b>In</b> (USB, and the TRS MIDI IN): the clock, Start and Stop. Notes on the bass's channel (PARTS) play the bass, on the pad's hold its chord, and on any other play the slices (12-27 or 36-51). A CC with a link on <a href="#glo-faders">FADERS</a> moves that: 32-47 at power-on. The others from CC 20 up move the sound's knobs in order (CHOP 20, ROLL 21, GAPS 22 .. PDCK 51, with ECHO 27 and STUTTER's rate 31, then the drums', DRUM 52 .. HDEC 63); 70-73 are BEND, MANY, FLIP and SBND, 74-81 BRKA to KEYS, 82-85 TURN to GAP, 86-95 the pad's RESO, SND, NOTE, OCT, SPRD, PLAY, RATE, GATE, SWEP and SBAR, 96 FILT, 97-100 MAC1 to MAC4; CC 102-110 hold the moves (THROW to HALF) from 64 up. Program changes 1-8 bring in the scenes.</p>
+<p><b>In</b> (USB, and the TRS MIDI IN): the clock, Start and Stop. Notes on the bass's channel (PARTS) play the bass, on the pad's hold its chord, and on any other play the slices (12-27 or 36-51). A CC with a link on <a href="#glo-faders">FADERS</a> moves that: 32-47 at power-on. The others from CC 20 up move the sound's knobs in order (CHOP 20, ROLL 21, GAPS 22 .. PDCK 51, with ECHO 27 and STUTTER's rate 31, then the drums', DRUM 52 .. HDEC 63); 70-73 are BEND, MANY, FLIP and SBND, 74-81 BRKA to KEYS, 82-85 TURN to GAP, 86-95 the pad's RESO, SND, NOTE, OCT, SPRD, PLAY, RATE, GATE, SWEP and SBAR, 96 FILT, 97-100 MAC1 to MAC4, 101 SEMI; CC 102-110 hold the moves (THROW to HALF) from 64 up; 111-113 are GLID, EVOL and EBAR. Program changes 1-8 bring in the scenes.</p>
 <p><b>Out</b>: the clock if CLK is on, and the slices, bass and pad each where MIDI and PARTS send them.</p>
 <p><b>USB HOST</b> (SAVE + SEQ): the FM-1's USB-C port becomes a host for up to four USB MIDI devices on a powered hub, and for crow. Each device shows by its name on MIDI and PARTS. On ABOUT, KNOB 1 from the words goes to what the port found: the devices by name, then the hub port by port (KNOB 2 scrolls).</p>
 <h2 id="your-own-breaks">Your own breaks</h2>
