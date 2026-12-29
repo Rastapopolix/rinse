@@ -208,8 +208,10 @@ static void dev_text(char *b, uint32_t v)               /* LOCAL, ALL, a device 
     str_cpy(b, "DEV", 4); b[3] = (char)('0' + dev); b[4] = 0;
 }
 static void pf_text(uint32_t k, char *b);
+static uint32_t mc_as(uint32_t k, int32_t *v);
 static void kn_say(uint32_t k, int32_t v, char *b)      /* a knob's value v in words (b: 16) */
 {
+    k = mc_as(k, &v);                                   /* (MAP's FROM and TO: as the setting they are for says it) */
     if (k == K_EDIT) str_cpy(b, EDIT_NAME[v], 8);
     else if (k == K_TUNE || k == K_BEND || k == K_SBEND) { if (v > 12) *b++ = '+'; num(b, v - 12); }
     else if (k == K_BITS) str_cpy(b, v ? "4" : "8", 8);

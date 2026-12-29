@@ -46,6 +46,13 @@ static void mc_load(const uint8_t *s)                   /* and back, every value
         *(&mc[0][0] + i) = m;
     }
 }
+static uint32_t mc_as(uint32_t k, int32_t *v)
+{
+    const McSlot *s = &mc[0][0] + mc_at;
+    if ((k != K_MMFROM && k != K_MMTO) || !s->to) return k;
+    *v = k == K_MMFROM ? s->a : s->b;
+    return s->to - 1u;
+}
 static void mc_turn(uint32_t k, int32_t t)              /* MAP: SLOT, SET, FROM, TO. A setting just picked goes from where it is to its top; FROM and TO are heard as they turn */
 {
     McSlot *s = &mc[0][0] + mc_at;

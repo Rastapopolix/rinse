@@ -70,7 +70,7 @@ static void pf_text(uint32_t k, char *b)                /* the values of BLND, M
     }
     else if (k == K_MMAT) { b[0] = (char)('1' + mc_at / MC_SLOTS); b[1] = (char)('A' + mc_at % MC_SLOTS); b[2] = 0; }
     else if (k == K_MMSET) str_cpy(b, s->to ? KN[s->to - 1u].name : "OFF", 8);
-    else if (k == K_MMFROM || k == K_MMTO) { if (s->to) kn_say(s->to - 1u, k == K_MMFROM ? s->a : s->b, b); else str_cpy(b, "-", 2); }
+    else if (k == K_MMFROM || k == K_MMTO) str_cpy(b, "-", 2);   /* (no setting: kn_say has the others) */
     else if (k == K_FDAT) num(b, (int32_t)fd_at + 1);
     else if (k == K_FDCC) num(b, fd[2u * fd_at]);
     else if (k == K_FDSET) str_cpy(b, fd_name(fd[2u * fd_at + 1u]), 8);
