@@ -87,6 +87,8 @@ typedef struct {
     volatile uint8_t bt_skip, audition, aud_len, aud_feel;   /* a place just recorded (+ 1): not again this pass; a note to hear, v (0 none) */
     int32_t bt_at;                                      /* the place played last (-1: none) */
     volatile uint8_t chord, ptone, swell, pduck;        /* the pad: 0 .. 4, then 0 .. 20 */
+    volatile uint8_t preso, psound, pnotes, poct, pspread, pplay, prate, pgate, psweep, psbars;   /* its resonance, 0 .. 20; PS_*; notes - 1; octaves + 2; 0 .. 20; PP_*; how often it opens (PP_16) and how long; the sweep's reach, 0 .. 20, and 1 << bars */
+    volatile uint8_t kit_own;                           /* 0: the drums play elsewhere */
     volatile uint8_t kit_level, kit_x, kit_y, kit_fol;  /* the drums: 0 .. 20 (FOLLOW: KIT_*) */
     volatile uint8_t k_kick, k_tune, k_dec, k_hard, k_snare, k_stone, k_hats, k_hdec;     /* 0 .. 20 */
     volatile uint8_t mix[BREAKS], hold, from[3], key_brk; /* how often a step comes from each break, 0 .. 20; for how many steps, 1 << hold; the kicks, snares and hats from (0: the mix, 1 .. 3); the white keys' break */
@@ -127,6 +129,7 @@ typedef struct {
     RnBass b;
     RnKit kit;
     Pad pad;
+    int32_t pp_at; uint32_t pp_free;                    /* the pad's PLAY: the 16th it stood on last; its own time while stopped, 16ths Q8 */
     RnNote bline[RN_STEPS];
     int8_t root;                        /* the harmony: the degree the bass and the pad stand on */
     uint32_t bkeys_was, pkeys_was;
