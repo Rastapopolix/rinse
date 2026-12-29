@@ -517,10 +517,11 @@ static void draw_page(void)
     if (rn_page == PG_SCENE) draw_scenes(); else if (rn_page == PG_SONG) draw_song(); else draw_score();
     if (c_oy) c_foot();
 }
-/* ---- ABOUT: the maker's mark (mark.h) under the name and the build; KNOB 1: who made it, then the manual's QR code ---- */
+/* ---- ABOUT: the build and who made it; KNOB 1: the manual's QR code, then the maker's mark (mark.h) alone, no words on it (Theo 2026-12-29) ---- */
 #include "mark.h"
 #include "about_qr.h"
-static uint8_t ab_words;                                /* 0 the mark, 1 the words, 2 the code, 3 USB HOST's scan (between the last two, while it is on) */
+static uint8_t ab_words;                                /* AB_* */
+enum { AB_WORDS, AB_CODE, AB_MARK, AB_USB };             /* (USB HOST's scan: between the first two, while it is on) */
 #if MELODEE_USB_HOST
 /* ABOUT, KNOB 1 right of the words while USB HOST is on: what the port found, the devices by name, then the platform's scan port by port
  * (usb_host.c uh_diag_line, as Tessera's ABOUT). KNOB 2 scrolls */
@@ -562,10 +563,10 @@ static void draw_about(void)
     int32_t x, y, i;
     const char *next = "KNOB 1 > MANUAL";
 #if MELODEE_USB_HOST
-    if (uh.on) next = "KNOB 1 > USB HOST"; else if (ab_words == 3u) ab_words = 1;
-    if (ab_words == 3u) { draw_about_usb(); return; }
+    if (uh.on) next = "KNOB 1 > USB HOST"; else if (ab_words == AB_USB) ab_words = AB_WORDS;
+    if (ab_words == AB_USB) { draw_about_usb(); return; }
 #endif
-    if (ab_words == 2u) {                               /* dark on light, night or day: six pixels a module, four modules clear round it */
+    if (ab_words == AB_CODE) {                               /* dark on light, night or day: six pixels a module, four modules clear round it */
         const uint16_t light = rn_day ? c_ground : C_HOT, dark = rn_day ? C_HOT : c_ground;
         c_box(4, 9, 3 * ABOUT_QR_N + 24, 3 * ABOUT_QR_N + 24, light);
         for (y = 0; y < ABOUT_QR_N; y++) for (x = 0; x < ABOUT_QR_N; x++)
@@ -573,7 +574,7 @@ static void draw_about(void)
         c_text(1, 1, "MANUAL", 1, INK_BRK);
         return;
     }
-    if (ab_words) {
+    if (ab_words == AB_WORDS) {
         c_text(60 - (6 * 5 - 1), 4, "RINSE", 2, INK_BRK);
         c_text(60 - c_tw(SW_BUILD) / 2, 22, SW_BUILD, 1, C_HOT);
         str_cpy(b, "LOAD ", 8); num(b + 5, (int32_t)(rn_cpu_q8 * 100u >> 8)); str_cpy(b + str_len(b), "%", 2);
@@ -586,19 +587,15 @@ static void draw_about(void)
     }
     for (y = c_oy; y < c_oy + 60; y++)
         for (x = 0; x < C_N; x++) { const uint32_t v = MARK[(y * C_N + x) >> 1] >> (x & 1 ? 4 : 0) & 15u; if (v) c_px(x, y, INK[v]); }
-    x = C_N - 1 - c_tw(SW_BUILD);
-    c_box(0, 0, 31, 9, c_ground); c_text(1, 1, "RINSE", 1, INK_BRK);
-    c_box(x - 1, 0, C_N - x + 1, 9, c_ground); c_text(x, 1, SW_BUILD, 1, DIM_BRK);
-    c_box(71, 10, 49, 9, c_ground); c_text(72, 11, "KNOB 1 >", 1, DIM_BRK);
 }
 static void ab_turn(uint32_t i, int32_t t)               /* ABOUT's KNOB 1, and KNOB 2 on the scan */
 {
 #if MELODEE_USB_HOST
-    if (i == 1u && ab_words == 3u) ab_usb_turn(t, AB_ROWS);
-    if (!i && ab_words == 3u) { ab_words = t > 0 ? 2 : 1; return; }
-    if (!i && uh.on && ab_words == (t > 0 ? 1u : 2u)) { ab_words = 3; ab_top = 0; return; }
+    if (i == 1u && ab_words == AB_USB) ab_usb_turn(t, AB_ROWS);
+    if (!i && ab_words == AB_USB) { ab_words = t > 0 ? AB_CODE : AB_WORDS; return; }
+    if (!i && uh.on && ab_words == (t > 0 ? AB_WORDS : AB_CODE)) { ab_words = AB_USB; ab_top = 0; return; }
 #endif
-    if (!i) ab_words = (uint8_t)(t > 0 ? ab_words + (ab_words < 2u) : ab_words - (ab_words > 0u));
+    if (!i) ab_words = (uint8_t)(t > 0 ? ab_words + (ab_words < AB_MARK) : ab_words - (ab_words > 0u));
 }
 #include "help.c"
 #include "boot.c"
