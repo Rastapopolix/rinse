@@ -38,6 +38,8 @@ RN_HOT void kit_kick(Rinse *r, float vel)
 {
     RnKit *k = &r->kit;
     if (!r->kit_level || !r->k_kick) return;
+    ev_drum(0, vel);
+    if (!r->kit_own) { r->b.duck_to = 1.0f; r->ksc = 1.0f; return; }   /* (elsewhere: the bass and the pad still make room) */
     k->k_vel = vel; k->k_ph = 0.0f; k->k_amp = 1.0f; k->k_p1 = 1.0f; k->k_p2 = 1.0f; k->k_n = 1.0f; k->k_hold = 220u + 26u * r->k_dec; k->k_in = 0.0f;
     k->k_on = 1; k->sc = 1.0f; k->sc_hold = 2600u;
     r->b.duck_to = 1.0f; r->ksc = 1.0f;                 /* (the bass and the pad make room, as for the break's kicks) */
@@ -46,12 +48,16 @@ RN_HOT void kit_snare(Rinse *r, float vel)
 {
     RnKit *k = &r->kit;
     if (!r->kit_level || !r->k_snare) return;
+    ev_drum(1, vel);
+    if (!r->kit_own) return;
     k->s_vel = vel; k->s_ph = k->s_ph2 = 0.0f; k->s_amp = 1.0f; k->s_n = 1.0f; k->s_p = 1.0f; k->s_on = 1;
 }
 RN_HOT void kit_hat(Rinse *r, float vel)
 {
     RnKit *k = &r->kit;
     if (!r->kit_level || !r->k_hats) return;
+    ev_drum(2, vel);
+    if (!r->kit_own) return;
     k->h_vel = vel; k->h_amp = 1.0f; k->h_on = 1;
 }
 /* the clock's part of a block: the 16th reached, by the map; what follows the break is struck with it (rn_struck) */
@@ -64,9 +70,10 @@ static RN_HOT void kit_clock(Rinse *r)
     s = (int32_t)(r->step * 2u + (r->q8 * 2u >= rn_len(r)));
     if (s == k->at) return;
     k->at = s;
-    if (r->dropped || r->h_stutter) return;
-    if (r->kit_fol == KIT_MAP_ALL && (v = kit_step(r, 0, (uint32_t)s)) != 0u) kit_kick(r, (float)v * 0.01f);
-    if (r->kit_fol != KIT_ALL && (v = kit_step(r, 1, (uint32_t)s)) != 0u) kit_snare(r, (float)v * 0.01f);
+    if (r->dropped || r->h_stutter || r->hush) return;
+    const int own = !tn_full(r) && !(r->bd_len && r->bd_part);  /* (a turn or a build has the kick and the snare: turn.c) */
+    if (own && r->kit_fol == KIT_MAP_ALL && (v = kit_step(r, 0, (uint32_t)s)) != 0u) kit_kick(r, (float)v * 0.01f);
+    if (own && r->kit_fol != KIT_ALL && (v = kit_step(r, 1, (uint32_t)s)) != 0u) kit_snare(r, (float)v * 0.01f);
     if ((v = kit_step(r, 2, (uint32_t)s)) != 0u) kit_hat(r, (float)v * 0.01f);
 }
 RN_INLINE float kit_noise(RnKit *k) { k->rng = k->rng * 1664525u + 1013904223u; return (float)(int32_t)k->rng * (1.0f / 2147483648.0f); }

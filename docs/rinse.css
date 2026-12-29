@@ -66,6 +66,7 @@ code, kbd { font: 14px var(--body); color: var(--hot); border: 1px solid var(--l
 :root.day img[src$="/screen-crow2.png"] { content: url("img/screen-crow2-day.png"); }
 :root.day img[src$="/screen-drums.png"] { content: url("img/screen-drums-day.png"); }
 :root.day img[src$="/screen-help.png"] { content: url("img/screen-help-day.png"); }
+:root.day img[src$="/screen-lanes.png"] { content: url("img/screen-lanes-day.png"); }
 :root.day img[src$="/screen-midi.png"] { content: url("img/screen-midi-day.png"); }
 :root.day img[src$="/screen-mix.png"] { content: url("img/screen-mix-day.png"); }
 :root.day img[src$="/screen-pad.png"] { content: url("img/screen-pad-day.png"); }
@@ -76,6 +77,8 @@ code, kbd { font: 14px var(--body); color: var(--hot); border: 1px solid var(--l
 :root.day img[src$="/screen-start.png"] { content: url("img/screen-start-day.png"); }
 :root.day img[src$="/screen-straight.png"] { content: url("img/screen-straight-day.png"); }
 :root.day img[src$="/screen-time.png"] { content: url("img/screen-time-day.png"); }
+:root.day img[src$="/screen-turns.png"] { content: url("img/screen-turns-day.png"); }
+:root.day img[src$="/screen-voice.png"] { content: url("img/screen-voice-day.png"); }
 }
 /* (end of the screens by day) */
 :root.day img[src$="/mark.png"] { content: url("img/mark-day.png"); }

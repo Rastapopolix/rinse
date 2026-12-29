@@ -208,6 +208,31 @@ The row playing is solid, with a line that fills as its bars go by. A row whose 
 
 With no rows there is no song, and PLAY is as before. The song is kept with the scenes.
 
+### EDIT again: TURNS
+
+<p align="center"><img src="img/screen-turns.png" width="240" alt="The TURNS page: TURN, BILD, HIT and GAP over the break's slices"></p>
+
+What a drummer does because of where the tune is: fills as a phrase ends, and a build before the drop. Both are off until
+you turn them up, and each scene has its own.
+
+| Knob | Setting | What it does |
+| --- | --- | --- |
+| 1 | TURN | Fills, how often and how busy: the last quarter of a bar every 4 bars, half a bar every 8, a whole bar every 16 and as a song's row ends. 0: none |
+| 2 | BILD | The build before a fuller scene: **OFF**, **1BAR**, **2BAR** or **4BAR** |
+| 3 | HIT | What repeats: the break's **SNARE**, its **KICK**, or **BOTH** |
+| 4 | GAP | The silence just before the drop: **OFF**, **1/8**, **1/4** or **1/2** |
+
+**A turn** is cut from the break's own slices. It comes from the chop's seed and the bar, so it changes along the tune, and
+with EDIT on LOCK it is the same each time round. The slices on the page show it as it plays.
+
+**A build** repeats the hit in quarters, then 8ths, then 16ths, louder and a little higher as it goes, while the chop and
+the bass thin out under it. The last hit goes into the echo. If DRUMS is up, its kick or snare plays along. You hear it
+even where the break is at 0 or muted, as loud as the scene to come has it.
+
+It comes only before a scene that is **fuller** than the one playing: more break, bass and drums. Going into a quieter one
+you get a turn. Rinse has to know what is coming: in a [song](#edit-again-song) it always does; by hand, press the scene's
+key early enough, with WHEN on 4 or 8 bars.
+
 ### FX: SOUND
 
 | Knob | Setting | What it does |
@@ -318,11 +343,40 @@ DROP and STUTTER leave the map's drums out; MUTE BREAK leaves them playing alone
 | Knob | Setting | What it does |
 | --- | --- | --- |
 | 1 | CHRD | The chord: **MIN**, **7TH**, **9TH**, **SUS**, **5TH** |
-| 2 | PTON | Its tone |
-| 3 | SWEL | How slowly it swells in and fades |
-| 4 | PDCK | How far it ducks under the kick |
+| 2 | CUT | The low-pass's cutoff, from dark (250 Hz) to open (8 kHz) |
+| 3 | RESO | Its resonance: a peak at the cutoff, 0 for none |
+| 4 | SWEL | How slowly it swells in and fades |
 
-A white key on this page sets the chord's root: a degree of KEY's scale.
+A white key on any PAD page sets the chord's root: a degree of KEY's scale. The pad's level is PAD on MIX.
+
+### ENV again: VOICE
+
+<p align="center"><img src="img/screen-voice.png" width="240" alt="The VOICE page: SND, NOTE, OCT and SPRD over the two bars, the pad's chord held under them"></p>
+
+| Knob | Setting | What it does |
+| --- | --- | --- |
+| 1 | SND | **SAW**: two soft saws a note. **STRNG**: brighter and thinner, with vibrato. **GLASS**: clear tones with bells over them that come and go |
+| 2 | NOTE | How many of the chord's notes, 1 to 4: the root, its fifth, then the rest from the bottom |
+| 3 | OCT | -2 to +2 octaves |
+| 4 | SPRD | How wide: mono, to the notes fanned out left and right |
+
+### ENV a third time: PULSE
+
+| Knob | Setting | What it does |
+| --- | --- | --- |
+| 1 | PLAY | **HOLD** the chord, **PULSE** all of it in time, or a note at a time: **UP**, **DOWN** or **RND** |
+| 2 | RATE | How often: **1/16**, **1/8**, **3/16** (starting over on each bar), **1/4**, **1/2** or **1BAR**. Nothing on HOLD |
+| 3 | GATE | How long it stays open each time |
+| 4 | PDCK | How far the pad ducks under the kick |
+
+### ENV a fourth time: SWEEP
+
+| Knob | Setting | What it does |
+| --- | --- | --- |
+| 1 | SWEP | How far the cutoff opens from where CUT is, and back. 0: still |
+| 2 | SBAR | How long one sweep takes: 1, 2, 4 or 8 bars |
+
+The pad's notes over MIDI, and on Just Friends and W/, follow NOTE, OCT and PLAY.
 
 ### GLO: MIDI
 
@@ -342,6 +396,22 @@ A white key on this page sets the chord's root: a degree of KEY's scale.
 | 3 | PAD | Where the pad goes |
 | 4 | CH | Its channel |
 
+### GLO: LANES, LANE 2
+
+<p align="center"><img src="img/screen-lanes.png" width="240" alt="The LANES page: DRUM, LANE and NOTE"></p>
+
+The DRUMS (the made ones, not the break) over MIDI, each hit on a lane of its own.
+
+| Page | Knob | Setting | What it does |
+| --- | --- | --- | --- |
+| LANES | 1 | DRUM | Where they go, as SLCE |
+| LANES | 2 | LANE | **GM1-GM16**: all on that channel, as General MIDI's notes: kick 36, snare 38, hats 42. **1-3** to **14-16**: a channel each, kick, snare, hats. **OWN**: LANE 2's channels |
+| LANES | 3 | NOTE | The note each sends with a channel each. **AUTO**: 36 for an Analog Rytm on USB HOST, else 60 |
+| LANE 2 | 1-3 | KICK, SNAR, HATS | Each one's channel, while LANE is OWN |
+
+What plays them doesn't matter: the map, FOLO, a turn or a build. DRUM on DRUMS at 0, or a drum's own level at 0, sends
+nothing.
+
 ### GLO: CROW, CROW 2, CROW 3
 
 With USB HOST on (SAVE + SEQ) and a monome crow on the FM-1's USB, directly or on a powered hub:
@@ -357,18 +427,18 @@ All OFF at power-on, so crow's own script plays on until you set one.
 
 ### GLO: ABOUT
 
-The last page: which build this is, and the maker's mark, a herdboy riding an ox home and playing his flute, cut into the
-break's sixteen slices. KNOB 1 right shows the audio's load and the credits;
-right again, a code that opens this manual on your phone. Left goes back.
+The last page: which build this is, the audio's load and the credits. KNOB 1 right shows a code that opens this manual on
+your phone; right again, the maker's mark, a herdboy riding an ox home and playing his flute, cut into the break's
+sixteen slices. Left goes back.
 
-<p align="center"><img src="img/screen-about.png" width="240" alt="ABOUT: the herdboy on his ox, chopped into sixteen slices, under Rinse's name and build number"></p>
+<p align="center"><img src="img/screen-about.png" width="240" alt="ABOUT: the herdboy on his ox, chopped into sixteen slices"></p>
 
 ## MIDI
 
 **In** (USB, and the TRS MIDI IN): the clock, Start and Stop. Notes on the bass's channel (PARTS) play the bass, on
 the pad's hold its chord, and on any other play the slices (12-27 or 36-51). CC 20 up move the sound's knobs in
 order (CHOP 20, ROLL 21, GAPS 22 .. PDCK 51, with ECHO 27 and STUTTER's rate 31, then the drums', DRUM 52 .. HDEC 63); 70-73 are BEND,
-MANY, FLIP and SBND, 74-81 BRKA to KEYS; CC 102-110 hold the moves (THROW to HALF) from 64 up.
+MANY, FLIP and SBND, 74-81 BRKA to KEYS, 82-85 TURN to GAP, 86-95 the pad's RESO, SND, NOTE, OCT, SPRD, PLAY, RATE, GATE, SWEP and SBAR; CC 102-110 hold the moves (THROW to HALF) from 64 up.
 Program changes 1-8 bring in the scenes.
 
 **Out**: the clock if CLK is on, and the slices, bass and pad each where MIDI and PARTS send them.

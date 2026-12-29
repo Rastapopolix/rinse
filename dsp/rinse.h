@@ -68,7 +68,7 @@ typedef struct {
     int32_t slice, at, len;             /* the slice; where in it, and its length, source samples */
     uint32_t fr, rate;                  /* Q16: between samples; source samples an output sample */
     float gain, env, denv;              /* denv: the fade each sample, <0 going, >0 coming, 0 there */
-    uint8_t on, rev, send, key;         /* key: 0 the pattern's, 1 + slice a white key's */
+    uint8_t on, rev, send, key;         /* on: 2, ringing on in halftime; key: 0 the pattern's, 1 + slice a white key's */
 } RnVoice;
 #define RN_VOICES 8
 
@@ -89,11 +89,14 @@ typedef struct {
     volatile uint8_t bt_skip, audition, aud_len, aud_feel;   /* a place just recorded (+ 1): not again this pass; a note to hear, v (0 none) */
     int32_t bt_at;                                      /* the place played last (-1: none) */
     volatile uint8_t chord, ptone, swell, pduck;        /* the pad: 0 .. 4, then 0 .. 20 */
+    volatile uint8_t preso, psound, pnotes, poct, pspread, pplay, prate, pgate, psweep, psbars;   /* its resonance, 0 .. 20; PS_*; notes - 1; octaves + 2; 0 .. 20; PP_*; how often it opens (PP_16) and how long; the sweep's reach, 0 .. 20, and 1 << bars */
+    volatile uint8_t kit_own;                           /* 0: the drums play elsewhere */
     volatile uint8_t kit_level, kit_x, kit_y, kit_fol;  /* the drums: 0 .. 20 (FOLLOW: KIT_*) */
     volatile uint8_t k_kick, k_tune, k_dec, k_hard, k_snare, k_stone, k_hats, k_hdec;     /* 0 .. 20 */
     volatile uint8_t mix[BREAKS], hold, from[3], key_brk; /* how often a step comes from each break, 0 .. 20; for how many steps, 1 << hold; the kicks, snares and hats from (0: the mix, 1 .. 3); the white keys' break */
     volatile int8_t bend, st_bend;      /* semitones: a roll's last hit from its first; STUTTER, a beat held */
     volatile uint8_t bend_many, bend_flip;               /* 0 .. 20 */
+    volatile uint8_t turn, build, bd_hit, bd_gap;        /* TURNS 0 .. 20; BUILD 0 .. 3 = none, 1, 2, 4 bars; snare, kick, both; the silence: 0 .. 3 = none, 1/8, 1/4, 1/2 */
     volatile int8_t tune;               /* semitones, apart from the tempo */
     volatile uint8_t half;              /* HALFTIME */
     volatile uint8_t stutter_div;       /* a stutter's length: 0 .. 4 = 1/8, 1/16, 1/16T, 1/32, 1/64 */
@@ -113,6 +116,10 @@ typedef struct {
     int16_t *echo_mem;
     RnVoice v[RN_VOICES];
     RnStep plan[RN_STEPS];
+    RnStep tn[8];                       /* a turn's steps, the bar's last tn_len (0: none) */
+    uint8_t tn_len, bd_len, bd_at, bd_lvl, bd_sl[2];     /* a build: its bars (0: none), the one now, the break's level to come, its kick and its snare */
+    uint8_t bd_left, bd_part, bd_last, bd_out, hush;     /* 32nds left; quarters, 8ths, 16ths; the silence's; begun; now */
+    int32_t bd_tick; float bd_pat, bd_bass;              /* played last; the chop's and the bass's levels under it */
     uint32_t seed, bars;                /* bars: counted since PLAY */
     uint32_t q8, step, hit, hits;       /* into the step (frames, Q8); the step; its roll hits played, and in all */
     uint32_t key_q8[16], keys_was;
@@ -124,6 +131,7 @@ typedef struct {
     RnBass b;
     RnKit kit;
     Pad pad;
+    int32_t pp_at; uint32_t pp_free;                    /* the pad's PLAY: the 16th it stood on last; its own time while stopped, 16ths Q8 */
     RnNote bline[RN_STEPS];
     int8_t root;                        /* the harmony: the degree the bass and the pad stand on */
     uint32_t bkeys_was, pkeys_was;
@@ -142,6 +150,7 @@ const uint8_t *rinse_ring(uint32_t slice);              /* a slice's six bars (s
 const RinseBreak *rinse_break(uint32_t n);                    /* the break in the image (or the one rinse_use_break gave) */
 void rinse_use_break(Rinse *r, uint32_t n, const RinseBreak *b);    /* another break's slices' kinds (the data: the app copies it) */
 void rinse_block(Rinse *r, float *L, float *R);         /* RN_BLOCK frames */
+const RnStep *rinse_step(const Rinse *r, uint32_t i);   /* what plays on a step: a turn's, or the chop's */
 void rinse_plan(Rinse *r);                              /* the chop from seed, CHOP, ROLLS, GAPS (the same: the same chop) */
 void rinse_pulse(Rinse *r);                             /* a MIDI clock pulse (24 a beat) */
 void rinse_bass(Rinse *r, int note, int slide);         /* a bass note from outside (MIDI); audio's context */

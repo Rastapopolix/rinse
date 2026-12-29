@@ -117,7 +117,7 @@ static int32_t c_polar(int32_t dx, int32_t dy, int32_t *d4)   /* a cell's angle,
  * turning in ACCENT: the value inverted (a box filled), never the name ---- */
 static int kn_list(uint32_t k)                          /* a choice, not an amount */
 {
-    return k == K_EDIT || k == K_BITS || k == K_RATE || k == K_HALF || k == K_KEY || k == K_MOVE || k == K_LINE || k == K_PHRS || k == K_CHORD || k == K_KY || k == K_KFOL || (k >= K_HOLD && k <= K_KEYB) || (k >= K_WHEN && k <= K_SONG) ||
+    return k == K_EDIT || k == K_BITS || k == K_RATE || k == K_HALF || k == K_KEY || k == K_MOVE || k == K_LINE || k == K_PHRS || k == K_CHORD || k == K_KY || k == K_KFOL || (k >= K_HOLD && k <= K_KEYB) || (k >= K_BUILD && k <= K_BGAP) || k == K_PSOUND || k == K_PNOTES || k == K_POCT || k == K_PPLAY || k == K_PRATE || k == K_PSBARS || (k >= K_MP_KIT && k <= K_LN_HCH) || (k >= K_WHEN && k <= K_SONG) ||
            (k >= K_MO_CLOCK && k <= K_CW_WS) || k == K_BT + 3u;
 }
 static uint32_t kn_ratio(uint32_t k)                    /* how far round its dial is, 0 .. 1000 */
@@ -230,7 +230,7 @@ static void draw_chop(void)
                 if (here) { const int now = play && (hp >> 2) + 4u >= in && (hp >> 2) < in + 4u; if (d < top || now) c_px(x, y, now ? C_HOT : INK_BRK); }
                 else if (d < top && (d < 29 * 4 + 2 || d >= top - 4 || c_fill(RN.cls[at], x, y))) c_px(x, y, RN.keys >> sl & 1u ? INK_BRK : DIM_BRK);
             } else if (d < 26 * 4 && d >= 22 * 4) {     /* the chop: a step as it was (thin), another slice (thick), a roll (cut up), left out (nothing) */
-                const RnStep *s = &RN.plan[sl];
+                const RnStep *s = rinse_step(&RN, sl);
                 const int now = play && sl == c_at.step;
                 if (s->gap || in < 6u || in >= 58u) continue;
                 if (s->rolls > 1u && ((in - 6u) * s->rolls * 2u / 52u & 1u)) continue;
@@ -511,8 +511,8 @@ static void draw_score(void)
     const uint32_t play = c_at.play;
     int32_t x, y, hx = (int32_t)c_at.hx;
     uint32_t i, k;
-    for (i = 0; i < RN_STEPS; i++) {                    /* the break, as the chop plays it */
-        const RnStep *s = &RN.plan[i];
+    for (i = 0; i < RN_STEPS; i++) {                    /* the break, as the chop plays it, and a turn over it */
+        const RnStep *s = rinse_step(&RN, i);
         const int32_t x0 = 4 + 7 * (int32_t)i;
         const int now = play && i == c_at.step && !RN.dropped && !RN.mute_brk;
         if (!(i & 7u)) for (y = 53; y < 108; y += 2) c_px(x0 - 1, y, DIM_BRK);
@@ -549,7 +549,7 @@ static void draw_score(void)
         }
     }
     if (RN.pad.keep > 0 && (kn[K_PAD] || RN.pad.track))  /* the pad: its chord, held */
-        for (i = 0; i < (uint32_t)RN.pad.nwant && i < PAD_NOTES; i++) { y = 107 - ((int32_t)RN.pad.want[i] - 36) / 5; if (y < 99) y = 99; if (y > 107) y = 107; for (x = 4; x < 116; x++) if ((x + (int32_t)i) % 3) c_px(x, y, INK_PAD); }
+        for (i = 0; i < (uint32_t)RN.pad.nwant && i < (uint32_t)RN.pad.max && i < PAD_NOTES; i++) { if (!pad_open(&RN.pad, RN.pad.want[i])) continue; y = 107 - ((int32_t)RN.pad.want[i] - 36) / 5; if (y < 99) y = 99; if (y > 107) y = 107; for (x = 4; x < 116; x++) if ((x + (int32_t)i) % 3) c_px(x, y, INK_PAD); }
     else for (x = 4; x < 116; x += 7) c_px(x, 104, DIM_PAD);
     }
     for (y = 52; y < 108; y++) c_px(hx, y, C_HOT);
@@ -630,10 +630,11 @@ static void draw_page(void)
     if (rn_page == PG_SCENE) draw_scenes(); else if (rn_page == PG_SONG) draw_song(); else draw_score();
     if (c_oy) c_foot();
 }
-/* ---- ABOUT: the maker's mark (mark.h) under the name and the build; KNOB 1: who made it, then the manual's QR code ---- */
+/* ---- ABOUT: the build and who made it; KNOB 1: the manual's QR code, then the maker's mark (mark.h) alone, no words on it (Theo 2026-12-29) ---- */
 #include "mark.h"
 #include "about_qr.h"
-static uint8_t ab_words;                                /* 0 the mark, 1 the words, 2 the code, 3 USB HOST's scan (between the last two, while it is on) */
+static uint8_t ab_words;                                /* AB_* */
+enum { AB_WORDS, AB_CODE, AB_MARK, AB_USB };             /* (USB HOST's scan: between the first two, while it is on) */
 #if MELODEE_USB_HOST
 /* ABOUT, KNOB 1 right of the words while USB HOST is on: what the port found, the devices by name, then the platform's scan port by port
  * (usb_host.c uh_diag_line, as Tessera's ABOUT). KNOB 2 scrolls */
@@ -675,10 +676,10 @@ static void draw_about(void)
     int32_t x, y, i;
     const char *next = "KNOB 1 > MANUAL";
 #if MELODEE_USB_HOST
-    if (uh.on) next = "KNOB 1 > USB HOST"; else if (ab_words == 3u) ab_words = 1;
-    if (ab_words == 3u) { draw_about_usb(); return; }
+    if (uh.on) next = "KNOB 1 > USB HOST"; else if (ab_words == AB_USB) ab_words = AB_WORDS;
+    if (ab_words == AB_USB) { draw_about_usb(); return; }
 #endif
-    if (ab_words == 2u) {                               /* dark on light, night or day: six pixels a module, four modules clear round it */
+    if (ab_words == AB_CODE) {                               /* dark on light, night or day: six pixels a module, four modules clear round it */
         const uint16_t light = rn_day ? c_ground : C_HOT, dark = rn_day ? C_HOT : c_ground;
         c_box(4, 9, 3 * ABOUT_QR_N + 24, 3 * ABOUT_QR_N + 24, light);
         for (y = 0; y < ABOUT_QR_N; y++) for (x = 0; x < ABOUT_QR_N; x++)
@@ -686,7 +687,7 @@ static void draw_about(void)
         c_text(1, 1, "MANUAL", 1, INK_BRK);
         return;
     }
-    if (ab_words) {
+    if (ab_words == AB_WORDS) {
         c_text(60 - (6 * 5 - 1), 4, "RINSE", 2, INK_BRK);
         c_text(60 - c_tw(SW_BUILD) / 2, 22, SW_BUILD, 1, C_HOT);
         str_cpy(b, "LOAD ", 8); num(b + 5, (int32_t)(rn_cpu_q8 * 100u >> 8)); str_cpy(b + str_len(b), "%", 2);
@@ -699,19 +700,15 @@ static void draw_about(void)
     }
     for (y = c_oy; y < c_oy + 60; y++)
         for (x = 0; x < C_N; x++) { const uint32_t v = MARK[(y * C_N + x) >> 1] >> (x & 1 ? 4 : 0) & 15u; if (v) c_px(x, y, INK[v]); }
-    x = C_N - 1 - c_tw(SW_BUILD);
-    c_box(0, 0, 31, 9, c_ground); c_text(1, 1, "RINSE", 1, INK_BRK);
-    c_box(x - 1, 0, C_N - x + 1, 9, c_ground); c_text(x, 1, SW_BUILD, 1, DIM_BRK);
-    c_box(71, 10, 49, 9, c_ground); c_text(72, 11, "KNOB 1 >", 1, DIM_BRK);
 }
 static void ab_turn(uint32_t i, int32_t t)               /* ABOUT's KNOB 1, and KNOB 2 on the scan */
 {
 #if MELODEE_USB_HOST
-    if (i == 1u && ab_words == 3u) ab_usb_turn(t, AB_ROWS);
-    if (!i && ab_words == 3u) { ab_words = t > 0 ? 2 : 1; return; }
-    if (!i && uh.on && ab_words == (t > 0 ? 1u : 2u)) { ab_words = 3; ab_top = 0; return; }
+    if (i == 1u && ab_words == AB_USB) ab_usb_turn(t, AB_ROWS);
+    if (!i && ab_words == AB_USB) { ab_words = t > 0 ? AB_CODE : AB_WORDS; return; }
+    if (!i && uh.on && ab_words == (t > 0 ? AB_WORDS : AB_CODE)) { ab_words = AB_USB; ab_top = 0; return; }
 #endif
-    if (!i) ab_words = (uint8_t)(t > 0 ? ab_words + (ab_words < 2u) : ab_words - (ab_words > 0u));
+    if (!i) ab_words = (uint8_t)(t > 0 ? ab_words + (ab_words < AB_MARK) : ab_words - (ab_words > 0u));
 }
 #include "help.c"
 #include "boot.c"
@@ -728,7 +725,7 @@ static void draw_half(int32_t oy)
     }
     cv_begin(240, 120, ux.bg);
     if (rn_page >= PG_BASS && rn_page <= PG_BSTEP) { c_ink = INK_BASS; c_dim = DIM_BASS; }
-    else if (rn_page == PG_PAD) { c_ink = INK_PAD; c_dim = DIM_PAD; }
+    else if (is_pad(rn_page)) { c_ink = INK_PAD; c_dim = DIM_PAD; }
     else if (rn_page >= PG_MIDI) { c_ink = INK_OUT; c_dim = DIM_OUT; }
     else { c_ink = INK_BRK; c_dim = DIM_BRK; }
     if (!boot_done && !c_oy) { boot_t = fm1_ms - boot_ms; boot_done = boot_t >= BOOT_END; }   /* (both halves the same moment) */
