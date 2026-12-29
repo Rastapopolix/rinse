@@ -12,7 +12,7 @@ static void ev_slice(uint32_t slice, float vel);
 static void ev_slice_off(void);
 static void ev_bass(int note, float vel);
 static void ev_bass_off(void);
-static int ev_scene(Rinse *r);                         /* a bar's top: 1, a scene came in */
+static int ev_scene(Rinse *r);                         /* a bar's top: 1, a scene came in; 2, the song is over */
 #else
 #define ev_scene(r) 0
 #define ev_slice(s, v) ((void)0)
@@ -378,7 +378,7 @@ static RN_HOT void rn_steps(Rinse *r)                   /* STEPS: the places the
 static RN_HOT void rn_step_on(Rinse *r)
 {
     r->step = (r->step + 1u) % RN_STEPS;
-    if (r->step % 8u == 0u) { if (ev_scene(r)) r->step = 0; rn_bar(r); }
+    if (r->step % 8u == 0u) { const int e = ev_scene(r); if (e == 2) { r->play = 0; r->step = RN_STEPS - 1u; return; } if (e) r->step = 0; rn_bar(r); }
     r->hit = 0; r->hits = r->plan[r->step].rolls;
     rn_hit(r);
     if (!r->bkeys && r->line != LINE_STEPS && r->bline[r->step].deg != RN_REST)
@@ -400,7 +400,7 @@ static RN_HOT void rn_clock(Rinse *r)
         if (r->sync) { if (r->q8 >= len) r->q8 = len - 1u; }
         else if (r->q8 >= len) { r->q8 -= len; if (r->q8 >= len) r->q8 = 0; rn_step_on(r); }
         if (r->hits > 1u && r->hit + 1u < r->hits && r->q8 >= len / r->hits * (r->hit + 1u)) { r->hit++; rn_hit(r); }
-        if (r->bars) rn_steps(r);
+        if (r->bars && r->play) rn_steps(r);
         kit_clock(r);
     } else if (r->kit.at = -1, r->hits) { rn_fade(r, 0); r->hits = 0; if (!keys) r->head = 255; ev_slice_off(); rinse_bass_off(r); if (!r->pkeys) pad_off(&r->pad); }
     /* STUTTER: the slice sounding, again and again, on its own grid; let go, the pattern is where it would have been */

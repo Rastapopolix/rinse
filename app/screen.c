@@ -117,7 +117,7 @@ static int32_t c_polar(int32_t dx, int32_t dy, int32_t *d4)   /* a cell's angle,
  * turning in ACCENT: the value inverted (a box filled), never the name ---- */
 static int kn_list(uint32_t k)                          /* a choice, not an amount */
 {
-    return k == K_EDIT || k == K_BITS || k == K_RATE || k == K_HALF || k == K_KEY || k == K_MOVE || k == K_LINE || k == K_PHRS || k == K_CHORD || k == K_KY || k == K_KFOL || (k >= K_HOLD && k <= K_KEYB) || k == K_WHEN || k == K_CLR ||
+    return k == K_EDIT || k == K_BITS || k == K_RATE || k == K_HALF || k == K_KEY || k == K_MOVE || k == K_LINE || k == K_PHRS || k == K_CHORD || k == K_KY || k == K_KFOL || (k >= K_HOLD && k <= K_KEYB) || (k >= K_WHEN && k <= K_SONG) ||
            (k >= K_MO_CLOCK && k <= K_CW_WS) || k == K_BT + 3u;
 }
 static uint32_t kn_ratio(uint32_t k)                    /* how far round its dial is, 0 .. 1000 */
@@ -378,6 +378,28 @@ static void draw_scenes(void)                           /* SCENES: the eight, as
         }
     }
 }
+static void draw_song(void)                             /* SONG: its sixteen rows, two lines of eight; in each the scene over its bars; the row playing solid, filling as its bars go by; ROW's framed */
+{
+    const uint32_t n = sg_len();
+    uint32_t i;
+    for (i = 0; i < SG_ROWS; i++) {
+        const int32_t x = 2 + (int32_t)(i & 7u) * 29 / 2, y = 53 + 28 * (int32_t)(i >> 3);
+        const int now = RN.play && kn[K_SONG] && sg_now == i, next = RN.play && sg_ask == i + 1u && (fm1_ms >> 8 & 1u);
+        const uint32_t s = sg_row[i] & 15u;
+        const uint16_t c = s && !sc_has(s - 1u) ? c_dim : c_ink;   /* (an empty scene: passed over) */
+        char b[4];
+        int32_t w;
+        if (i == sg_at || next) c_frame(x, y, 14, 26, C_HOT);
+        if (i >= n) { if (i == n) { c_box(x + 5, y + 10, 4, 4, c_dim); } else c_px(x + 6, y + 12, c_dim); continue; }
+        if (now) {
+            const uint32_t t = sg_bars(i), g = RN.bars > t ? t : RN.bars;
+            c_box(x + 2, y + 2, 10, 10, c_ink);
+            c_box(x + 2, y + 22, (int32_t)(10u * g / t), 2, C_HOT);
+        }
+        b[0] = (char)('0' + s); b[1] = 0; c_text(x + 5, y + 4, b, 1, now ? c_ground : c);
+        num(b, (int32_t)sg_bars(i)); w = c_tw(b); c_text(x + 7 - w / 2, y + 14, b, 1, now ? c_ink : c_dim);
+    }
+}
 static void draw_score(void)
 {
     const uint32_t play = c_at.play;
@@ -492,7 +514,7 @@ static void draw_page(void)
         c_knobs();
         for (i = 0; i < C_N; i += 2u) c_px((int32_t)i, 50, c_dim);
     }
-    if (rn_page == PG_SCENE) draw_scenes(); else draw_score();
+    if (rn_page == PG_SCENE) draw_scenes(); else if (rn_page == PG_SONG) draw_song(); else draw_score();
     if (c_oy) c_foot();
 }
 /* ---- ABOUT: the maker's mark (mark.h) under the name and the build; KNOB 1: who made it, then the manual's QR code ---- */
