@@ -1,0 +1,263 @@
+/* SPDX-License-Identifier: GPL-3.0-only
+ * Copyright (C) 2026 Theo Dainis */
+/* SCENES (EDIT): eight whole sounds, each a part of a tune: every knob of the sound, the chop itself (its seed), your
+ * bass steps, the two mutes. SAVE + one of the first eight white keys keeps what plays there; the key alone brings it in,
+ * at the next 1, 2, 4 or 8 bars (WHEN), counted since the last one came in; stopped, at once. PRESETS, on any page: the
+ * next scene kept. TEMPO, KEY and BITS are the tune's: a scene leaves them alone.
+ *
+ * Kept in one flash sector, SC_AT (0xF9000: Reel, Insular, Carpincho, Achuma, Ferric and Tessera MIDI use it too, so
+ * whoever saved last has it). Another's is never written over without a second press. The image, SC_LEN bytes (the
+ * sector's last 256 stay erased: the update loader reads them as an update record):
+ *     0  "RNS1"   4 a count of saves   8 the CRC-32 of all SC_LEN, this field as 0   12 1   13 the scene kept last (+ 1)
+ *    16  BPM, KEY, BITS   20 the FM-1's own (SC_DEV: WHEN, MIDI, CROW, the look), each the value + 1 (0: none kept)
+ *    52  each break's fingerprint (u16)   58 what its slices start with (2 bits each, A's 16 first)   70 free (0), the song's
+ *   128  the scenes, SC_ONE bytes each:
+ *          0 1: kept   1 how many knobs   2 the mutes (1 break, 2 bass)   4 the seed   8 the knobs, in K_'s order (room for
+ *          96)   104 the steps, u16 each: note 7 bits, length - 1 4, feel 2   360 free (0)
+ * FIXED from the first build that writes it: the sound's knobs keep their order (new ones only before K_SOUNDS), a list's
+ * values keep their numbers. A scene from a build with fewer knobs gets the rest as at power-on.
+ * One copy: a power cut in the 0.05 - 0.3 s of a save can lose them. Written only while stopped (the erase stops the
+ * sound); kept while playing, a scene is safe in RAM and goes to the flash at the next stop. */
+#define SC_AT 0xF9000u
+#define SC_LEN 3840u
+#define SC_N 8u
+#define SC_ONE 448u
+#define SC_0 128u
+#define SC_MAGIC 0x31534E52u                            /* "RNS1" */
+#define SC_KN 8u
+#define SC_ST 104u
+_Static_assert(SC_0 + SC_N * SC_ONE <= SC_LEN, "the scenes fit");
+_Static_assert(SC_KN + K_SOUNDS <= SC_ST && SC_ST + 2u * BT_MAX <= SC_ONE, "a scene's knobs and steps fit");
+static int st_read(uint32_t off, void *dst, uint32_t n);    /* storage_hw.c */
+static uint8_t flash_ok;
+static int sc_erase(uint32_t off);                      /* app.c, after the flash driver */
+static int sc_prog(uint32_t off, const void *src, uint32_t n);
+static uint8_t sc_im[SC_LEN], sc_was[SC_ONE];           /* the scenes (always whole); the one last written over, for UNDO */
+static volatile uint8_t sc_q, sc_now, sc_came, sc_pc;   /* asked for, playing (both + 1); one just came in; asked for by MIDI (+ 1) */
+static uint8_t sc_was_at, sc_dirty, sc_there, sc_ask, sc_told;  /* UNDO's scene + 1; to be written (1 the scenes, 2 the FM-1's own); the sector: SC_* below; a question open (scene + 1); what to say once written */
+static uint32_t sc_ms, sc_ask_ms, sc_stop_ms;
+static char sc_say[12];
+enum { SC_EMPTY, SC_OURS, SC_OTHERS };                  /* what the sector holds */
+static const char *sc_whose = "ANOTHER";
+static const uint8_t SC_DEV[] = {K_WHEN, K_MO_CLOCK, K_MP_SLICE, K_MO_SCH, K_MO_MAP, K_MP_BASS, K_MP_BCH, K_MP_PAD, K_MP_PCH,
+    K_CW_OUT1, K_CW_OUT2, K_CW_OUT3, K_CW_OUT4, K_CW_IN1, K_CW_IN2, K_CW_JF, K_CW_WS, K_CW_JFOCT, K_CW_WSOCT};   /* FIXED: append only */
+enum { SC_DEVS = sizeof SC_DEV, SC_DEV_LEN = 32 };      /* (the look: the last three bytes) */
+_Static_assert(SC_DEVS + 3u <= SC_DEV_LEN, "the FM-1's own fit");
+static uint8_t *sc_slot(uint32_t i) { return sc_im + SC_0 + i * SC_ONE; }
+static int sc_has(uint32_t i) { return i < SC_N && sc_slot(i)[0] == 1u; }
+static uint32_t sc_r32(const uint8_t *p) { return (uint32_t)p[0] | (uint32_t)p[1] << 8 | (uint32_t)p[2] << 16 | (uint32_t)p[3] << 24; }
+static void sc_w32(uint8_t *p, uint32_t v) { p[0] = (uint8_t)v; p[1] = (uint8_t)(v >> 8); p[2] = (uint8_t)(v >> 16); p[3] = (uint8_t)(v >> 24); }
+static uint32_t sc_crc(const uint8_t *p, uint32_t n)    /* zlib's CRC-32; bytes 8 .. 11 as 0 */
+{
+    uint32_t c = 0xFFFFFFFFu, i, j;
+    for (i = 0; i < n; i++) { c ^= i >= 8u && i < 12u ? 0u : p[i]; for (j = 0; j < 8u; j++) c = c & 1u ? (c >> 1) ^ 0xEDB88320u : c >> 1; }
+    return ~c;
+}
+static int sc_tunes(uint32_t k) { return k == K_BPM || k == K_KEY || k == K_BITS; }   /* the tune's, not a scene's */
+
+/* ---- a scene from the sound, and back ---- */
+static void sc_pack(uint8_t *s)
+{
+    uint32_t i;
+    memset(s, 0, SC_ONE);
+    s[0] = 1; s[1] = K_SOUNDS; s[2] = (uint8_t)((RN.mute_brk ? 1u : 0u) | (RN.mute_bass ? 2u : 0u));
+    sc_w32(s + 4, RN.seed);
+    for (i = 0; i < K_SOUNDS; i++) s[SC_KN + i] = kn[i];
+    for (i = 0; i < BT_MAX; i++) {
+        const uint32_t v = RN.bt_note[i] ? (uint32_t)RN.bt_note[i] | ((RN.bt_len[i] - 1u) & 15u) << 7 | (RN.bt_feel[i] & 3u) << 11 : 0u;
+        s[SC_ST + 2u * i] = (uint8_t)v; s[SC_ST + 2u * i + 1u] = (uint8_t)(v >> 8);
+    }
+}
+static void sc_apply(const uint8_t *s)                  /* every value checked. From the audio's interrupt on the bar, or with it held off */
+{
+    uint32_t i;
+    for (i = 0; i < K_SOUNDS; i++) {
+        const uint32_t v = i < s[1] ? s[SC_KN + i] : KN[i].def;
+        if (!sc_tunes(i)) kn[i] = (uint8_t)(v > KN[i].max ? KN[i].max : v);
+        ctl_knob[i] = 0;
+    }
+    for (i = 0; i < BT_MAX; i++) {
+        const uint32_t v = (uint32_t)s[SC_ST + 2u * i] | (uint32_t)s[SC_ST + 2u * i + 1u] << 8, n = v & 127u;
+        RN.bt_note[i] = (uint8_t)(n > BT_TOP ? 0u : n); RN.bt_len[i] = (uint8_t)((v >> 7 & 15u) + 1u); RN.bt_feel[i] = (uint8_t)(v >> 11 & 3u);
+    }
+    RN.mute_brk = s[2] & 1u; RN.mute_bass = s[2] >> 1 & 1u;
+    RN.seed = sc_r32(s + 4); RN.bt_at = -1; RN.bt_skip = 0;
+    RN.bars = 0;                                        /* (EDIT, MOVE, PHRS and WHEN count from here) */
+    kn_apply();
+    rinse_plan(&RN);
+}
+static int ev_scene(Rinse *r)                           /* a bar's top, in the audio (rinse.c rn_step_on): 1, a scene came in: from its first step */
+{
+    const uint32_t q = sc_q;
+    if (!q || r->bars & ((1u << kn[K_WHEN]) - 1u)) return 0;
+    if (sc_has(q - 1u)) { sc_apply(sc_slot(q - 1u)); sc_now = (uint8_t)q; sc_came = 1; }
+    sc_q = 0;
+    return sc_came;
+}
+
+/* ---- the sector ---- */
+static void sc_dev(uint8_t *b)                          /* the FM-1's own, as kept */
+{
+    uint32_t i;
+    memset(b, 0, SC_DEV_LEN);
+    for (i = 0; i < SC_DEVS; i++) {
+        uint32_t v = kn[SC_DEV[i]];
+        if ((SC_DEV[i] == K_CW_IN1 || SC_DEV[i] == K_CW_IN2) && v > K_SOUNDS) v = 0x80u + v - K_SOUNDS;   /* (a move: its own number, however many knobs come before) */
+        b[i] = (uint8_t)(v + 1u);
+    }
+    b[SC_DEV_LEN - 3u] = (uint8_t)(rn_day + 1u); b[SC_DEV_LEN - 2u] = (uint8_t)(rn_look + 1u); b[SC_DEV_LEN - 1u] = (uint8_t)(rn_lights + 1u);
+}
+static uint32_t sc_print(uint32_t n)                    /* a break's fingerprint: its slices' loudness (the kinds kept belong to that break alone) */
+{
+    const uint8_t *p = rinse_break(n)->ring;
+    uint32_t h = 2166136261u, i;
+    for (i = 0; i < BRK_SLICES * BRK_BARS_A_SLICE; i++) h = (h ^ p[i]) * 16777619u;
+    return (h ^ h >> 16) & 0xFFFFu;
+}
+static void sc_seal(void)                               /* the header, for a write */
+{
+    uint32_t i;
+    memset(sc_im + 12, 0, 58);
+    sc_w32(sc_im, SC_MAGIC); sc_w32(sc_im + 4, sc_r32(sc_im + 4) + 1u);
+    sc_im[12] = 1; sc_im[13] = sc_told;
+    sc_im[16] = (uint8_t)(kn[K_BPM] + 1u); sc_im[17] = (uint8_t)(kn[K_KEY] + 1u); sc_im[18] = (uint8_t)(kn[K_BITS] + 1u);
+    sc_dev(sc_im + 20);
+    for (i = 0; i < BREAKS; i++) { const uint32_t h = sc_print(i); sc_im[52u + 2u * i] = (uint8_t)h; sc_im[53u + 2u * i] = (uint8_t)(h >> 8); }
+    for (i = 0; i < BRK_ALL; i++) sc_im[58u + i / 4u] |= (uint8_t)((RN.cls[i] & 3u) << 2u * (i & 3u));
+    sc_w32(sc_im + 8, sc_crc(sc_im, SC_LEN));
+}
+static int sc_put(void)                                 /* written and read back; 1: right */
+{
+    uint8_t b[128];
+    uint32_t tries, i, j;
+    for (tries = 0; tries < 2u; tries++) {
+        fm1_wdt_feed();
+        if (sc_erase(SC_AT) || sc_prog(SC_AT, sc_im, SC_LEN)) continue;
+        for (i = 0; i < SC_LEN; i += sizeof b) {
+            if (st_read(SC_AT + i, b, sizeof b)) break;
+            for (j = 0; j < sizeof b && b[j] == sc_im[i + j]; j++) {}
+            if (j < sizeof b) break;
+        }
+        if (i >= SC_LEN) return 1;
+    }
+    return 0;
+}
+static uint8_t sc_dev_was[SC_DEV_LEN];                  /* the FM-1's own as written, and as they were a moment ago */
+static void sc_boot(void)                               /* after the settings' power-on values: what was kept */
+{
+    uint32_t i, m;
+    sc_there = SC_EMPTY; sc_now = sc_q = sc_dirty = sc_ask = sc_was_at = sc_told = 0;
+    if (!flash_ok || st_read(SC_AT, sc_im, SC_LEN)) { memset(sc_im, 0, SC_LEN); sc_dev(sc_dev_was); return; }
+    m = sc_r32(sc_im);
+    if (m == SC_MAGIC && sc_r32(sc_im + 8) == sc_crc(sc_im, SC_LEN)) {
+        sc_there = SC_OURS;
+        if (sc_im[16] && sc_im[16] - 1u <= KN[K_BPM].max) kn[K_BPM] = (uint8_t)(sc_im[16] - 1u);
+        if (sc_im[17] && sc_im[17] - 1u <= KN[K_KEY].max) kn[K_KEY] = (uint8_t)(sc_im[17] - 1u);
+        if (sc_im[18] && sc_im[18] - 1u <= KN[K_BITS].max) kn[K_BITS] = (uint8_t)(sc_im[18] - 1u);
+        for (i = 0; i < SC_DEVS; i++) {
+            const uint32_t k = SC_DEV[i];
+            uint32_t v = sc_im[20u + i];
+            if (!v--) continue;
+            if ((k == K_CW_IN1 || k == K_CW_IN2) && v >= 0x80u) v = v - 0x80u + K_SOUNDS;
+            if (v <= KN[k].max) kn[k] = (uint8_t)v;
+        }
+        { const uint8_t *l = sc_im + 20u + SC_DEV_LEN - 3u; if (l[0]) rn_day = l[0] > 1u; if (l[1] && l[1] - 1u < (uint32_t)LOOKS) rn_look = (uint8_t)(l[1] - 1u); if (l[2] && l[2] - 1u < (uint32_t)LIGHTS_N) rn_lights = (uint8_t)(l[2] - 1u); look_set(); }
+        for (i = 0; i < BRK_ALL; i++) {
+            const uint32_t n = i / BRK_SLICES, c = sc_im[58u + i / 4u] >> 2u * (i & 3u) & 3u;
+            if (((uint32_t)sc_im[52u + 2u * n] | (uint32_t)sc_im[53u + 2u * n] << 8) == sc_print(n) && c < 3u) RN.cls[i] = (uint8_t)c;
+        }
+        kn_apply();
+        sc_told = sc_im[13];                            /* the scene kept last: it starts there */
+        if (sc_told && sc_has(sc_told - 1u)) { sc_apply(sc_slot(sc_told - 1u)); sc_now = sc_told; } else { sc_told = 0; rinse_plan(&RN); }
+    } else {
+        for (i = 0; i < 64u && sc_im[i] == 0xFFu; i++) {}
+        if (i < 64u && m != SC_MAGIC) {                 /* (its own damaged one reads as empty) */
+            sc_there = SC_OTHERS;
+            sc_whose = m == 0x31504C52u ? "REEL" : m == 0x314D4E49u ? "INSULAR" : m == 0x31524143u ? "CARPINCHO" : m == 0x31484341u ? "ACHUMA" : m == 0x31524546u ? "FERRIC" : "ANOTHER";
+        }
+        memset(sc_im, 0, SC_LEN);
+    }
+    sc_dev(sc_dev_was);
+}
+
+/* ---- the panel's ---- */
+static void sc_tell(const char *a, uint32_t i, const char *b) { str_cpy(sc_say, a, sizeof sc_say); if (i < SC_N) { const uint32_t n = str_len(sc_say); sc_say[n] = (char)('1' + i); sc_say[n + 1u] = 0; } str_cpy(sc_say + str_len(sc_say), b, sizeof sc_say - str_len(sc_say)); say(sc_say); }
+static void sc_go(uint32_t i)                           /* a scene: on the bar, or stopped, now */
+{
+    uint32_t f;
+    if (!sc_has(i)) { sc_tell("", i, " EMPTY"); return; }
+    if (RN.play) { sc_q = (uint8_t)(i + 1u); sc_tell("NEXT: ", i, ""); return; }
+    f = irq_save(); sc_apply(sc_slot(i)); sc_q = 0; sc_now = (uint8_t)(i + 1u); sc_came = 1; irq_restore(f);
+    sc_tell("SCENE ", i, "");
+}
+static int sc_mine(uint32_t i)                          /* may the sector be written? Another firmware's: the same press again within 4 s says yes */
+{
+    if (sc_there != SC_OTHERS) return 1;
+    if (sc_ask == i + 1u && fm1_ms - sc_ask_ms < 4000u) { sc_there = SC_EMPTY; sc_ask = 0; return 1; }
+    sc_ask = (uint8_t)(i + 1u); sc_ask_ms = fm1_ms;
+    return 0;
+}
+static int sc_asking(void) { return sc_ask && fm1_ms - sc_ask_ms < 4000u; }
+static void sc_mark(uint32_t what) { sc_dirty |= (uint8_t)what; sc_ms = fm1_ms; }
+static void sc_keep(uint32_t i)                         /* SAVE + a key: what plays, kept there */
+{
+    if (!sc_mine(i)) return;
+    memcpy(sc_was, sc_slot(i), SC_ONE); sc_was_at = (uint8_t)(i + 1u);
+    { uint32_t f = irq_save(); sc_pack(sc_slot(i)); sc_now = sc_told = (uint8_t)(i + 1u); irq_restore(f); }
+    sc_mark(1);
+    sc_tell("", i, !flash_ok ? " NO FLASH" : RN.play ? " ON STOP" : " KEPT");
+}
+static void sc_undo(void)                               /* SAVE + OCT- on SCENES: the scene kept over, or cleared, back; again, forward */
+{
+    uint32_t i, at = sc_was_at, f;
+    uint8_t *s;
+    if (!at) { say("NONE"); return; }
+    s = sc_slot(at - 1u);
+    f = irq_save();
+    for (i = 0; i < SC_ONE; i++) { const uint8_t v = s[i]; s[i] = sc_was[i]; sc_was[i] = v; }
+    irq_restore(f);
+    sc_mark(1); sc_tell("", at - 1u, " BACK");
+}
+static void sc_clear_turn(int32_t t)                    /* CLR: right asks, right again within 2 s empties the scene playing */
+{
+    static uint32_t ask, at;
+    const uint32_t n = sc_now;
+    if (t < 0 || !n || !sc_has(n - 1u)) { ask = 0; if (t > 0) say("NONE"); return; }
+    if (fm1_ms - at < 250u && ask) { at = fm1_ms; return; }   /* (one turn is one answer) */
+    if (!ask || ask != n || fm1_ms - at > 2000u) { ask = n; at = fm1_ms; sc_tell("CLEAR ", n - 1u, "?"); return; }
+    ask = 0;
+    if (!sc_mine(n - 1u)) return;
+    memcpy(sc_was, sc_slot(n - 1u), SC_ONE); sc_was_at = (uint8_t)n;
+    { uint32_t f = irq_save(); memset(sc_slot(n - 1u), 0, SC_ONE); sc_now = 0; if (sc_q == n) sc_q = 0; irq_restore(f); }
+    if (sc_told == n) sc_told = 0;
+    sc_mark(1); sc_tell("", n - 1u, " CLEARED");
+}
+static void sc_step(int32_t t)                          /* PRESETS: the next scene kept, or the one before */
+{
+    int32_t i = (int32_t)(sc_q ? sc_q : sc_now) - 1, n;
+    if (i < 0) i = t > 0 ? -1 : (int32_t)SC_N;
+    for (n = 0; n < (int32_t)SC_N; n++) { i += t > 0 ? 1 : -1; if (i < 0) i = SC_N - 1; if (i >= (int32_t)SC_N) i = 0; if (sc_has((uint32_t)i)) { sc_go((uint32_t)i); return; } }
+    say("NO SCENES");
+}
+static void sc_frame(void)                              /* every frame: what the audio did, and the writing, while stopped */
+{
+    static uint8_t near_[SC_DEV_LEN];
+    static uint32_t moved;
+    uint8_t d[SC_DEV_LEN];
+    uint32_t i;
+    if (sc_came) { sc_came = 0; bt_undo_n = 0; if (bt_pos >= bt_n()) bt_pos = 0; }
+    if (sc_pc) { i = sc_pc - 1u; sc_pc = 0; if (sc_has(i)) sc_go(i); }
+    if (RN.play) { sc_stop_ms = fm1_ms; }
+    if (!RN.play && sc_q) { i = sc_q - 1u; sc_q = 0; sc_go(i); }    /* (stopped before its bar) */
+    if (!flash_ok) return;
+    sc_dev(d);                                          /* the FM-1's own (MIDI, CROW, the look): kept by themselves once Rinse has the sector, when they rest */
+    for (i = 0; i < SC_DEV_LEN && d[i] == near_[i]; i++) {}
+    if (i < SC_DEV_LEN) { memcpy(near_, d, SC_DEV_LEN); moved = fm1_ms; }
+    for (i = 0; i < SC_DEV_LEN && d[i] == sc_dev_was[i]; i++) {}
+    if (i < SC_DEV_LEN && sc_there == SC_OURS && fm1_ms - moved > 3000u) sc_dirty |= 2u;
+    if (!sc_dirty || RN.play || fm1_ms - sc_stop_ms < 1200u || fm1_ms - sc_ms < 300u || RN.keys || RN.bkeys || RN.pkeys) return;   /* (the tails out first) */
+    i = sc_dirty; sc_dirty = 0;
+    sc_seal();
+    if (sc_put()) { sc_there = SC_OURS; memcpy(sc_dev_was, sc_im + 20, SC_DEV_LEN); if (i & 1u && fm1_ms - sc_ms > 1500u) say("SAVED"); }
+    else { say("NOT SAVED"); sc_there = SC_EMPTY; memcpy(sc_dev_was, d, SC_DEV_LEN); }
+}

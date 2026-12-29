@@ -13,7 +13,6 @@
 /* the looks, Tessera's (tools/gen_ui_palettes.py): four sets of inks, a part each, and six of one ink; each on black (NIGHT)
  * or in its paper inks (DAY). In the order break, bass, pad, MIDI and crow; then ACCENT, in one ink that ink. A dim is worked
  * out, two thirds of the way from the ground. SAVE + GLO: NIGHT or DAY, SAVE + OCT+: the inks, as on Reel. */
-enum { LOOKS = 10 };
 static const char *const LOOK_NAME[2][LOOKS] = {{"MOSAIC", "SUNSET", "OCEAN", "NEON", "YELLOW", "WHITE", "GREEN", "BLUE", "PINK", "LILAC"},
     {"MOSAIC", "SUNSET", "OCEAN", "NEON", "YELLOW", "BLACK", "GREEN", "BLUE", "PINK", "LILAC"}};   /* (WHITE on paper is BLACK, as Tessera's) */
 static const uint32_t LOOK[2][LOOKS][5] = {
@@ -23,7 +22,6 @@ static const uint32_t LOOK[2][LOOKS][5] = {
     {{0x643C08u, 0x8C102Eu, 0x1E328Cu, 0x105422u, 0x222222u}, {0x643C08u, 0x8C102Eu, 0x642882u, 0x222222u, 0x222222u},
      {0x1E328Cu, 0x642882u, 0x005054u, 0x105422u, 0x222222u}, {0x005054u, 0x642882u, 0x105422u, 0x643C08u, 0x222222u},
      {0x643C08u}, {0x000000u}, {0x105422u}, {0x1E328Cu}, {0x8C102Eu}, {0x642882u}}};
-static uint8_t rn_day, rn_look;
 static uint16_t c_inks[10], c_ground;                   /* each part's ink and its dim, ACCENT's; the ground: in the canvas's byte order */
 static uint16_t look_565(uint32_t c) { return (uint16_t)RGB(c >> 16 & 255u, c >> 8 & 255u, c & 255u); }
 static uint32_t look_dim(uint32_t c, uint32_t g)
@@ -119,7 +117,7 @@ static int32_t c_polar(int32_t dx, int32_t dy, int32_t *d4)   /* a cell's angle,
  * turning in ACCENT: the value inverted (a box filled), never the name ---- */
 static int kn_list(uint32_t k)                          /* a choice, not an amount */
 {
-    return k == K_EDIT || k == K_BITS || k == K_RATE || k == K_HALF || k == K_KEY || k == K_MOVE || k == K_LINE || k == K_PHRS || k == K_CHORD || k == K_KY || k == K_KFOL || (k >= K_HOLD && k <= K_KEYB) ||
+    return k == K_EDIT || k == K_BITS || k == K_RATE || k == K_HALF || k == K_KEY || k == K_MOVE || k == K_LINE || k == K_PHRS || k == K_CHORD || k == K_KY || k == K_KFOL || (k >= K_HOLD && k <= K_KEYB) || k == K_WHEN || k == K_CLR ||
            (k >= K_MO_CLOCK && k <= K_CW_WS) || k == K_BT + 3u;
 }
 static uint32_t kn_ratio(uint32_t k)                    /* how far round its dial is, 0 .. 1000 */
@@ -356,6 +354,30 @@ static void draw_kit(int32_t hx)                        /* the DRUMS: three lane
         }
     }
 }
+static void draw_scenes(void)                           /* SCENES: the eight, as on the keys' first eight; in each, its break, drums, bass and pad as bars; the one playing solid at the top, the next blinking */
+{
+    static const uint8_t LV[4] = {K_BREAK, K_KIT, K_BASS, K_PAD};
+    uint32_t i, j;
+    if (sc_asking()) {                                  /* another firmware's presets are there */
+        static const char *const Q[4] = {0, "SAVED HERE TOO.", "SAME KEY AGAIN:", "RINSE REPLACES IT"};
+        for (i = 0; i < 4u; i++) { const char *t = i ? Q[i] : sc_whose; c_text(60 - c_tw(t) / 2, 56 + 12 * (int32_t)i, t, 1, i ? c_ink : C_HOT); }
+        return;
+    }
+    for (i = 0; i < SC_N; i++) {
+        const int32_t x = 2 + 29 * (int32_t)(i & 3u), y = 53 + 28 * (int32_t)(i >> 2);
+        const uint8_t *s = sc_slot(i), *v = s + SC_KN;
+        const int now = sc_now == i + 1u, next = sc_q == i + 1u;
+        char b[2] = {(char)('1' + i), 0};
+        if (!sc_has(i)) { c_px(x, y, c_dim); c_px(x + 26, y, c_dim); c_px(x, y + 25, c_dim); c_px(x + 26, y + 25, c_dim); c_text(x + 11, y + 10, b, 1, c_dim); continue; }
+        if (next ? (fm1_ms >> 8 & 1u) : 1u) c_frame(x, y, 27, 26, next ? C_HOT : now ? c_ink : c_dim);
+        if (now) { c_box(x, y, 27, 10, c_ink); c_text(x + 3, y + 2, b, 1, c_ground); } else c_text(x + 3, y + 2, b, 1, next ? C_HOT : c_ink);
+        for (j = 0; j < 4u; j++) {
+            const uint16_t c = j < 2u ? INK_BRK : j == 2u ? INK_BASS : INK_PAD;
+            const int32_t h = (j == 0u && s[2] & 1u) || (j == 2u && s[2] & 2u) ? 0 : (v[LV[j]] * 11 + 10) / 20;
+            c_box(x + 3 + 6 * (int32_t)j, y + 23 - h, 4, h + 1, c);
+        }
+    }
+}
 static void draw_score(void)
 {
     const uint32_t play = c_at.play;
@@ -470,7 +492,7 @@ static void draw_page(void)
         c_knobs();
         for (i = 0; i < C_N; i += 2u) c_px((int32_t)i, 50, c_dim);
     }
-    draw_score();
+    if (rn_page == PG_SCENE) draw_scenes(); else draw_score();
     if (c_oy) c_foot();
 }
 /* ---- ABOUT: the maker's mark (mark.h) under the name and the build; KNOB 1: who made it, then the manual's QR code ---- */
