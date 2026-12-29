@@ -28,7 +28,7 @@ static const char *const H_PAGE[PAGES] = {
     "CROW'S FOUR OUTPUTS. ALL OFF, CROW RUNS ITS OWN SCRIPT. SAVE + SEQ TURNS THE USB HOST ON.",
     "CROW'S TWO INPUTS, AND JUST FRIENDS AND W/ PLAYED OVER CROW'S II.",
     "THE OCTAVES OF JUST FRIENDS AND W/.",
-    "THIS BUILD, AND WHO MADE IT. KNOB 1 RIGHT: THE CREDITS, THEN A CODE THAT OPENS THE MANUAL ON A PHONE."};
+    "THIS BUILD, AND WHO MADE IT. KNOB 1 RIGHT: A CODE THAT OPENS THE MANUAL ON A PHONE, THEN THE MAKER'S MARK."};
 #define H_MIDI_TO "LOCAL IS RINSE'S OWN SOUND. ALL, OR A DEVICE: MIDI ALONE. WITH A + BOTH."
 #define H_OUT "OFF, A PULSE ON THE CLOCK, BEAT, BAR, KICK, SNARE, HATS, SLICE OR BASS NOTE, OR THE PITCH OF THE ROOT OR THE BASS."
 #define H_IN "WHAT THIS INPUT MOVES: ANY KNOB OF THE SOUND, OR A MOVE HELD."
@@ -112,7 +112,7 @@ static RnCard h_card(uint32_t id)
             rn_page >= PG_BASS && rn_page < PG_BSTEP ? (RnCard){"WHITE KEYS", "THE BASS. WITH REC ON, INTO THE STEPS."} :
             (RnCard){"WHITE KEYS", "THE 16 SLICES, OVER THE CHOP. HELD, ONE REPEATS EVERY EIGHTH."};
     if (id) {
-        const RnCard c = rn_page == PG_ABOUT ? id == 3u ? (RnCard){"KNOB 1", "THE MARK, THE CREDITS, THEN THE MANUAL'S CODE."} : (RnCard)H_NONE : H_KNOB[page_knob(id - 3u)];
+        const RnCard c = rn_page == PG_ABOUT ? id == 3u ? (RnCard){"KNOB 1", "THE CREDITS, THE MANUAL'S CODE, THEN THE MAKER'S MARK."} : (RnCard)H_NONE : H_KNOB[page_knob(id - 3u)];
         return c.name[0] ? c : (RnCard){"NO KNOB", c.says};
     }
     return (RnCard){PAGE_NAME[rn_page], H_PAGE[rn_page]};

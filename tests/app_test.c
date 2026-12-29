@@ -113,10 +113,10 @@ enum { PINK_ = 0xD6FA, HOT_ = 0x9EF7, DIM_PINK_ = 0xCEA9 };    /* (as the canvas
       rn_look = 0; rn_day = argc > 1; look_set(); rn_page = (uint8_t)page; run(60); }
     press(BTN_GLO); shot("midi"); press(BTN_GLO); ok(rn_page == PG_PARTS, "GLO twice: PARTS"); shot("parts"); press(BTN_GLO); turn(2, 4); turn(3, 8); turn(4, 9); turn(5, 10); shot("crow"); press(BTN_GLO); turn(2, 1); turn(3, K_SOUNDS + 1); turn(4, 1); turn(5, 2); shot("crow2");
     memset(kn + K_CW_OUT1, 0, 8);
-    press(BTN_GLO); ok(rn_page == PG_CROW3, "GLO: CROW 3"); press(BTN_GLO); ok(rn_page == PG_ABOUT, "GLO: ABOUT"); shot("about");
-    { int off = 0, lit = 0, k0 = kn[K_BT]; for (int y = 20; y < 120; y++) for (int x = 0; x < 120; x++) { uint32_t v = MARK[(y * 120 + x) >> 1] >> (x & 1 ? 4 : 0) & 15; uint16_t c = scr[2 * y * 240 + 2 * x]; lit += v != 0; off += (v != 0) != (c != 0) || c != scr[(2 * y + 1) * 240 + 2 * x + 1]; }
-      ok(!off && lit > 3000, "  the mark, cell for cell");
-      turn(2, 1); ok(ab_words == 1, "  KNOB 1 right: who made it"); shot("about2"); turn(3, 3); turn(4, 3); turn(5, 3); ok(kn[K_BT] == k0 && !kn[K_X1], "  KNOB 2-4: nothing"); turn(2, 1); ok(ab_words == 2, "  right again: the manual's code"); shot("about-qr"); turn(2, 1); ok(ab_words == 2, "  and no further"); turn(2, -1); turn(2, -1); ok(!ab_words, "  left: the mark"); }
+    press(BTN_GLO); ok(rn_page == PG_CROW3, "GLO: CROW 3"); press(BTN_GLO); ok(rn_page == PG_ABOUT && ab_words == AB_WORDS, "GLO: ABOUT, on who made it"); shot("about2");
+    { int off = 0, lit = 0, k0 = kn[K_BT]; turn(3, 3); turn(4, 3); turn(5, 3); ok(kn[K_BT] == k0 && !kn[K_X1], "  KNOB 2-4: nothing"); turn(2, 1); ok(ab_words == AB_CODE, "  KNOB 1 right: the manual's code"); shot("about-qr"); turn(2, 1); ok(ab_words == AB_MARK, "  right again: the mark"); shot("about"); for (int y = 0; y < 120; y++) for (int x = 0; x < 120; x++) { uint32_t v = MARK[(y * 120 + x) >> 1] >> (x & 1 ? 4 : 0) & 15; uint16_t c = scr[2 * y * 240 + 2 * x]; lit += v != 0; off += (v != 0) != (c != 0) || c != scr[(2 * y + 1) * 240 + 2 * x + 1]; }
+      ok(!off && lit > 3000, "  the mark, cell for cell, and nothing over it");
+      turn(2, 1); ok(ab_words == AB_MARK, "  and no further"); turn(2, -1); turn(2, -1); ok(ab_words == AB_WORDS, "  left: back"); turn(2, 1); turn(2, 1); press(BTN_HOME); page_to(PG_ABOUT); ok(ab_words == AB_WORDS, "  opened again: from the first"); }
     press(BTN_GLO); ok(rn_page == PG_MIDI, "GLO: round to MIDI");
     /* MIDI out: play 4 bars and read what leaves */
     /* the pages: SELECT stays in the button's and stops at the ends; a button comes back to the page it was left on, HOME to CHOP */
@@ -176,10 +176,10 @@ enum { PINK_ = 0xD6FA, HOT_ = 0x9EF7, DIM_PINK_ = 0xCEA9 };    /* (as the canvas
       ok(good, "LIGHTS: SAVE + LFO, the buttons, then the keys too; the page stays"); }
     ok(!writes, "nothing written to the flash");
     /* USB HOST on: its scan between the words and the code (Theo, 29 Dec: the port's state on every firmware) */
-    { char l[25]; rn_page = PG_ABOUT; ab_words = 1; uh.on = 1; turn(2, 1); ok(ab_words == 3, "ABOUT, the host on: KNOB 1 to USB HOST's scan");
+    { char l[25]; rn_page = PG_ABOUT; ab_words = AB_WORDS; uh.on = 1; turn(2, 1); ok(ab_words == AB_USB, "ABOUT, the host on: KNOB 1 to USB HOST's scan");
       ok(ab_usb_line(0, l) && !strcmp(l, "NOTHING FOUND"), "  nothing plugged in");
       memcpy(uh_d[0].name, "EP-40 RIDDIM", 13); uh_d[0].addr = 1; uh_dg.root = UH_R_HUB; uh_dg.root_cls = 9; uh_dg.ports[0] = uh_dg.nbr[0] = 4; for (int i = 0; i < 4; i++) { uh_dg.res[0][i] = i ? UH_R_EMPTY : UH_R_MIDI; uh_dg.st[0][i] = 0x103; } uh_dg.ports[1] = uh_dg.nbr[1] = 4; for (int i = 0; i < 4; i++) uh_dg.res[1][i] = UH_R_EMPTY; run(120); ok(ab_usb_line(0, l) && !strcmp(l, "1 EP-40 RIDDIM"), "  a device: its name first"); shot("about-usb");
-      for (int i = 0; i < 50; i++) turn(3, 1); ok(ab_top + (ab_usb_lines() > AB_ROWS ? AB_ROWS : 0u) == (ab_usb_lines() > AB_ROWS ? ab_usb_lines() : 0u), "  KNOB 2 scrolls, to the end"); turn(2, 1); ok(ab_words == 2, "  on: the code"); turn(2, -1); ok(ab_words == 3 && !ab_top, "  back: the scan, from its top");
-      uh.on = 0; uh_d[0].addr = 0; memset(uh_d[0].name, 0, sizeof uh_d[0].name); run(120); ok(ab_words == 1, "  the host off: the words"); turn(2, 1); ok(ab_words == 2, "  and straight to the code"); }
+      for (int i = 0; i < 50; i++) turn(3, 1); ok(ab_top + (ab_usb_lines() > AB_ROWS ? AB_ROWS : 0u) == (ab_usb_lines() > AB_ROWS ? ab_usb_lines() : 0u), "  KNOB 2 scrolls, to the end"); turn(2, 1); ok(ab_words == AB_CODE, "  on: the code"); turn(2, -1); ok(ab_words == AB_USB && !ab_top, "  back: the scan, from its top");
+      uh.on = 0; uh_d[0].addr = 0; memset(uh_d[0].name, 0, sizeof uh_d[0].name); run(120); ok(ab_words == AB_WORDS, "  the host off: the words"); turn(2, 1); ok(ab_words == AB_CODE, "  and straight to the code"); }
     printf("%d checks, %d failed\n", checks, fails); return fails != 0;
 }
