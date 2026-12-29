@@ -33,8 +33,10 @@ void *memcpy(void *d, const void *s, unsigned n);
 #define SW_HOT
 #endif
 
+#ifndef SR                      /* (a host at another rate sets SR and DR: Andamento's 48 kHz) */
 #define SR      44100.0f        /* output rate */
 #define DR      22050.0f        /* the delay's rate: half, as on the FM-1 (RAM and time) */
+#endif
 #define BLOCK   32              /* control rate: modulation once a block */
 #define PI      3.14159265f
 #define TWO_PI  6.28318531f

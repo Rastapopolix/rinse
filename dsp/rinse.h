@@ -10,7 +10,9 @@
 #define RN_HOT
 #endif
 #define RN_BLOCK 32
+#ifndef RN_SR                                           /* (another rate: Andamento's 48000) */
 #define RN_SR 44100
+#endif
 #define RN_STEPS 16u                    /* the pattern: 2 bars of eighths, a slice a step */
 #define RN_ECHO 16384u                  /* the echo: 0.74 s at 22.05 kHz, mono */
 
