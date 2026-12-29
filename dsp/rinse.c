@@ -270,6 +270,11 @@ void rinse_init(Rinse *r, const uint8_t *data, int16_t *echo_mem)
 /* ---- voices ---- */
 #define FADE_IN (1.0f / 14.0f)                          /* 0.3 ms: a slice starts a little before its hit, so none is lost */
 #define FADE_OUT (-1.0f / 96.0f)                        /* 2.2 ms */
+/* HALFTIME's tail: a slice fills half its step, so from its end it rings on to the next one, back and forth over its last
+ * third (past the 16th in its middle), dying away */
+#define TAIL_END (BRK_SLICE - 40)                       /* (just before the next slice's hit) */
+#define TAIL_SPAN (BRK_SLICE / 3)
+#define TAIL_DIE (3.0f / (float)BRK_SLICE)              /* a source sample: -26 dB over a slice's length */
 RN_INLINE uint32_t rn_len(const Rinse *r)               /* a step: frames, Q8 */
 {
     return r->f16 * ((r->half != 0) != (r->h_half != 0) ? 4u : 2u);
@@ -332,7 +337,7 @@ static RN_HOT void rn_hit(Rinse *r)                     /* the pattern's step, o
         for (i = 0; i < RN_VOICES; i++) {
             RnVoice *v = &r->v[i];
             int32_t off = v->at - BRK_SLICE;
-            if (v->on && !v->key && !v->rev && !v->send && v->denv >= 0.0f && v->rate == rate && off > -64 && off < 64 &&
+            if (v->on == 1u && !v->key && !v->rev && !v->send && v->denv >= 0.0f && v->rate == rate && off > -64 && off < 64 &&
                 (((uint32_t)v->slice + 1u) % BRK_SLICES | ((uint32_t)v->slice & ~15u)) == slice) { v->slice = (int32_t)slice; v->at = off; return; }
         }
     rn_start(r, slice, rate, rev, 0, send, 1.0f);
@@ -454,10 +459,21 @@ static RN_HOT void rn_voice(Rinse *r, RnVoice *v, float *mix, float *send, float
     const uint8_t *d = r->data + brk * BRK_N;           /* (its own break: the ends below go round in it) */
     const float g = v->gain, sg = v->send ? 1.0f : 0.0f;
     const int32_t fade = (int32_t)(96u * rate >> 16);
+    if (v->on == 1u && !v->key && !v->rev && denv >= 0.0f && at < TAIL_END && at + (int32_t)(RN_BLOCK * rate >> 16) + 1 >= TAIL_END && r->play && (r->half != 0) != (r->h_half != 0)) {
+        const uint32_t step = rn_len(r), left = step > r->q8 ? (step - r->q8) >> 8 : 0u;
+        if ((float)left * (float)rate * (1.0f / 65536.0f) > 240.0f) v->on = 2;     /* (at TUNE -12 it fills the step, and may run on) */
+    }
+    const int tail = v->on == 2u;
+    const float die = 1.0f - TAIL_DIE * (float)rate * (1.0f / 65536.0f);
     for (i = 0; i < RN_BLOCK; i++) {
         /* its own end: it runs on into the next slice only if the next step takes it over (a block's grace) */
-        if (at >= len + 80 - fade && denv >= 0.0f) denv = FADE_OUT;
+        if (at >= len + 80 - fade && denv >= 0.0f && !tail) denv = FADE_OUT;
         int32_t p = v->rev ? base + len - 1 - at : base + at, q = v->rev ? p - 1 : p + 1;
+        if (tail && at >= TAIL_END) {
+            const int32_t in = (at - TAIL_END) % (2 * TAIL_SPAN), back = in < TAIL_SPAN;
+            p = base + TAIL_END - (back ? in : 2 * TAIL_SPAN - in); q = back ? p - 1 : p + 1;
+            env *= die;
+        }
         if (p < 0) p += BRK_N; else if (p >= BRK_N) p -= BRK_N;
         if (q < 0) q += BRK_N; else if (q >= BRK_N) q -= BRK_N;
         float a = rn_mu[d[p]], x = a + (rn_mu[d[q]] - a) * (float)fr * (1.0f / 65536.0f);
