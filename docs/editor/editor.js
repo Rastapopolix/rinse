@@ -68,7 +68,7 @@ function setLoop(l) {
 }
 const tell = (l) => l.whole ? `The whole file is the loop: ${l.bars === 1 ? "one bar" : "two bars"} at ${l.bpm.toFixed(1)} BPM.`
   : `Found ${l.bars === 1 ? "one bar" : "two bars"} at ${l.bpm.toFixed(1)} BPM, ${l.from.toFixed(2)} to ${l.to.toFixed(2)} s.`;
-const WRONG = "Wrong tempo? Type the right one in TEMPO.";
+const WRONG = "Wrong tempo? Type the right one in TEMPO, or drag it up or down.";
 function guessLoop(o = {}) {                         // -> what it found, in words
   placed = false;
   const l = findLoop(an, { bars: bars(), ...o });
@@ -318,11 +318,45 @@ $("bars").addEventListener("change", () => {
 $("bpm").addEventListener("change", () => {          // a tempo typed: from the start handle if it was placed, else the best loop at it
   const v = Number($("bpm").value.replace(",", "."));
   if (!src) return;
+  if (v.toFixed(1) === (bars() * 240 / loopLen()).toFixed(1)) { showTempo(); return; }   // (as it is already: dragged, or by the arrows)
   if (!(v >= 40 && v <= 300)) { say("A tempo is 40 to 300 BPM."); showTempo(); return; }
   const l = findLoop(an, { bars: bars(), bpm: v, from: placed ? marks[0] : null });
   if (!l) { say(`${bars() === 1 ? "One bar" : "Two bars"} at ${v} BPM won't fit${placed ? " after the start handle" : " in this recording"}.`); showTempo(); return; }
   setLoop(l); rebuild(); draw();
   say(placed ? `The loop ends ${l.to.toFixed(2)} s, for ${v} BPM from your start.` : tell(l));
+});
+/* TEMPO dragged, as in Live: up is faster, Shift finer; the start stays and the end moves, heard at once in LOOP IT. A click types. */
+function tempoTo(v, done) {                          // -> the tempo it could have: the loop can't end after the recording
+  const a = marks[0], n = bars() * 240, len = fileLen();
+  v = Math.max(40, Math.min(300, v));
+  if (a + n / v > len) v = Math.min(300, n / (len - a));
+  place(a, Math.min(len, a + n / v), done);
+  const b = marks[S()], w = view[1] - view[0];
+  if (b > view[1]) setView(view[0], Math.min(len, b + w * 0.03));   // (the end stays in sight)
+  draw();
+  if (done) say(`${$("bpm").value} BPM: the loop ends ${b.toFixed(2)} s, from the same start.`);
+  return v;
+}
+let pull = null;
+const tempoOf = () => bars() * 240 / loopLen();
+$("bpm").addEventListener("mousedown", (e) => e.preventDefault());   // (no text selected by a drag)
+$("bpm").addEventListener("pointerdown", (e) => {
+  if (!src || e.button) return;
+  pull = { y: e.clientY, bpm: tempoOf(), moved: false }; $("bpm").setPointerCapture(e.pointerId);
+});
+$("bpm").addEventListener("pointermove", (e) => {
+  if (!pull || (!pull.moved && Math.abs(e.clientY - pull.y) < 3)) return;
+  if (!pull.moved) { pull.moved = true; pull.y = e.clientY; showTempo(); $("bpm").blur(); }
+  pull.bpm = tempoTo(pull.bpm + (pull.y - e.clientY) * (e.shiftKey ? 0.025 : 0.25), false); pull.y = e.clientY;
+});
+for (const n of ["pointerup", "pointercancel"]) $("bpm").addEventListener(n, () => {
+  const p = pull; pull = null;
+  if (p && p.moved) tempoTo(p.bpm, true); else if (p && n === "pointerup") { $("bpm").focus(); $("bpm").select(); }
+});
+$("bpm").addEventListener("keydown", (e) => {
+  const d = { ArrowUp: 1, ArrowDown: -1 }[e.key];
+  if (!d || !src) return;
+  e.preventDefault(); tempoTo(tempoOf() + d * (e.shiftKey ? 0.1 : 1), true);
 });
 $("name").addEventListener("input", () => rebuild());
 $("gain").addEventListener("change", () => rebuild());
