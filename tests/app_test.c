@@ -91,6 +91,8 @@ enum { PINK_ = 0xD6FA, HOT_ = 0x9EF7, DIM_PINK_ = 0xCEA9 };    /* (as the canvas
     turn(2, -10); press(BTN_PLAY); run(2500); shot("bstep_play"); peak = 0;
     /* REC: a key held an eighth, from the half bar */
     { int c = bt_count(); press(BTN_REC); ok(bt_arm, "REC"); uint32_t at; while (rinse_place(&RN, 0) != 9) run(3); fm1_in.notes = 1u << 7; run(180); fm1_in.notes = 0; run(60); ok((int)bt_count() == c + 1 && (RN.bt_note[10] || RN.bt_note[8]), "  a key played: at the nearest 16th"); at = RN.bt_note[10] ? 10 : 8; printf("recorded at %u, %d/16\n", at, RN.bt_len[at]); ok(RN.bt_len[at] == 2, "  two 16ths long"); press(BTN_REC); ok(!bt_arm, "REC off"); }
+    { press(BTN_LFO); ok(rn_page == PG_KIT && RN.kit_level == 12 && RN.kit_fol == KIT_MAP_ALL, "LFO: DRUMS, on at power-on"); shot("drums"); char t[16]; kn[K_KY] = 13; kn_text(K_KY, t); ok(!strcmp(t, "ROL+1"), "between two feels"); kn[K_KY] = 4;
+      press(BTN_LFO); ok(rn_page == PG_KICK, "again: KICK"); shot("kick"); press(BTN_LFO); ok(rn_page == PG_TOPS, "again: TOPS"); shot("tops"); press(BTN_LFO); kn[K_KFOL] = KIT_KICK; run(40); ok(RN.kit_fol == KIT_KICK, "FOLO"); shot("drums_follow"); kn[K_KFOL] = 0; }
     press(BTN_ENV); ok(rn_page == PG_PAD, "ENV: PAD"); kn[K_PAD] = 10; fm1_in.notes = 1u << 9; run(200); printf("pad root %d, %d notes, bar %u\n", RN.root, pad_count(&RN.pad), RN.bars); ok(RN.root == -2 && pad_count(&RN.pad) == 4, "a white key on PAD: its chord, the sixth below"); shot("pad"); fm1_in.notes = 0;
     /* SAVE + a white key: a slice's kind */
     fm1_in.buttons |= 1u << BTN_SAVE; run(40); fm1_in.notes = 1; run(60); ok(RN.cls[0] == 1, "SAVE + F: slice 1 a snare"); fm1_in.notes = 0; run(40); fm1_in.notes = 1; run(40); fm1_in.notes = 0; run(40); fm1_in.notes = 1; run(40); fm1_in.notes = 0; ok(RN.cls[0] == 0, "  round to a kick"); run(40);
@@ -116,7 +118,7 @@ enum { PINK_ = 0xD6FA, HOT_ = 0x9EF7, DIM_PINK_ = 0xCEA9 };    /* (as the canvas
     /* MIDI out: play 4 bars and read what leaves */
     /* the pages: SELECT stays in the button's and stops at the ends; a button comes back to the page it was left on, HOME to CHOP */
     { int g, bad = 0, n = 0; char pl[8];
-      for (g = 0; g < 6; g++) { rn_page = PGB[g].first; turn(0, -1); bad += rn_page != PGB[g].first; for (int i = 1; i < PGB[g].n; i++) { turn(0, 1); bad += rn_page != PGB[g].first + i; } turn(0, 1); bad += rn_page != PGB[g].first + PGB[g].n - 1; n += PGB[g].n; }
+      for (g = 0; g < 7; g++) { rn_page = PGB[g].first; turn(0, -1); bad += rn_page != PGB[g].first; for (int i = 1; i < PGB[g].n; i++) { turn(0, 1); bad += rn_page != PGB[g].first + i; } turn(0, 1); bad += rn_page != PGB[g].first + PGB[g].n - 1; n += PGB[g].n; }
       ok(!bad && n == PAGES, "SELECT: each button's pages, stopping at both ends; every page has a button");
       press(BTN_ARP); while (rn_page != PG_BASS3) press(BTN_ARP); page_place(pl); ok(!strcmp(pl, "3/4"), "TONE is 3/4"); shot("tone"); press(BTN_FX); page_place(pl); ok(!*pl, "SOUND, alone, has no number"); press(BTN_ARP); ok(rn_page == PG_BASS3, "ARP: back to TONE");
       press(BTN_HOME); press(BTN_HOME); ok(rn_page == PG_MIX, "HOME twice: MIX"); press(BTN_FX); press(BTN_HOME); ok(rn_page == PG_CHOP, "HOME: always CHOP");

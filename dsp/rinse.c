@@ -196,6 +196,7 @@ static RN_HOT void rn_bass_block(Rinse *r, float *L, float *R)
     }
 }
 
+static void kit_init(RnKit *k);                         /* (kit.c) */
 static const RinseBreak *rn_brk;                        /* (0: the image's) */
 const RinseBreak *rinse_break(void)
 {
@@ -229,6 +230,8 @@ void rinse_init(Rinse *r, const uint8_t *data, int16_t *echo_mem)
     r->data = data; r->echo_mem = echo_mem;
     for (i = 0; i < BRK_SLICES; i++) r->cls[i] = rinse_break()->cls[i];
     pad_init(&r->pad);
+    kit_init(&r->kit);
+    r->kit_x = 8; r->kit_y = 4;  r->k_kick = 16; r->k_tune = 8; r->k_dec = 9; r->k_hard = 9; r->k_stone = 10; r->k_hdec = 5;
     r->pad.send = 0.3f; r->pad.spread = 0.7f; r->pad.keep_len = 0x7FFFFFFF;
     r->brk_own = r->bass_own = r->pad_own = 1; r->bass_level = 12; r->line = LINE_LONG; r->decay = 13; r->slide = 8; r->punch = 8; r->drive = 6;
     r->btone = 8; r->wander = 10; r->density = 10; r->accent = 8; r->phrase = 1; r->bt_at = -1; r->b.vel = 1.0f;
@@ -269,8 +272,13 @@ static RN_HOT void rn_start(Rinse *r, uint32_t slice, uint32_t rate, uint32_t re
     v->slice = (int32_t)slice; v->at = 0; v->len = BRK_SLICE; v->fr = 0; v->rate = rate; v->rev = (uint8_t)rev;
     v->gain = gain; v->env = 0.0f; v->denv = FADE_IN; v->key = (uint8_t)key; v->send = (uint8_t)send; v->on = 1;
 }
-static RN_HOT void rn_struck(Rinse *r, uint32_t slice, float vel)   /* a slice sounds: the ducks, and who listens */
+#include "kit.c"
+static RN_HOT void rn_struck(Rinse *r, uint32_t slice, float vel)   /* a slice sounds: the ducks, the drums that follow it, and who listens */
 {
+    if (!r->dropped && !r->struck_rev) {                /* (MUTE BREAK leaves the drums; a slice backwards starts with no hit) */
+        if (r->cls[slice] == 0u && r->kit_fol != KIT_MAP_ALL) kit_kick(r, vel);
+        else if (r->cls[slice] == 1u && r->kit_fol == KIT_ALL) kit_snare(r, vel);
+    }
     if (r->mute_brk || r->dropped) return;
     if (r->cls[slice] == 0u) { r->b.duck_to = 1.0f; r->ksc = 1.0f; }
     ev_slice(slice, vel);
@@ -282,7 +290,9 @@ static RN_HOT void rn_hit(Rinse *r)                     /* the pattern's step, o
     r->pat_now = (uint8_t)slice;
     const int aside = r->h_stutter || r->keys;          /* (a stutter or the keys play instead) */
     if (s->gap) { rn_fade(r, 0); r->head = 255; if (!aside) ev_slice_off(); return; }
+    r->struck_rev = (uint8_t)(rev || r->h_rev);
     if (!aside) rn_struck(r, slice, r->hit ? 0.72f : 0.9f);
+    r->struck_rev = 0;
     if (cls == 1u && r->throw_next) { r->throw_next = 0; r->throw_was = 1; send = 1; }
     if (r->h_rev) rev = 1;
     if (s->rise && r->hit) rate = (uint32_t)((float)rate * rn_semi[12u + (r->hit * 2u > 12u ? 12u : r->hit * 2u)]);
@@ -360,7 +370,8 @@ static RN_HOT void rn_clock(Rinse *r)
         else if (r->q8 >= len) { r->q8 -= len; if (r->q8 >= len) r->q8 = 0; rn_step_on(r); }
         if (r->hits > 1u && r->hit + 1u < r->hits && r->q8 >= len / r->hits * (r->hit + 1u)) { r->hit++; rn_hit(r); }
         if (r->bars) rn_steps(r);
-    } else if (r->hits) { rn_fade(r, 0); r->hits = 0; if (!keys) r->head = 255; ev_slice_off(); rinse_bass_off(r); if (!r->pkeys) pad_off(&r->pad); }
+        kit_clock(r);
+    } else if (r->kit.at = -1, r->hits) { rn_fade(r, 0); r->hits = 0; if (!keys) r->head = 255; ev_slice_off(); rinse_bass_off(r); if (!r->pkeys) pad_off(&r->pad); }
     /* STUTTER: the slice sounding, again and again, on its own grid; let go, the pattern is where it would have been */
     if (r->h_stutter) {
         static const float D[5] = {2.0f, 1.0f, 0.6666667f, 0.5f, 0.25f};
@@ -476,6 +487,7 @@ RN_HOT void rinse_block(Rinse *r, float *L, float *R)
     } else { r->hp[0] = r->hp[1] = 0.0f; }
     float bl = r->mute_brk || r->dropped || !r->brk_own ? 0.0f : (float)r->brk_level * (1.0f / 16.0f);
     rn_bass_block(r, bl_, br_);
+    kit_block(r, bl_, br_, mix);
     r->pad.level = (float)r->pad_level * (1.0f / 20.0f) * (r->pad_own ? 1.0f : 0.0f);
     r->pad.tone = (float)r->ptone * (1.0f / 20.0f); r->pad.swell = 0.05f + 0.01f * (float)r->swell * (float)r->swell;
     r->pad.duck = (float)r->pduck * (1.0f / 20.0f); r->pad.sc = r->ksc; r->ksc *= 0.9f;

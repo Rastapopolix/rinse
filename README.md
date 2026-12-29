@@ -10,8 +10,9 @@ Part of **[the Tessera family](https://rastapopolix.github.io/)**, free instrume
   choose its chord. SAVE + a white key: what that slice starts with, kick, snare or hat (for a break of your own on a sampler).
 - **Black keys**: THROW, STUTTER (KNOB 1: its rate), REVERSE, DROP (all but the bass, back on the next bar), then held
   CRUNCH, PITCH, FILTER, SPACE, HALF, and the mutes for the break and the bass.
-- **Pages**: HOME: CHOP, MIX. FX: SOUND. SEQ: TIME (BPM, HALF, KEY, MOVE). ARP: BASS, 808, TONE, BSTEP. ENV: PAD. GLO: MIDI,
+- **Pages**: HOME: CHOP, MIX. FX: SOUND. SEQ: TIME (BPM, HALF, KEY, MOVE). ARP: BASS, 808, TONE, BSTEP. LFO: DRUMS, KICK, TOPS. ENV: PAD. GLO: MIDI,
   PARTS, CROW 1-3. SELECT turns through the button's own, and OCT+ held is help. ALGORITHM: the next chop, the one before.
+- **DRUMS**: a made kick, snare and hats under the break, from a drum-and-bass map (FILL, FEEL), or under the break's own hits (FOLO).
 - **BASS**: LINE is KICK, LONG or RIFF, made from the chop's seed (WNDR, DENS), or STEPS, your own from BSTEP, as Soft
   Wax's: PHRS 1, 2 or 4 bars; on past STEPS twice: CLEAR; SAVE + OCT-: UNDO; REC on any BASS page records the keys.
 - **BSTEP**: a ring, a bar a turn. STEP (OCT- held: 32nds), NOTE, LEN, FEEL; a white key places its note; NOTE fully left takes it off, SAVE + OCT- one just placed.

@@ -49,6 +49,17 @@ enum { BF_ACCENT = 1, BF_SLIDE = 2 };
 /* the 808: a sine with a pitch drop at the start, a long decay, slides, and drive for small speakers */
 typedef struct { float hz, to, ph, pe, env, amp, lp, duck, duck_to, vel; uint8_t held; int32_t left; } RnBass;   /* left: frames until it lets go (0: held on) */
 
+/* DRUMS (kit.c): a kick, a snare and hats of its own, under the break */
+#define KIT_FEELS 6u
+enum { KIT_MAP_ALL, KIT_KICK, KIT_ALL };                    /* FOLLOW: the map alone; the kick under the break's; the snare too */
+typedef struct {
+    float k_vel, k_ph, k_amp, k_p1, k_p2, k_n, k_hp, k_in, sc, lo, lo2;
+    float s_vel, s_ph, s_ph2, s_amp, s_n, s_p, s_hp;
+    float h_vel, h_amp, h_1, h_2;
+    uint32_t k_hold, sc_hold, rng; int32_t at;                   /* at: the 16th of the two bars played last (-1: none) */
+    uint8_t k_on, s_on, h_on;
+} RnKit;
+
 typedef struct {
     int32_t slice, at, len;             /* the slice; where in it, and its length, source samples */
     uint32_t fr, rate;                  /* Q16: between samples; source samples an output sample */
@@ -74,6 +85,8 @@ typedef struct {
     volatile uint8_t bt_skip, audition, aud_len, aud_feel;   /* a place just recorded (+ 1): not again this pass; a note to hear, v (0 none) */
     int32_t bt_at;                                      /* the place played last (-1: none) */
     volatile uint8_t chord, ptone, swell, pduck;        /* the pad: 0 .. 4, then 0 .. 20 */
+    volatile uint8_t kit_level, kit_x, kit_y, kit_fol;  /* the drums: 0 .. 20 (FOLLOW: KIT_*) */
+    volatile uint8_t k_kick, k_tune, k_dec, k_hard, k_snare, k_stone, k_hats, k_hdec;     /* 0 .. 20 */
     volatile int8_t tune;               /* semitones, apart from the tempo */
     volatile uint8_t half;              /* HALFTIME */
     volatile uint8_t stutter_div;       /* a stutter's length: 0 .. 4 = 1/8, 1/16, 1/16T, 1/32, 1/64 */
@@ -97,9 +110,11 @@ typedef struct {
     uint32_t q8, step, hit, hits;       /* into the step (frames, Q8); the step; its roll hits played, and in all */
     uint32_t key_q8[16], keys_was;
     uint32_t st_q8, st_slice, st_was;   /* the stutter's clock, slice, on */
+    uint8_t struck_rev;                 /* (the slice being struck plays backwards) */
     uint8_t dropped, pat_now;           /* DROP: the break away until the next bar; pat_now: the slice sounding */
     float glide, lp, hp_f, hp[4], duck; /* PITCH's fall; the filters' states */
     RnBass b;
+    RnKit kit;
     Pad pad;
     RnNote bline[RN_STEPS];
     int8_t root;                        /* the harmony: the degree the bass and the pad stand on */
@@ -122,6 +137,7 @@ void rinse_plan(Rinse *r);                              /* the chop from seed, C
 void rinse_pulse(Rinse *r);                             /* a MIDI clock pulse (24 a beat) */
 void rinse_bass(Rinse *r, int note, int slide);         /* a bass note from outside (MIDI); audio's context */
 void rinse_bass_off(Rinse *r);
+uint32_t kit_step(const Rinse *r, uint32_t lane, uint32_t s);   /* the drums' map: lane 0 kick, 1 snare, 2 hats; 16th s of 32: 0, or how hard to 100 */
 uint32_t rinse_place(const Rinse *r, uint32_t *q8);     /* where STEPS is: its place, and Q8 on to the next */
 void rinse_from_line(Rinse *r);                         /* the made line's bar into the steps, to start from */
 int rinse_step_note(const Rinse *r, uint32_t v);        /* a kept interval as the MIDI note it plays now */
