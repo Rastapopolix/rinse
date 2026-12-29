@@ -155,6 +155,9 @@ enum { PINK_ = 0xD6FA, HOT_ = 0x9EF7, DIM_PINK_ = 0xCEA9 };    /* (as the canvas
     midi_enqueue(0xFu | 0xFAu << 8, 1); 
     for (int i = 0; i < 96 * 3; i++) { midi_render_time = t += (uint32_t)(MF_TICKS_S * 60.0 / 150 / 24); midi_enqueue(0xFu | 0xF8u << 8, 1); midi_in_time[(mi_w - 1) % MQ] = t; midi_render_timed = 1; app_audio_block(o, RN_BLOCK, 0); if (!(i & 3)) app_frame(fm1_ms); }
     int bpm = 44100 * 60 * 64 / RN.f16; printf("clock: %d BPM, %u bars\n", bpm, RN.bars); ok(RN.play && RN.sync && bpm >= 149 && bpm <= 151, "follows a MIDI clock"); ok(RN.bars == 3 || RN.bars == 4, "  bar for bar");
+    { static const uint8_t WANT[7] = {255, 63, 15, 3, 63, 15, 3}; int good = fm1_led_dim_mask[0] == 15, pg = (int)rn_page; for (int i = 1; i <= 7; i++) { int l = (2 + i) % 7, n = 0; fm1_in.buttons |= 1u << BTN_SAVE; run(40); press(BTN_LFO); fm1_in.buttons &= ~(1u << BTN_SAVE); run(40);
+        for (uint32_t c = 0; c < sizeof fm1_led; c++) for (uint32_t r = 1; r < 5u; r++) n += fm1_led_dim[0][c] >> r & 1; good &= rn_lights == l && fm1_led_dim_mask[0] == WANT[l] && n == (l > 3 ? 41 : 14) && (int)rn_page == pg; if (l == 5) shot("lights"); }
+      ok(good, "LIGHTS: SAVE + LFO, the buttons, then the keys too; the page stays"); }
     ok(!writes, "nothing written to the flash");
     printf("%d checks, %d failed\n", checks, fails); return fails != 0;
 }

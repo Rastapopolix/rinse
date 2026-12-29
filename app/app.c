@@ -283,6 +283,23 @@ static void app_uboot_screen(const char *what, uint32_t wake)
     draw_text_box(0, 110, 240, &AF_M, what, RN_INK, 1);
 }
 static const char *rn_said; static uint32_t rn_said_ms;
+/* LIGHTS: how bright the 14 buttons are that aren't lit (hal/fm1_input.h's first dim plane): dark, 1/64, 1/16, 1/4, as in the family's other firmware. SAVE + LFO.
+ * From 4 on the 27 keys glow with them (Theo 2026-12-29: "as an option") */
+#define LIGHTS_N 7u
+static const char *const LIGHT_SAID[LIGHTS_N] = {"LIGHTS OFF", "LIGHTS LOW", "LIGHTS MID", "LIGHTS HIGH", "KEYS TOO, LOW", "KEYS TOO, MID", "KEYS TOO, HIGH"};
+static uint8_t rn_lights = 2u;
+static void lights_glow(uint32_t on)                    /* every frame; on 0: the simulator has the panel, all dark */
+{
+    static const uint8_t MASK[LIGHTS_N] = {255, 63, 15, 3, 63, 15, 3};
+    const int n = rn_lights > 3u ? 41 : 14;
+    uint32_t p, r;
+    for (p = 0; p < FM1_NCOL; p++) {
+        uint32_t m = 0;                                 /* (whole at once: the scan reads it from an interrupt) */
+        for (r = 1; r < 5u; r++) if (FM1_KEYMAP[r][p] >= 0 && FM1_KEYMAP[r][p] < n) m |= 1u << r;
+        fm1_led_dim[0][p] = (uint8_t)m;
+    }
+    fm1_led_dim_mask[0] = on ? MASK[rn_lights % LIGHTS_N] : 255u;
+}
 static void say(const char *s) { rn_said = s; rn_said_ms = fm1_ms ? fm1_ms : 1u; }
 #if MELODEE_USB_HOST
 static void app_usb_host(void)                          /* after uh_task: what the port found */
@@ -305,6 +322,7 @@ static int key_black(uint32_t k) { return (int)((0x54Au >> ((k + 5u) % 12u)) & 1
 #define BTN_FX 2u
 #define BTN_GLO 7u
 #define BTN_ENV 4u
+#define BTN_LFO 5u
 #define BTN_ARP 10u                                     /* BASS, beside SEQ, PLAY and the REC that records it, as in Soft Wax 1.3 (LFO before) */
 #define BTN_SAVE 9u
 #define BTN_SEQ 11u
@@ -396,6 +414,7 @@ static void app_frame(uint32_t m)
     if (save && press >> BTN_SEQ & 1u) { uh.want = !uh.want; press &= ~(1u << BTN_SEQ); }   /* SAVE + SEQ: USB HOST on or off */
 #endif
     if (save && press >> BTN_GLO & 1u) { rn_day ^= 1u; look_set(); say(rn_day ? "DAY" : "NIGHT"); }   /* SAVE + GLO */
+    if (save && press >> BTN_LFO & 1u) { rn_lights = (uint8_t)((rn_lights + 1u) % LIGHTS_N); say(LIGHT_SAID[rn_lights]); }   /* SAVE + LFO: LIGHTS (not kept yet, as all here) */
     for (i = 0; i < 6u && !save; i++)
         if (press >> PGB[i].btn & 1u) page_to(page_group() == i ? PGB[i].first + (rn_page - PGB[i].first + 1u) % PGB[i].n : (uint32_t)PGB[i].first + pg_last[i]);
     {
@@ -422,7 +441,7 @@ static void app_frame(uint32_t m)
     }
     for (k = 0; k < K_SOUNDS; k++) if (ctl_knob[k]) { uint32_t v = ctl_knob[k] - 1u; ctl_knob[k] = 0; kn[k] = (uint8_t)((v * KN[k].max + 63u) / 127u); }
     kn_apply();
-    fm1_led_key(BTN_PLAY, RN.play); fm1_led_key(BTN_REC, bt_arm);
+    fm1_led_key(BTN_PLAY, RN.play); fm1_led_key(BTN_REC, bt_arm); lights_glow(1);
     for (i = 0; i < 6u; i++) fm1_led_key(PGB[i].btn, rn_page >= PGB[i].first && rn_page < (uint32_t)PGB[i].first + PGB[i].n);
     for (k = 0, w = 0, bk = 0; k < 27u; k++) {          /* the slice sounding lit; a held move, a mute */
         int on;

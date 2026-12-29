@@ -145,6 +145,6 @@ static uint32_t led_keys(const uint8_t *l)
 }
 EXPORT uint32_t web_lit_buttons(void) { return led_btns(fm1_led); }
 EXPORT uint32_t web_lit_keys(void) { return led_keys(fm1_led); }
-EXPORT uint32_t web_dim_buttons(void) { return 0; }
-EXPORT uint32_t web_dim_keys(void) { return 0; }
+EXPORT uint32_t web_dim_buttons(void) { return fm1_led_dim_mask[0] == 255u ? 0u : led_btns(fm1_led_dim[0]) & ~led_btns(fm1_led); }   /* (LIGHTS; its levels all drawn alike) */
+EXPORT uint32_t web_dim_keys(void) { return fm1_led_dim_mask[0] == 255u ? 0u : led_keys(fm1_led_dim[0]) & ~led_keys(fm1_led); }
 EXPORT uint32_t web_dim_level(void) { return 0; }
