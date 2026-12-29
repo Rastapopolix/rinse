@@ -11,10 +11,10 @@
  *     0  "RNS1"   4 a count of saves   8 the CRC-32 of all SC_LEN, this field as 0   12 1   13 the scene kept last (+ 1)
  *    16  BPM, KEY, BITS   20 the FM-1's own (SC_DEV: WHEN, MIDI, CROW, the look), each the value + 1 (0: none kept)
  *    52  each break's fingerprint (u16)   58 what its slices start with (2 bits each, A's 16 first)   70 SONG (OFF, LOOP, ONCE), + 1
- *    71  the song, SG_ROWS rows: the scene (0: the end; + 1) | how long << 4 (SG_BARS)   87 free (0)
+ *    71  the song, SG_ROWS rows: the scene (0: the end; + 1) | how long << 4 (SG_BARS)   87 1, then FADERS' 16 links (faders.c)   120 free (0)
  *   128  the scenes, SC_ONE bytes each:
- *          0 1: kept   1 how many knobs   2 the mutes (1 break, 2 bass)   4 the seed   8 the knobs, in K_'s order (room for
- *          96)   104 the steps, u16 each: note 7 bits, length - 1 4, feel 2   360 free (0)
+ *          0 1: kept   1 how many knobs   2 the mutes (1 break, 2 bass, 4 A, 8 B, 16 C, 32 the DRUMS)   4 the seed   8 the knobs, in K_'s order (room for
+ *          96)   104 the steps, u16 each: note 7 bits, length - 1 4, feel 2   360 1, then the MACROS' 16 slots (perform.c)   409 free (0)
  * SONG (EDIT again) plays them in an order, by itself.
  * FIXED from the first build that writes it: the sound's knobs keep their order (new ones only before K_SOUNDS), a list's
  * values keep their numbers. A scene from a build with fewer knobs gets the rest as at power-on.
@@ -28,8 +28,12 @@
 #define SC_MAGIC 0x31534E52u                            /* "RNS1" */
 #define SC_KN 8u
 #define SC_ST 104u
+#define SC_MC 360u                                      /* a scene's MACROS */
+#define FD_AT 87u                                       /* FADERS' links */
 _Static_assert(SC_0 + SC_N * SC_ONE <= SC_LEN, "the scenes fit");
 _Static_assert(SC_KN + K_SOUNDS <= SC_ST && SC_ST + 2u * BT_MAX <= SC_ONE, "a scene's knobs and steps fit");
+_Static_assert(SC_ST + 2u * BT_MAX <= SC_MC && SC_MC + 1u + 3u * MC_N * MC_SLOTS <= SC_ONE && FD_AT + 33u <= SC_0, "the macros and the links fit");
+static void fd_boot(void);
 static int st_read(uint32_t off, void *dst, uint32_t n);    /* storage_hw.c */
 static uint8_t flash_ok;
 static int sc_erase(uint32_t off);                      /* app.c, after the flash driver */
@@ -62,7 +66,8 @@ static void sc_pack(uint8_t *s)
 {
     uint32_t i;
     memset(s, 0, SC_ONE);
-    s[0] = 1; s[1] = K_SOUNDS; s[2] = (uint8_t)((RN.mute_brk ? 1u : 0u) | (RN.mute_bass ? 2u : 0u));
+    s[0] = 1; s[1] = K_SOUNDS; s[2] = (uint8_t)((RN.mute_brk ? 1u : 0u) | (RN.mute_bass ? 2u : 0u) | (RN.mute3 & 15u) << 2);
+    mc_pack(s + SC_MC);
     sc_w32(s + 4, RN.seed);
     for (i = 0; i < K_SOUNDS; i++) s[SC_KN + i] = kn[i];
     for (i = 0; i < BT_MAX; i++) {
@@ -82,7 +87,8 @@ static void sc_apply(const uint8_t *s)                  /* every value checked. 
         const uint32_t v = (uint32_t)s[SC_ST + 2u * i] | (uint32_t)s[SC_ST + 2u * i + 1u] << 8, n = v & 127u;
         RN.bt_note[i] = (uint8_t)(n > BT_TOP ? 0u : n); RN.bt_len[i] = (uint8_t)((v >> 7 & 15u) + 1u); RN.bt_feel[i] = (uint8_t)(v >> 11 & 3u);
     }
-    RN.mute_brk = s[2] & 1u; RN.mute_bass = s[2] >> 1 & 1u;
+    RN.mute_brk = s[2] & 1u; RN.mute_bass = s[2] >> 1 & 1u; RN.mute3 = s[2] >> 2 & 15u;
+    mc_load(s + SC_MC); mc_seen();
     RN.seed = sc_r32(s + 4); RN.bt_at = -1; RN.bt_skip = 0;
     RN.bars = 0;                                        /* (EDIT, MOVE, PHRS and WHEN count from here) */
     kn_apply();
@@ -143,7 +149,7 @@ static int ev_scene(Rinse *r)                           /* a bar's top, in the a
  * too (0: none known), and if that one is fuller, its break's level + 1. Fuller: more break, bass and drums than play now */
 static uint32_t sc_full(uint32_t brk, uint32_t bass, uint32_t kit, uint32_t fill, uint32_t mutes, uint32_t half)
 {
-    return (mutes & 1u ? 0u : brk) + (mutes & 2u ? 0u : bass) + (kit ? kit + fill / 4u : 0u) + (half ? 0u : 6u);
+    return (mutes & 1u ? 0u : brk) + (mutes & 2u ? 0u : bass) + (kit && !(mutes & 32u) ? kit + fill / 4u : 0u) + (half ? 0u : 6u);
 }
 static uint32_t ev_ahead(Rinse *r, uint32_t *lift)
 {
@@ -164,7 +170,7 @@ static uint32_t ev_ahead(Rinse *r, uint32_t *lift)
     s = sc_slot(to - 1u);
 #define SC_OF(k) ((uint32_t)((k) < s[1] ? s[SC_KN + (k)] : KN[k].def))
     if (sc_full(SC_OF(K_BREAK), SC_OF(K_BASS), SC_OF(K_KIT), SC_OF(K_KX), s[2], SC_OF(K_HALF)) >=
-        sc_full(kn[K_BREAK], kn[K_BASS], kn[K_KIT], kn[K_KX], (r->mute_brk ? 1u : 0u) | (r->mute_bass ? 2u : 0u), kn[K_HALF]) + 6u) {
+        sc_full(kn[K_BREAK], kn[K_BASS], kn[K_KIT], kn[K_KX], (r->mute_brk ? 1u : 0u) | (r->mute_bass ? 2u : 0u) | (r->mute3 & 8u) << 2, kn[K_HALF]) + 6u) {
         const uint32_t l = s[2] & 1u ? 0u : SC_OF(K_BREAK);
         *lift = (l > 20u ? 20u : l) + 1u;
     }
@@ -224,7 +230,8 @@ static void sc_boot(void)                               /* after the settings' p
 {
     uint32_t i, m;
     sc_there = SC_EMPTY; sc_now = sc_q = sc_dirty = sc_ask = sc_was_at = sc_told = 0; sg_now = SG_HELD; sg_ask = sg_from = sg_und = 0; sg_at = 0;
-    if (!flash_ok || st_read(SC_AT, sc_im, SC_LEN)) { memset(sc_im, 0, SC_LEN); sc_dev(sc_dev_was); return; }
+    { static const uint8_t NONE[1 + 3 * MC_N * MC_SLOTS]; mc_load(NONE); }   /* (power-on's) */
+    if (!flash_ok || st_read(SC_AT, sc_im, SC_LEN)) { memset(sc_im, 0, SC_LEN); fd_boot(); sc_dev(sc_dev_was); return; }
     m = sc_r32(sc_im);
     if (m == SC_MAGIC && sc_r32(sc_im + 8) == sc_crc(sc_im, SC_LEN)) {
         sc_there = SC_OURS;
@@ -256,6 +263,7 @@ static void sc_boot(void)                               /* after the settings' p
         }
         memset(sc_im, 0, SC_LEN);
     }
+    fd_boot();
     sc_dev(sc_dev_was);
 }
 

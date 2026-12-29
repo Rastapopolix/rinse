@@ -117,13 +117,14 @@ static int32_t c_polar(int32_t dx, int32_t dy, int32_t *d4)   /* a cell's angle,
  * turning in ACCENT: the value inverted (a box filled), never the name ---- */
 static int kn_list(uint32_t k)                          /* a choice, not an amount */
 {
-    return k == K_EDIT || k == K_BITS || k == K_RATE || k == K_HALF || k == K_KEY || k == K_MOVE || k == K_LINE || k == K_PHRS || k == K_CHORD || k == K_KY || k == K_KFOL || (k >= K_HOLD && k <= K_KEYB) || (k >= K_BUILD && k <= K_BGAP) || k == K_PSOUND || k == K_PNOTES || k == K_POCT || k == K_PPLAY || k == K_PRATE || k == K_PSBARS || (k >= K_MP_KIT && k <= K_LN_HCH) || (k >= K_WHEN && k <= K_SONG) ||
+    return k == K_EDIT || k == K_BITS || k == K_RATE || k == K_HALF || k == K_KEY || k == K_MOVE || k == K_LINE || k == K_PHRS || k == K_CHORD || k == K_KY || k == K_KFOL || (k >= K_HOLD && k <= K_KEYB) || (k >= K_BUILD && k <= K_BGAP) || (k >= K_MMAT && k <= K_FDIN) || k == K_PSOUND || k == K_PNOTES || k == K_POCT || k == K_PPLAY || k == K_PRATE || k == K_PSBARS || (k >= K_MP_KIT && k <= K_LN_HCH) || (k >= K_WHEN && k <= K_SONG) ||
            (k >= K_MO_CLOCK && k <= K_CW_WS) || k == K_BT + 3u;
 }
 static uint32_t kn_ratio(uint32_t k)                    /* how far round its dial is, 0 .. 1000 */
 {
     uint32_t v = kn[k], m = KN[k].max;
-    if (k == K_BT) v = bt_pos, m = bt_n() - 1u;
+    if (k == K_BLND) v = (uint32_t)pf_place(), m = 20u;
+    else if (k == K_BT) v = bt_pos, m = bt_n() - 1u;
     else if (k == K_BT + 1u) v = RN.bt_note[bt_pos], m = BT_TOP;
     else if (k == K_BT + 2u) v = (RN.bt_note[bt_pos] ? RN.bt_len[bt_pos] : bt_l) - 1u, m = 15u;
     return m ? (v > m ? m : v) * 1000u / m : 0u;
@@ -400,6 +401,54 @@ static void draw_song(void)                             /* SONG: its sixteen row
         num(b, (int32_t)sg_bars(i)); w = c_tw(b); c_text(x + 7 - w / 2, y + 14, b, 1, now ? c_ink : c_dim);
     }
 }
+static void draw_perf(void)                             /* PERFORM: its keys. A, B, C and the DRUMS: held, solid; muted, dim and struck through; the one sounding, a bar under it. Then the scenes */
+{
+    static const char *const N[4] = {"A", "B", "C", "DR"};
+    const uint32_t head = c_at.head;
+    uint32_t i;
+    for (i = 0; i < 4u; i++) {
+        const int32_t x = 2 + 29 * (int32_t)i;
+        const int only = RN.solo == i + 1u, off = RN.solo ? !only && !(i == 3u && !(RN.mute3 & 8u)) : (int)(RN.mute3 >> i & 1u);
+        const int live = c_at.play && !off && (i < 3u ? head < BRK_ALL && head / BRK_SLICES == i : RN.kit.k_on || RN.kit.s_on);
+        const uint16_t c = off ? c_dim : c_ink;
+        const int32_t tx = x + 14 - c_tw(N[i]);
+        if (only) c_box(x, 53, 27, 24, C_HOT); else c_frame(x, 53, 27, 24, c);
+        c_text(tx, 58, N[i], 2, only ? c_ground : c);
+        if (off) c_box(x + 3, 64, 21, 2, c_dim);
+        if (live) c_box(x + 3, 73, 21, 2, only ? c_ground : C_HOT);
+    }
+    for (i = 0; i < SC_N; i++) {
+        const int32_t x = 2 + (int32_t)i * 29 / 2;
+        const int now = sc_now == i + 1u, next = sc_q == i + 1u && (fm1_ms >> 8 & 1u);
+        char b[2] = {(char)('1' + i), 0};
+        if (now) c_box(x, 82, 13, 22, c_ink); else if (sc_has(i) || next) c_frame(x, 82, 13, 22, next ? C_HOT : c_ink);
+        c_text(x + 4, 90, b, 1, now ? c_ground : next ? C_HOT : sc_has(i) ? c_ink : c_dim);
+    }
+}
+static void draw_macros(void)                           /* MACROS and MAP: under each macro what it turns, and how far each is; MAP's slot solid */
+{
+    uint32_t m, i;
+    for (m = 0; m < MC_N; m++) for (i = 0; i < MC_SLOTS; i++) {
+        const McSlot *s = &mc[m][i];
+        const int32_t cx = 15 + 30 * (int32_t)m, y = 54 + 14 * (int32_t)i;
+        const int here = rn_page == PG_MMAP && mc_at == m * MC_SLOTS + i;
+        char b[16];
+        str_cpy(b, s->to ? KN[s->to - 1u].name : "-", 8); c_fit(b, 4);
+        if (here) c_tag(cx - c_tw(b) / 2, y, b, C_HOT); else c_text(cx - c_tw(b) / 2, y, b, 1, s->to ? c_ink : c_dim);
+        if (s->to) { c_box(cx - 11, y + 9, 23, 1, c_dim); c_box(cx - 11, y + 9, (int32_t)(23u * fd_level(s->to) / 1000u), 2, here ? C_HOT : c_ink); }
+    }
+}
+static void draw_faders(void)                           /* FADERS: the sixteen, each as high as what it moves; the one shown bright, its name over them */
+{
+    uint32_t i;
+    for (i = 0; i < FD_N; i++) {
+        const int32_t x = 5 + 7 * (int32_t)i, h = (int32_t)(fd_level(fd[2u * i + 1u]) * 44u / 1000u);
+        const uint16_t c = i == fd_at ? C_HOT : fd[2u * i + 1u] ? c_ink : c_dim;
+        c_box(x + 1, 56, 1, 46, i == fd_at ? C_HOT : c_dim);
+        if (fd[2u * i + 1u]) c_box(x - 1, 99 - h, 5, 4, c);
+        if (i == fd_at) c_box(x - 1, 105, 5, 2, C_HOT);
+    }
+}
 static void draw_score(void)
 {
     const uint32_t play = c_at.play;
@@ -514,7 +563,7 @@ static void draw_page(void)
         c_knobs();
         for (i = 0; i < C_N; i += 2u) c_px((int32_t)i, 50, c_dim);
     }
-    if (rn_page == PG_SCENE) draw_scenes(); else if (rn_page == PG_SONG) draw_song(); else draw_score();
+    if (rn_page == PG_SCENE) draw_scenes(); else if (rn_page == PG_SONG) draw_song(); else if (rn_page == PG_PERF) draw_perf(); else if (rn_page == PG_MACRO || rn_page == PG_MMAP) draw_macros(); else if (rn_page == PG_FADERS) draw_faders(); else draw_score();
     if (c_oy) c_foot();
 }
 /* ---- ABOUT: the build and who made it; KNOB 1: the manual's QR code, then the maker's mark (mark.h) alone, no words on it (Theo 2026-12-29) ---- */

@@ -117,7 +117,13 @@ int main(int argc, char **argv)
         while (rows < 5 && guard++ < 400000) { block(); if (RN.bars == was) continue; was = RN.bars; if (sg_now == 0) builds += RN.bd_len; if (sg_now == 0 && RN.bars == 8) { turns += RN.tn_len == 8; if (rows++) same &= !memcmp(a, RN.tn, sizeof a); memcpy(a, RN.tn, sizeof a); } }
         ok(!builds && turns == rows && rows == 5, "into a quieter scene: a turn, no build"); ok(same, "LOCK: the same turn each time"); press(BTN_PLAY); run(300); }
       kn[K_TURN] = 8; kn[K_BUILD] = 2; turn(0, 0); rn_page = PG_TURN; run(200); shot("turns"); kn[K_TURN] = 0; kn[K_BUILD] = 0; run(4000); }
+    /* the MACROS and the mutes of a break go with the scene, FADERS with the FM-1; both kept at power-off; a scene from before them */
+    { rn_page = PG_SCENE; key(0); mc[1][2].to = K_TUNE + 1; mc[1][2].a = 3; mc[1][2].b = 21; kn[K_MAC2] = 7; mc_seen(); RN.mute3 = 9; run(40); keep(0); run(1500); mc[1][2].to = 0; RN.mute3 = 0; key(1); ok(!RN.mute3 && kn[K_MAC2] == 0, "another scene: its own"); 
+      const int tune = kn[K_TUNE]; key(0); ok(mc[1][2].to == K_TUNE + 1 && mc[1][2].b == 21 && RN.mute3 == 9 && kn[K_MAC2] == 7, "a scene's macros and mutes"); run(100); ok(kn[K_TUNE] == tune, "  and bringing it in turns nothing");
+      rn_page = PG_FADERS; fd_at = 5; turn(3, 30); turn(4, 1); run(5000); const int c = fd[10], to = fd[11]; power(); ok(fd[10] == c && fd[11] == to && c == 67, "FADERS kept at power-off"); key(0); 
+      rn_page = PG_SCENE; key(0); ok(mc[1][2].b == 21, "  the macros too"); memset(sc_slot(0) + SC_MC, 0, SC_ONE - SC_MC); key(0); ok(mc[1][2].to == K_KHARD + 1 && !mc[0][3].to, "an older scene: the macros as at power-on");
+      memset(sc_im + FD_AT, 0, 33); sc_mark(1); run(4000); power(); ok(fd[0] == 32 && fd[1] == K_BREAK + 1 && fd[31] == K_PTONE + 1, "an older sector: a 16n's links"); }
     /* a scene of nonsense: every value checked */
-    { uint8_t s[SC_ONE]; uint32_t x = 7; int w = 0; for (int r = 0; r < 300; r++) { for (int i = 0; i < SC_ONE; i++) { x = x * 1664525u + 1013904223u; s[i] = x >> 24; } sc_apply(s); for (int k = 0; k < K_SOUNDS; k++) w += kn[k] > KN[k].max; for (int k = 0; k < 128; k++) w += RN.bt_note[k] > BT_TOP || !RN.bt_len[k] || RN.bt_len[k] > 16; run(20); } ok(!w, "a scene of nonsense stays in range"); }
+    { uint8_t s[SC_ONE]; uint32_t x = 7; int w = 0; for (int r = 0; r < 300; r++) { for (int i = 0; i < SC_ONE; i++) { x = x * 1664525u + 1013904223u; s[i] = x >> 24; } sc_apply(s); for (int k = 0; k < K_SOUNDS; k++) w += kn[k] > KN[k].max; for (int k = 0; k < 128; k++) w += RN.bt_note[k] > BT_TOP || !RN.bt_len[k] || RN.bt_len[k] > 16; for (int k = 0; k < 16; k++) { const McSlot *m = &mc[0][0] + k; w += m->to && (!mc_can(m->to - 1u) || m->a > KN[m->to - 1].max || m->b > KN[m->to - 1].max); } run(20); } ok(!w, "a scene of nonsense stays in range"); }
     printf("scenes_test: %d checks, %d failed\n", checks, fails); return fails != 0;
 }

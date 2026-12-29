@@ -53,7 +53,7 @@ takes.
 
 ## The keys
 
-**The white keys** are the sixteen slices of break A (or B or C: KEYS on BY DRUM), from the lowest (F) up. A slice pressed plays at once, over the chop;
+**The white keys** are the sixteen slices of break A (or B or C: KEYS on PERFORM or BY DRUM), from the lowest (F) up. A slice pressed plays at once, over the chop;
 held, it plays again every eighth until you let go. On the BASS pages they play the bass instead, and on PAD they
 choose the pad's chord: each key a degree of the key's scale.
 
@@ -242,6 +242,50 @@ key early enough, with WHEN on 4 or 8 bars.
 | 3 | CRSH | Crunch: fewer bits and a lower rate |
 | 4 | ECHO | How much comes back from the echo. THROW and SPACE send into it |
 
+### FX again: PERFORM
+
+<p align="center"><img src="img/screen-perform.png" width="240" alt="The PERFORM page: BLND, KEYS, FILT and ECHO over four boxes, A held alone, B and C struck through, the drums, and the eight scenes under them"></p>
+
+For playing Rinse live: the three breaks, the DRUMS and the scenes under your hands. FX comes back to the page you left it on.
+
+| Knob | Setting | What it does |
+| --- | --- | --- |
+| 1 | BLND | From break A through B to C. It turns BRKA, BRKB and BRKC on BREAKS |
+| 2 | KEYS | The break the white keys play on the other pages |
+| 3 | FILT | A filter on the break: left closes it from the top, right from the bottom, **OFF** in the middle |
+| 4 | ECHO | How much echo comes back |
+
+| White keys | What they do |
+| --- | --- |
+| 1-4, held | **Only** break A, B, C, or the DRUMS. The pattern goes on in that break from the next step; let go, and all are back |
+| 5-8 | A, B, C or the DRUMS **off**; again, back. Kept with a scene |
+| 9-16 | Scenes 1-8, as on SCENES. With SAVE held: kept there |
+
+The black keys are the moves, as everywhere.
+
+### FX a third time: MACROS
+
+<p align="center"><img src="img/screen-macros.png" width="240" alt="The MACROS page: four knobs, and under each the settings it turns"></p>
+
+Four knobs that each turn up to four settings together. At power-on: **MAC1** more chop, rolls and gaps; **MAC2** crunch
+and drive; **MAC3** pad, its cutoff and echo; **MAC4** more drums, hats and turns.
+
+A macro moves its settings only while it turns, so you can still change any of them by hand. The four, and what they turn,
+are kept with each scene.
+
+### FX a fourth time: MAP
+
+What each macro turns.
+
+| Knob | Setting | What it does |
+| --- | --- | --- |
+| 1 | SLOT | **1A** is MAC1's first setting, **4D** MAC4's last |
+| 2 | SET | The setting. Fully left: none |
+| 3 | FROM | Where it is with the macro fully left. You hear it as you turn |
+| 4 | TO | Where it is with the macro fully right. It can be below FROM |
+
+A macro can turn any setting of the sound but LINE, PHRS and another macro.
+
 ### SEQ: TIME
 
 | Knob | Setting | What it does |
@@ -412,6 +456,30 @@ The DRUMS (the made ones, not the break) over MIDI, each hit on a lane of its ow
 What plays them doesn't matter: the map, FOLO, a turn or a build. DRUM on DRUMS at 0, or a drum's own level at 0, sends
 nothing.
 
+### GLO: FADERS
+
+<p align="center"><img src="img/screen-faders.png" width="240" alt="The FADERS page: FADR, CC, SET and IN over sixteen faders"></p>
+
+Sixteen links from a MIDI fader to a setting, a macro or a move. They are ready for a 16n or 16nx as it comes (CC 32-47),
+on USB HOST, from a computer, or on the TRS MIDI IN:
+
+| Faders | Settings |
+| --- | --- |
+| 1-4 | BRK, BASS, PAD, DRUM: the levels |
+| 5-8 | MAC1 to MAC4 |
+| 9-12 | CHOP, ROLL, FILT, ECHO |
+| 13-16 | BRKA, BRKB, BRKC, and the pad's CUT |
+
+| Knob | Setting | What it does |
+| --- | --- | --- |
+| 1 | FADR | Which of the sixteen. Move a fader and the page goes to it |
+| 2 | CC | The CC it listens to, on any channel |
+| 3 | SET | What it moves. Fully left: **OFF**. Past the knobs, the black keys' moves, held from halfway up |
+| 4 | IN | The last CC that came in |
+
+**Learn:** hold SAVE on this page and move a fader: its CC goes to the link shown. The links are the FM-1's, not a scene's, and
+are kept at power-off once you have a scene.
+
 ### GLO: CROW, CROW 2, CROW 3
 
 With USB HOST on (SAVE + SEQ) and a monome crow on the FM-1's USB, directly or on a powered hub:
@@ -436,9 +504,9 @@ sixteen slices. Left goes back.
 ## MIDI
 
 **In** (USB, and the TRS MIDI IN): the clock, Start and Stop. Notes on the bass's channel (PARTS) play the bass, on
-the pad's hold its chord, and on any other play the slices (12-27 or 36-51). CC 20 up move the sound's knobs in
+the pad's hold its chord, and on any other play the slices (12-27 or 36-51). A CC with a link on [FADERS](#glo-faders) moves that: 32-47 at power-on. The others from CC 20 up move the sound's knobs in
 order (CHOP 20, ROLL 21, GAPS 22 .. PDCK 51, with ECHO 27 and STUTTER's rate 31, then the drums', DRUM 52 .. HDEC 63); 70-73 are BEND,
-MANY, FLIP and SBND, 74-81 BRKA to KEYS, 82-85 TURN to GAP, 86-95 the pad's RESO, SND, NOTE, OCT, SPRD, PLAY, RATE, GATE, SWEP and SBAR; CC 102-110 hold the moves (THROW to HALF) from 64 up.
+MANY, FLIP and SBND, 74-81 BRKA to KEYS, 82-85 TURN to GAP, 86-95 the pad's RESO, SND, NOTE, OCT, SPRD, PLAY, RATE, GATE, SWEP and SBAR, 96 FILT, 97-100 MAC1 to MAC4; CC 102-110 hold the moves (THROW to HALF) from 64 up.
 Program changes 1-8 bring in the scenes.
 
 **Out**: the clock if CLK is on, and the slices, bass and pad each where MIDI and PARTS send them.
