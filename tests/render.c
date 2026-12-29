@@ -66,10 +66,10 @@ int main(int c, char **v)
     fresh(0, 174); R.play = 1; R.restart = 1; pk = 0; uint32_t x = 5;
     for (int k = 0; k < 40000; k++) {
         x = x * 1664525u + 1013904223u; uint32_t q = x >> 12;
-        if (!(k & 15)) switch (q % 22) { case 0: R.chop = (q >> 5) % 21; rinse_plan(&R); break; case 1: R.rolls = (q >> 5) % 21; rinse_plan(&R); break; case 2: R.gaps = (q >> 5) % 21; rinse_plan(&R); break;
+        if (!(k & 15)) switch (q % 23) { case 0: R.chop = (q >> 5) % 21; rinse_plan(&R); break; case 1: R.rolls = (q >> 5) % 21; rinse_plan(&R); break; case 2: R.gaps = (q >> 5) % 21; rinse_plan(&R); break;
             case 3: R.h_stutter ^= 1; break; case 4: R.h_rev ^= 1; break; case 5: R.h_drop ^= 1; break; case 6: R.h_pitch ^= 1; break; case 7: R.h_filter ^= 1; break; case 8: R.h_space ^= 1; break;
             case 9: R.h_half ^= 1; break; case 10: R.keys = (q >> 5) & 0xFFFF; break; case 11: R.keys = 0; break; case 12: R.throw_next = 1; break; case 13: R.tune = (int8_t)((q >> 5) % 25) - 12; break;
-            case 14: R.crunch = (q >> 5) % 21; break; case 15: R.bass_level = (q >> 5) % 21; break; case 16: R.pad_level = (q >> 5) % 21; break; case 17: R.line = (q >> 5) % 4; rinse_plan(&R); break; case 18: R.drive = (q >> 5) % 21; R.btone = (q >> 9) % 21; R.decay = (q >> 7) % 21; break; case 19: R.bkeys = (q >> 5) & 0xFFFF; break; case 20: R.bkeys = 0; R.pkeys = q >> 5 & 0x7F; break; default: R.pkeys = 0; R.move = q >> 14 & 3; R.key = (q >> 6) % 12; R.f16 = f16(60 + (q >> 5) % 140); }
+            case 14: R.crunch = (q >> 5) % 21; break; case 15: R.bass_level = (q >> 5) % 21; break; case 16: R.pad_level = (q >> 5) % 21; break; case 17: R.line = (q >> 5) % 4; rinse_plan(&R); break; case 18: R.drive = (q >> 5) % 21; R.btone = (q >> 9) % 21; R.decay = (q >> 7) % 21; break; case 19: R.bkeys = (q >> 5) & 0xFFFF; break; case 21: R.kit_level = (q >> 5) % 21; R.kit_x = (q >> 8) % 21; R.kit_y = (q >> 6) % 21; R.kit_fol = (q >> 9) % 3; R.k_kick = (q >> 7) % 21; R.k_hard = (q >> 4) % 21; R.k_snare = (q >> 10) % 21; R.k_hats = R.k_dec = (q >> 11) % 21; break; case 20: R.bkeys = 0; R.pkeys = q >> 5 & 0x7F; break; default: R.pkeys = 0; R.move = q >> 14 & 3; R.key = (q >> 6) % 12; R.f16 = f16(60 + (q >> 5) % 140); }
         run(1); for (int i = 0; i < RN_BLOCK; i++) if (!(fabsf(l[i]) <= 1.0f)) { ok(0, "in range"); k = 1 << 30; break; }
     }
     ok(pk > 0.1f && pk <= 1.0f, "soak: in range"); 
@@ -94,7 +94,27 @@ int main(int c, char **v)
       printf("  STEPS, 4 bars: %d %d %d, %d off their place\n", got[0], got[1], got[2], off); ok((got[0] == 2 || got[0] == 3) && got[1] == 2 && got[2] == 2 && !off, "each placed note once a phrase, on its place"); }
     fresh(0, 150); R.line = LINE_RIFF; rinse_plan(&R); { int n = 0, m = 0; for (int i = 0; i < 8; i++) n += R.bline[i].deg != RN_REST; rinse_from_line(&R); for (int i = 0; i < 128; i++) m += R.bt_note[i] != 0; ok(n == m && m, "the made line copied into the steps"); }
     fresh(0, 170); R.brk_level = 0; R.pad_level = 16; R.play = 1; R.restart = 1; pk = 0; run(bars(170, 2)); ok(pk > 0.03f && pk < 0.6f, "the pad"); printf("  pad peak %.2f, %d notes\n", pk, pad_count(&R.pad)); R.play = 0; run(5000); pk = 0; run(100); ok(pk < 0.002f, "the pad lets go");
+    /* the DRUMS: the map (a two-step's kicks and snares; FILL only ever adds; every feel has a downbeat and a snare), FOLLOW, DROP, and the kick's weight */
+    { int same = 1, adds = 1, whole = 1; fresh(0, 174); R.kit_y = 4; R.kit_x = 0;
+      for (uint32_t s = 0; s < 32; s++) same &= !!kit_step(&R, 0, s) == (s % 16 == 0 || s % 16 == 10) && !!kit_step(&R, 1, s) == (s % 8 == 4);
+      for (R.kit_y = 0; R.kit_y <= 20; R.kit_y++) for (uint32_t ln = 0; ln < 3; ln++) for (uint32_t s = 0; s < 32; s++) { int had = 0; for (R.kit_x = 0; R.kit_x <= 20; R.kit_x++) { int n = kit_step(&R, ln, s) != 0; adds &= n >= had; had = n; } }
+      R.kit_x = 0; for (uint32_t y = 0; y < 6; y++) { int sn = 0; R.kit_y = y * 4; for (uint32_t s = 0; s < 16; s++) sn += !!kit_step(&R, 1, s); whole &= kit_step(&R, 0, 0) == 100 && sn; }
+      ok(same, "DRUMS: a bare two-step"); ok(adds, "FILL up never takes a hit out"); ok(whole, "every feel: a downbeat and a snare"); }
+    for (int fol = 0; fol < 3; fol++) {
+        int kicks = 0, snares = 0, bk = 0, bs = 0; fresh(0, 174); R.kit_level = 12; R.kit_fol = fol; R.k_snare = 10; R.k_hats = 6; R.play = 1; R.restart = 1;
+        for (int i = 0; i < 16; i++) { bk += R.cls[i] == 0; bs += R.cls[i] == 1; }
+        float ko = 0, so = 0; for (uint32_t b = 0; b < bars(174, 4); b++) { run(1); kicks += R.kit.k_on && R.kit.k_n > ko; ko = R.kit.k_on ? R.kit.k_n : 0; snares += R.kit.s_on && R.kit.s_n > so; so = R.kit.s_on ? R.kit.s_n : 0; }
+        printf("  DRUMS, FOLO %d, 4 bars: %d kicks, %d snares (the break has %d and %d in two)\n", fol, kicks, snares, bk, bs);
+        ok(kicks == (fol ? bk * 2 : 8) && snares == (fol == 2 ? bs * 2 : 8), "FOLLOW: whose kicks and snares");
+        R.h_drop = 1; run(2); ok(R.dropped, "drop"); float n = R.kit.k_n; int hit = 0; for (int i = 0; i < 150; i++) { run(1); hit |= R.kit.k_n > n && R.kit.k_on; n = R.kit.k_n; } ok(!hit, "DROP: no drums"); }
+    { double low[2] = {0}; for (int on = 0; on < 2; on++) { fresh(0, 174); R.kit_level = on ? 12 : 0; R.play = 1; R.restart = 1; float y1 = 0, y2 = 0; pk = 0; for (uint32_t b = 0; b < bars(174, 8); b++) { run(1); for (int i = 0; i < RN_BLOCK; i++) { y1 += (l[i] - y1) * .0128f; y2 += (y1 - y2) * .0128f; low[on] += y2 * y2; } } printf("  break %s: peak %.2f\n", on ? "and kick" : "alone", pk); }
+      printf("  under 90 Hz, the kick adds %.1f dB\n", 10 * log10(low[1] / low[0])); ok(low[1] > low[0] * 2, "the kick has weight"); }
+    fresh(0, 174); R.kit_level = 20; R.kit_x = 20; R.k_kick = R.k_snare = R.k_hats = 20; R.play = 1; R.restart = 1; run(4000); R.play = 0; run(6000); pk = 0; run(200); ok(pk < 0.0001f && !R.kit.k_on && !R.kit.s_on && !R.kit.h_on, "DRUMS: quiet after STOP");
     if (c > 1) {
+        static const char *F[6] = {"half", "2step", "ghost", "roll", "jungle", "step"}; char nm[40];
+        for (int i = 0; i < 8; i++) { fresh(0, 174); R.bass_level = 11; R.chop = 5; rinse_plan(&R); if (i) { R.kit_level = 12; R.k_snare = 8; R.k_hats = 7; R.kit_y = (i - 1) * 4; R.kit_x = 8; if (i == 7) { R.kit_y = 4; R.kit_fol = KIT_KICK; } } R.play = 1; R.restart = 1; pk = 0; sum = 0;
+            sprintf(nm, "drums_%s", !i ? "off" : i == 7 ? "follow" : F[i - 1]); w_open(v[1], nm); run(bars(174, 4)); printf("  %s: peak %.2f, rms %.3f\n", nm, pk, sqrt(sum / wn)); w_close(); }
+        for (int h = 0; h < 3; h++) { fresh(0, 174); R.brk_level = 0; R.kit_level = 16; R.k_hard = h * 10; R.k_hats = 0; R.play = 1; R.restart = 1; sprintf(nm, "kick_hard%d", h * 10); w_open(v[1], nm); run(bars(174, 1)); w_close(); }
         for (int ln = 0; ln < 3; ln++) { static const char *N[3] = {"bass_kick", "bass_long", "bass_riff"}; fresh(0, 168); R.bass_level = 13; R.line = ln; R.chop = 9; R.rolls = 4; R.move = 2; R.pad_level = ln == 1 ? 9 : 0; R.seed = 5 + ln; rinse_plan(&R); R.play = 1; R.restart = 1; w_open(v[1], N[ln]); run(bars(168, 8)); printf("%s: peak %.2f, rms %.3f\n", N[ln], pk, sqrt(sum / wn)); w_close(); }
         fresh(0, 170); R.bass_level = 13; R.pad_level = 7; R.move = 2; R.play = 1; R.restart = 1; w_open(v[1], "rinse_demo"); uint32_t B = bars(170, 1);
         run(2 * B); R.chop = 9; R.rolls = 6; rinse_plan(&R); run(4 * B); R.throw_next = 1; run(2 * B); R.h_stutter = 1; R.stutter_div = 3; run(B / 4); R.h_stutter = 0; run(B * 3 / 4);

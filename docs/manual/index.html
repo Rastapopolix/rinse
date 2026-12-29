@@ -84,7 +84,7 @@ img.pix { display: block; width: 480px; max-width: 100%; height: auto; margin: 2
 <tr><td><b>SELECT</b></td><td>Turns through this button's pages, and stops at the first and last</td></tr>
 <tr><td><b>ALGORITHM</b></td><td>Right: the next chop. Left: the one before. The same turn gives the same chop again</td></tr>
 <tr><td><b>KNOB 1-4</b></td><td>The page's four settings, top left to bottom right</td></tr>
-<tr><td><b>HOME, FX, SEQ, ARP, ENV, GLO</b></td><td>Their pages, where you left them; pressed again, the next of theirs. HOME always opens CHOP</td></tr>
+<tr><td><b>HOME, FX, SEQ, ARP, LFO, ENV, GLO</b></td><td>Their pages, where you left them; pressed again, the next of theirs. HOME always opens CHOP</td></tr>
 <tr><td><b>REC</b></td><td>On the BASS pages: record the white keys into the bass steps</td></tr>
 <tr><td><b>SAVE</b> + a white key</td><td>What that slice starts with: KICK, SNARE or HAT (the chopper swaps like for like)</td></tr>
 <tr><td><b>SAVE + SEQ</b></td><td>USB HOST on or off</td></tr>
@@ -114,7 +114,7 @@ img.pix { display: block; width: 480px; max-width: 100%; height: auto; margin: 2
 <tr><td>11</td><td>(none)</td><td><b>BASS</b></td><td>The bass muted, or back</td></tr></table></div>
 <h2 id="the-pages">The pages</h2>
 <p class="shot"><img class="pix" src="../img/screen-mix.png" alt="The MIX page: BRK, BASS, PAD and ECHO with the break's slices under them"></p>
-<p>Every page but CHOP and BSTEP shows its four settings in a row, with the break's sixteen slices under them as bars (the one sounding lit) and the bass line under those.</p>
+<p>Every page but CHOP and BSTEP shows its four settings in a row, with the break's sixteen slices under them as bars (the one sounding lit) and the bass line under those (on the DRUMS pages, the drums).</p>
 <h3 id="home-chop">HOME: CHOP</h3>
 <div class="tbl"><table>
 <tr><th>Knob</th><th>Setting</th><th>What it does</th></tr>
@@ -177,6 +177,30 @@ img.pix { display: block; width: 480px; max-width: 100%; height: auto; margin: 2
 <tr><td>3</td><td>LEN</td><td>How long it is</td></tr>
 <tr><td>4</td><td>FEEL</td><td>Plain, accented, a slide, or both</td></tr></table></div>
 <p>A white key places its note on the step; pressed again, it plays it again. Another key changes the note, and <b>SAVE + OCT-</b> takes back the last change. <b>REC</b> on any BASS page records the keys as you play them, from PLAY, and LINE turns to STEPS.</p>
+<h3 id="lfo-drums">LFO: DRUMS</h3>
+<p class="shot"><img class="pix" src="../img/screen-drums.png" alt="The DRUMS page: DRUM, FILL, FEEL and FOLO, with the break's slices and three lanes of kick, snare and hats under them"></p>
+<p>A second set of drums under the break, made by the FM-1 and written for drum and bass: a kick with weight, a snare and hats. They play from a map, as Tessera's ATLAS does. The three lanes on the screen are the kick, the snare and the hats.</p>
+<div class="tbl"><table>
+<tr><th>Knob</th><th>Setting</th><th>What it does</th></tr>
+<tr><td>1</td><td>DRUM</td><td>Their level, all three. 0: no drums but the break</td></tr>
+<tr><td>2</td><td>FILL</td><td>From the bare pattern to the full one. It only ever adds hits</td></tr>
+<tr><td>3</td><td>FEEL</td><td>The kind of pattern: <b>HALF</b> (halftime), <b>2STEP</b>, <b>GHOST</b> (two-step with ghost notes), <b>ROLL</b>, <b>JUNGL</b>, <b>STEP</b> (steppers). Between two, some of both: ROL+2 is halfway from ROLL to JUNGL</td></tr>
+<tr><td>4</td><td>FOLO</td><td>Who says when. <b>MAP</b>: their own pattern. <b>KICK</b>: the kick sits under each kick of the break, chops, rolls and your keys too. <b>ALL</b>: the snare follows the break's snares as well</td></tr></table></div>
+<p>While the kick sounds, the break gives up its own low end, and the bass and the pad dip, so the kick isn't blurred. DROP and STUTTER leave the map's drums out; MUTE BREAK leaves them playing alone.</p>
+<h3 id="lfo-again-kick">LFO again: KICK</h3>
+<div class="tbl"><table>
+<tr><th>Knob</th><th>Setting</th><th>What it does</th></tr>
+<tr><td>1</td><td>KICK</td><td>Its level</td></tr>
+<tr><td>2</td><td>KTUN</td><td>Where it lands, in hertz (43 to 102)</td></tr>
+<tr><td>3</td><td>KDEC</td><td>How long it rings. Long runs into the 808</td></tr>
+<tr><td>4</td><td>HARD</td><td>Soft and deep, to clicking and driven. Small speakers need some</td></tr></table></div>
+<h3 id="lfo-a-third-time-tops">LFO a third time: TOPS</h3>
+<div class="tbl"><table>
+<tr><th>Knob</th><th>Setting</th><th>What it does</th></tr>
+<tr><td>1</td><td>SNAR</td><td>The snare's level</td></tr>
+<tr><td>2</td><td>STON</td><td>The snare's tone, fat to cracking</td></tr>
+<tr><td>3</td><td>HATS</td><td>The hats' level</td></tr>
+<tr><td>4</td><td>HDEC</td><td>The hats, shut to open</td></tr></table></div>
 <h3 id="env-pad">ENV: PAD</h3>
 <div class="tbl"><table>
 <tr><th>Knob</th><th>Setting</th><th>What it does</th></tr>
@@ -212,7 +236,7 @@ img.pix { display: block; width: 480px; max-width: 100%; height: auto; margin: 2
 <p>The last page: which build this is, and the maker's mark, a herdboy riding an ox home and playing his flute, cut into the break's sixteen slices. KNOB 1 right shows the audio's load and the credits; right again, a code that opens this manual on your phone. Left goes back.</p>
 <p class="shot"><img class="pix" src="../img/screen-about.png" alt="ABOUT: the herdboy on his ox, chopped into sixteen slices, under Rinse's name and build number"></p>
 <h2 id="midi">MIDI</h2>
-<p><b>In</b> (USB, and the TRS MIDI IN): the clock, Start and Stop. Notes on the bass's channel (PARTS) play the bass, on the pad's hold its chord, and on any other play the slices (12-27 or 36-51). CC 20 up move the sound's knobs in the pages' order (CHOP 20, ROLL 21, GAPS 22 .. PDCK 51); CC 102-110 hold the moves (THROW to HALF) from 64 up.</p>
+<p><b>In</b> (USB, and the TRS MIDI IN): the clock, Start and Stop. Notes on the bass's channel (PARTS) play the bass, on the pad's hold its chord, and on any other play the slices (12-27 or 36-51). CC 20 up move the sound's knobs in the pages' order (CHOP 20, ROLL 21, GAPS 22 .. PDCK 51, then the drums', DRUM 52 .. HDEC 63); CC 102-110 hold the moves (THROW to HALF) from 64 up.</p>
 <p><b>Out</b>: the clock if CLK is on, and the slices, bass and pad each where MIDI and PARTS send them.</p>
 <p><b>USB HOST</b> (SAVE + SEQ): the FM-1's USB-C port becomes a host for up to four USB MIDI devices on a powered hub, and for crow. Each device shows by its name on MIDI and PARTS. On ABOUT, KNOB 1 from the words goes to what the port found: the devices by name, then the hub port by port (KNOB 2 scrolls).</p>
 <h2 id="your-own-break">Your own break</h2>

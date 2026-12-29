@@ -32,7 +32,7 @@ installs Rinse with it ([Your own break](#your-own-break)).
 | **SELECT** | Turns through this button's pages, and stops at the first and last |
 | **ALGORITHM** | Right: the next chop. Left: the one before. The same turn gives the same chop again |
 | **KNOB 1-4** | The page's four settings, top left to bottom right |
-| **HOME, FX, SEQ, ARP, ENV, GLO** | Their pages, where you left them; pressed again, the next of theirs. HOME always opens CHOP |
+| **HOME, FX, SEQ, ARP, LFO, ENV, GLO** | Their pages, where you left them; pressed again, the next of theirs. HOME always opens CHOP |
 | **REC** | On the BASS pages: record the white keys into the bass steps |
 | **SAVE** + a white key | What that slice starts with: KICK, SNARE or HAT (the chopper swaps like for like) |
 | **SAVE + SEQ** | USB HOST on or off |
@@ -77,7 +77,7 @@ choose the pad's chord: each key a degree of the key's scale.
 <p align="center"><img src="img/screen-mix.png" width="240" alt="The MIX page: BRK, BASS, PAD and ECHO with the break's slices under them"></p>
 
 Every page but CHOP and BSTEP shows its four settings in a row, with the break's sixteen slices under them as bars
-(the one sounding lit) and the bass line under those.
+(the one sounding lit) and the bass line under those (on the DRUMS pages, the drums).
 
 ### HOME: CHOP
 
@@ -170,6 +170,41 @@ A white key places its note on the step; pressed again, it plays it again. Anoth
 **SAVE + OCT-** takes back the last change. **REC** on any BASS page records the keys as
 you play them, from PLAY, and LINE turns to STEPS.
 
+### LFO: DRUMS
+
+<p align="center"><img src="img/screen-drums.png" width="240" alt="The DRUMS page: DRUM, FILL, FEEL and FOLO, with the break's slices and three lanes of kick, snare and hats under them"></p>
+
+A second set of drums under the break, made by the FM-1 and written for drum and bass: a kick with weight, a snare and
+hats. They play from a map, as Tessera's ATLAS does. The three lanes on the screen are the kick, the snare and the hats.
+
+| Knob | Setting | What it does |
+| --- | --- | --- |
+| 1 | DRUM | Their level, all three. 0: no drums but the break |
+| 2 | FILL | From the bare pattern to the full one. It only ever adds hits |
+| 3 | FEEL | The kind of pattern: **HALF** (halftime), **2STEP**, **GHOST** (two-step with ghost notes), **ROLL**, **JUNGL**, **STEP** (steppers). Between two, some of both: ROL+2 is halfway from ROLL to JUNGL |
+| 4 | FOLO | Who says when. **MAP**: their own pattern. **KICK**: the kick sits under each kick of the break, chops, rolls and your keys too. **ALL**: the snare follows the break's snares as well |
+
+While the kick sounds, the break gives up its own low end, and the bass and the pad dip, so the kick isn't blurred.
+DROP and STUTTER leave the map's drums out; MUTE BREAK leaves them playing alone.
+
+### LFO again: KICK
+
+| Knob | Setting | What it does |
+| --- | --- | --- |
+| 1 | KICK | Its level |
+| 2 | KTUN | Where it lands, in hertz (43 to 102) |
+| 3 | KDEC | How long it rings. Long runs into the 808 |
+| 4 | HARD | Soft and deep, to clicking and driven. Small speakers need some |
+
+### LFO a third time: TOPS
+
+| Knob | Setting | What it does |
+| --- | --- | --- |
+| 1 | SNAR | The snare's level |
+| 2 | STON | The snare's tone, fat to cracking |
+| 3 | HATS | The hats' level |
+| 4 | HDEC | The hats, shut to open |
+
 ### ENV: PAD
 
 | Knob | Setting | What it does |
@@ -224,7 +259,7 @@ right again, a code that opens this manual on your phone. Left goes back.
 
 **In** (USB, and the TRS MIDI IN): the clock, Start and Stop. Notes on the bass's channel (PARTS) play the bass, on
 the pad's hold its chord, and on any other play the slices (12-27 or 36-51). CC 20 up move the sound's knobs in the
-pages' order (CHOP 20, ROLL 21, GAPS 22 .. PDCK 51); CC 102-110 hold the moves (THROW to HALF) from 64 up.
+pages' order (CHOP 20, ROLL 21, GAPS 22 .. PDCK 51, then the drums', DRUM 52 .. HDEC 63); CC 102-110 hold the moves (THROW to HALF) from 64 up.
 
 **Out**: the clock if CLK is on, and the slices, bass and pad each where MIDI and PARTS send them.
 

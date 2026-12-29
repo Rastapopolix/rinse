@@ -119,7 +119,7 @@ static int32_t c_polar(int32_t dx, int32_t dy, int32_t *d4)   /* a cell's angle,
  * turning in ACCENT: the value inverted (a box filled), never the name ---- */
 static int kn_list(uint32_t k)                          /* a choice, not an amount */
 {
-    return k == K_EDIT || k == K_BITS || k == K_RATE || k == K_HALF || k == K_KEY || k == K_MOVE || k == K_LINE || k == K_PHRS || k == K_CHORD ||
+    return k == K_EDIT || k == K_BITS || k == K_RATE || k == K_HALF || k == K_KEY || k == K_MOVE || k == K_LINE || k == K_PHRS || k == K_CHORD || k == K_KY || k == K_KFOL ||
            (k >= K_MO_CLOCK && k <= K_CW_WS) || k == K_BT + 3u;
 }
 static uint32_t kn_ratio(uint32_t k)                    /* how far round its dial is, 0 .. 1000 */
@@ -336,6 +336,22 @@ static void draw_steps(void)
 }
 
 /* ---- the other pages: dials over the two bars ---- */
+static void draw_kit(int32_t hx)                        /* the DRUMS: three lanes of the two bars' 16ths, kick, snare and hats, a hit as tall as it is hard */
+{
+    uint32_t i, ln;
+    int32_t x, y;
+    for (ln = 0; ln < 3u; ln++) {
+        const int32_t base = 87 + 10 * (int32_t)ln;
+        const uint32_t on = kn[K_KIT] && kn[ln == 0u ? K_KKICK : ln == 1u ? K_KSNR : K_KHATS], under = ln == 0u ? RN.kit_fol != KIT_MAP_ALL : ln == 1u && RN.kit_fol == KIT_ALL;
+        for (i = 0; i < 32u; i++) {
+            const int32_t x0 = 4 + (int32_t)(i * 7u / 2u);
+            uint32_t v = under ? 0u : kit_step(&RN, ln, i);
+            if (under && !(i & 1u)) { const RnStep *s = &RN.plan[i / 2u]; if (!s->gap && !s->rev && RN.cls[s->slice] == ln) v = 90; }
+            if (!v) { if (!(i & 3u)) c_px(x0, base, DIM_BRK); continue; }
+            for (y = base - (int32_t)(v * 7u / 100u); y <= base; y++) for (x = x0; x < x0 + 3; x++) c_px(x, y, !on ? DIM_BRK : c_at.play && hx >= x0 && hx < x0 + 4 ? C_HOT : INK_BRK);
+        }
+    }
+}
 static void draw_score(void)
 {
     const uint32_t play = c_at.play;
@@ -355,6 +371,7 @@ static void draw_score(void)
             for (y = 75 - h; y < 75; y++) if (y == 75 - h || c_fill(RN.cls[s->slice], x0 + (int32_t)k, y) || now) c_px(x0 + (int32_t)k, y, now ? INK_BRK : DIM_BRK);
         }
     }
+    if (rn_page >= PG_KIT && rn_page <= PG_TOPS) draw_kit(hx); else {
     {   /* the bass: a block a note, at its pitch; STEPS: the phrase's two bars there now */
         const uint32_t two = RN.phrase > 1u && RN.bars ? ((RN.bars - 1u) % RN.phrase) & ~1u : 0u;
         int32_t end = 0;
@@ -378,6 +395,7 @@ static void draw_score(void)
     if (RN.pad.keep > 0 && (kn[K_PAD] || RN.pad.track))  /* the pad: its chord, held */
         for (i = 0; i < (uint32_t)RN.pad.nwant && i < PAD_NOTES; i++) { y = 107 - ((int32_t)RN.pad.want[i] - 36) / 5; if (y < 99) y = 99; if (y > 107) y = 107; for (x = 4; x < 116; x++) if ((x + (int32_t)i) % 3) c_px(x, y, INK_PAD); }
     else for (x = 4; x < 116; x += 7) c_px(x, 104, DIM_PAD);
+    }
     for (y = 52; y < 108; y++) c_px(hx, y, C_HOT);
 }
 static void c_knobs(void)                               /* the row of four: rows 12 .. 46 */
