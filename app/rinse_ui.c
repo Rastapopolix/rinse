@@ -17,6 +17,10 @@
  * The library's (libc.c: str_cpy, str_len, memcpy, memset) and the maths' (fm_expf, fm_exp2f, fm_sinf, fm_cosf,
  * fm_sqrtf) too. */
 
+#ifndef RN_STRIPS
+#define RN_STRIPS 0                                     /* 1: CHOP and BSTEP as strips under dials, not rings (screen.c: Andamento's) */
+#endif
+
 /* ---- the engine: dsp/ as on the PC ---- */
 #include "../dsp/pad.c"
 #include "../dsp/rinse.c"
