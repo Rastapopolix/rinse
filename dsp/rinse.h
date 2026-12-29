@@ -66,7 +66,7 @@ typedef struct {
     int32_t slice, at, len;             /* the slice; where in it, and its length, source samples */
     uint32_t fr, rate;                  /* Q16: between samples; source samples an output sample */
     float gain, env, denv;              /* denv: the fade each sample, <0 going, >0 coming, 0 there */
-    uint8_t on, rev, send, key;         /* key: 0 the pattern's, 1 + slice a white key's */
+    uint8_t on, rev, send, key;         /* on: 2, ringing on in halftime; key: 0 the pattern's, 1 + slice a white key's */
 } RnVoice;
 #define RN_VOICES 8
 

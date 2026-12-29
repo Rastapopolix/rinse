@@ -105,6 +105,10 @@ int main(int c, char **v)
     { int bad = 0; for (int s = 0; s < (int)BRK_ALL; s++) for (int rev = 0; rev < 2; rev++) { float m[RN_BLOCK], sd[RN_BLOCK]; double e = 0, p = 0; fresh(0, 136); rn_start(&R, s, 65536u, rev, 0, 0, 1.0f);
         for (int b = 0; b < 100; b++) { memset(m, 0, sizeof m); memset(sd, 0, sizeof sd); rn_voice(&R, &R.v[0], m, sd, 1.0f, 1.0f); if (b) for (int i = 0; i < RN_BLOCK; i++) { const int at = b * RN_BLOCK + i; const float x = rn_mu[ram[0][s * BRK_SLICE + (rev ? BRK_SLICE - 1 - at : at)]]; e += (m[i] - x) * (m[i] - x); p += x * x; } }
         bad += e > p * 1e-6; } printf("  the breaks as heard: %d of %d slices wrong\n", bad, 2 * (int)BRK_ALL); ok(!bad, "each break's slices sound as its own"); }
+    /* HALFTIME: each slice rings on to the next, dying away, with no hole (Theo 2026-12-29); at TUNE -12 it fills the step by itself */
+    for (int t = 0; t < 2; t++) { int holes = 0, tails = 0; fresh(0, 170); R.half = 1; R.tune = t ? -12 : 0; R.play = R.restart = 1; run(8);
+        for (uint32_t b = 0; b < bars(170, 8); b++) { run(1); int n = 0; for (int i = 0; i < RN_VOICES; i++) { n += R.v[i].on != 0; tails += R.v[i].on == 2; } holes += !n; }
+        printf("  HALFTIME, TUNE %d: %d blocks silent, %d ringing on\n", R.tune, holes, tails); ok(!holes && !tails == t, "halftime has no holes"); }
     fresh(0, 170); R.mix[0] = 0; rinse_plan(&R); ok(R.plan[5].slice == 5, "all three at 0: A");
     /* ROLL: every roll climbs to BEND by its last hit; FLIP turns them over; MANY 0 none; STUTTER climbs a beat at a time */
     for (int k = 0; k < 4; k++) {
