@@ -64,9 +64,10 @@ static RN_HOT void kit_clock(Rinse *r)
     s = (int32_t)(r->step * 2u + (r->q8 * 2u >= rn_len(r)));
     if (s == k->at) return;
     k->at = s;
-    if (r->dropped || r->h_stutter) return;
-    if (r->kit_fol == KIT_MAP_ALL && (v = kit_step(r, 0, (uint32_t)s)) != 0u) kit_kick(r, (float)v * 0.01f);
-    if (r->kit_fol != KIT_ALL && (v = kit_step(r, 1, (uint32_t)s)) != 0u) kit_snare(r, (float)v * 0.01f);
+    if (r->dropped || r->h_stutter || r->hush) return;
+    const int own = !tn_full(r) && !(r->bd_len && r->bd_part);  /* (a turn or a build has the kick and the snare: turn.c) */
+    if (own && r->kit_fol == KIT_MAP_ALL && (v = kit_step(r, 0, (uint32_t)s)) != 0u) kit_kick(r, (float)v * 0.01f);
+    if (own && r->kit_fol != KIT_ALL && (v = kit_step(r, 1, (uint32_t)s)) != 0u) kit_snare(r, (float)v * 0.01f);
     if ((v = kit_step(r, 2, (uint32_t)s)) != 0u) kit_hat(r, (float)v * 0.01f);
 }
 RN_INLINE float kit_noise(RnKit *k) { k->rng = k->rng * 1664525u + 1013904223u; return (float)(int32_t)k->rng * (1.0f / 2147483648.0f); }

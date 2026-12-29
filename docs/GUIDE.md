@@ -208,6 +208,31 @@ The row playing is solid, with a line that fills as its bars go by. A row whose 
 
 With no rows there is no song, and PLAY is as before. The song is kept with the scenes.
 
+### EDIT again: TURNS
+
+<p align="center"><img src="img/screen-turns.png" width="240" alt="The TURNS page: TURN, BILD, HIT and GAP over the break's slices"></p>
+
+What a drummer does because of where the tune is: fills as a phrase ends, and a build before the drop. Both are off until
+you turn them up, and each scene has its own.
+
+| Knob | Setting | What it does |
+| --- | --- | --- |
+| 1 | TURN | Fills, how often and how busy: the last quarter of a bar every 4 bars, half a bar every 8, a whole bar every 16 and as a song's row ends. 0: none |
+| 2 | BILD | The build before a fuller scene: **OFF**, **1BAR**, **2BAR** or **4BAR** |
+| 3 | HIT | What repeats: the break's **SNARE**, its **KICK**, or **BOTH** |
+| 4 | GAP | The silence just before the drop: **OFF**, **1/8**, **1/4** or **1/2** |
+
+**A turn** is cut from the break's own slices. It comes from the chop's seed and the bar, so it changes along the tune, and
+with EDIT on LOCK it is the same each time round. The slices on the page show it as it plays.
+
+**A build** repeats the hit in quarters, then 8ths, then 16ths, louder and a little higher as it goes, while the chop and
+the bass thin out under it. The last hit goes into the echo. If DRUMS is up, its kick or snare plays along. You hear it
+even where the break is at 0 or muted, as loud as the scene to come has it.
+
+It comes only before a scene that is **fuller** than the one playing: more break, bass and drums. Going into a quieter one
+you get a turn. Rinse has to know what is coming: in a [song](#edit-again-song) it always does; by hand, press the scene's
+key early enough, with WHEN on 4 or 8 bars.
+
 ### FX: SOUND
 
 | Knob | Setting | What it does |
@@ -368,7 +393,7 @@ right again, a code that opens this manual on your phone. Left goes back.
 **In** (USB, and the TRS MIDI IN): the clock, Start and Stop. Notes on the bass's channel (PARTS) play the bass, on
 the pad's hold its chord, and on any other play the slices (12-27 or 36-51). CC 20 up move the sound's knobs in
 order (CHOP 20, ROLL 21, GAPS 22 .. PDCK 51, with ECHO 27 and STUTTER's rate 31, then the drums', DRUM 52 .. HDEC 63); 70-73 are BEND,
-MANY, FLIP and SBND, 74-81 BRKA to KEYS; CC 102-110 hold the moves (THROW to HALF) from 64 up.
+MANY, FLIP and SBND, 74-81 BRKA to KEYS, 82-85 TURN to GAP; CC 102-110 hold the moves (THROW to HALF) from 64 up.
 Program changes 1-8 bring in the scenes.
 
 **Out**: the clock if CLK is on, and the slices, bass and pad each where MIDI and PARTS send them.

@@ -95,6 +95,28 @@ int main(int argc, char **argv)
         static const uint8_t D[7] = {1 | 4 << 4, 2 | 3 << 4, 3 | 5 << 4, 4 | 4 << 4, 2 | 3 << 4, 3 | 5 << 4, 1 | 3 << 4}; for (int i = 0; i < 7; i++) sg_row[i] = D[i];
         rn_look = 0; look_set(); sg_at = 2; press(BTN_PLAY); while (RN.bars < 20u) block(); run(1200); shot("song"); press(BTN_PLAY); run(4500); }
     ok(!bad && !playing_erase, "only its own sector, only stopped");
+    /* TURNS and BUILDS: a song of a breakdown and a drop. The build only before the fuller scene, in quarters, 8ths, 16ths; the silence; the drop on its bar */
+    { for (int i = 0; i < 16; i++) sg_row[i] = 0;
+      for (int b = 1; b <= 3; b++) for (int g = 0; g < 4; g++) for (int h = 0; h < 2; h++) {
+        for (int i = 0; i < K_SOUNDS; i++) if (!sc_tunes(i)) kn[i] = KN[i].def;
+        RN.mute_brk = RN.mute_bass = 0; kn[K_EDIT] = 4; kn[K_BUILD] = b; kn[K_BGAP] = g; kn[K_HALF] = h;
+        kn[K_BREAK] = 0; kn[K_BASS] = 4; kn[K_KIT] = 0; kn_apply(); { uint32_t f = irq_save(); sc_pack(sc_slot(0)); irq_restore(f); }
+        kn[K_BREAK] = 16; kn[K_BASS] = 14; kn[K_KIT] = 12; kn_apply(); sc_pack(sc_slot(1)); sc_q = 0;
+        sg_row[0] = 1 | 3 << 4; sg_row[1] = 2 | 2 << 4; kn[K_SONG] = 1; sg_from = 0; rn_page = PG_TURN; press(BTN_PLAY);
+        int n = 0, first = 0, wrong = 0, hushed = 0, last = -1; uint32_t bar = 1; long guard = 0; float loud = 0;
+        while (!(sg_now == 1 && RN.bars == 3) && guard++ < 200000) { block();
+          if (sg_now == 1) wrong += RN.bd_len != 0;
+          if (sg_now == 0 && RN.bd_len) { if (!first) first = (int)RN.bars; if (RN.hush) { hushed++; if (RN.bd_left < 3) for (int k = 0; k < 2 * RN_BLOCK; k++) { float a = fabsf((float)o[k]); if (a > loud) loud = a; } }
+            else if (RN.bd_tick != last) { last = RN.bd_tick; const uint32_t t = RN.bd_len * 32u - RN.bd_left; for (int v = 0; v < RN_VOICES; v++) if (RN.v[v].on && RN.v[v].key == 61u && RN.v[v].at < 60 && RN.v[v].denv >= 0) { n++; break; } (void)t; } } }
+        (void)bar; press(BTN_PLAY); run(300);
+        const int bars = 1 << (b - 1), gap = (int[]){0, 4, 8, 16}[g] >> h, e = b == 1 ? 24 : b == 2 ? 48 : 64, s = b == 1 ? 16 : 32; int want = 0;
+        for (int t = 0; t < bars * 32; t++) { const int left = bars * 32 - t; if (left > gap && !(t % (((left > e) ? 8 : left > s ? 4 : 2) >> h))) want++; }
+        if (n != want || first != 9 - bars || wrong || (g > 0) != (hushed > 0)) { printf("  BUILD %d GAP %d HALF %d: %d hits (%d), from bar %d, %d in the drop, hush %d\n", b, g, h, n, want, first, wrong, hushed); ok(0, "a build"); } else ok(1, ""); }
+      /* the other way round, no build but a turn; a locked chop turns the same way each time */
+      { static RnStep a[8]; int turns = 0, same = 1, rows = 0; sg_row[0] = 2 | 3 << 4; sg_row[1] = 1 | 3 << 4; kn[K_HALF] = 0; for (int sc = 0; sc < 2; sc++) { sc_slot(sc)[SC_KN + K_TURN] = 14; sc_slot(sc)[SC_KN + K_HALF] = 0; } sg_from = 0; press(BTN_PLAY); int builds = 0; uint32_t was = 99; long guard = 0;
+        while (rows < 5 && guard++ < 400000) { block(); if (RN.bars == was) continue; was = RN.bars; if (sg_now == 0) builds += RN.bd_len; if (sg_now == 0 && RN.bars == 8) { turns += RN.tn_len == 8; if (rows++) same &= !memcmp(a, RN.tn, sizeof a); memcpy(a, RN.tn, sizeof a); } }
+        ok(!builds && turns == rows && rows == 5, "into a quieter scene: a turn, no build"); ok(same, "LOCK: the same turn each time"); press(BTN_PLAY); run(300); }
+      kn[K_TURN] = 8; kn[K_BUILD] = 2; turn(0, 0); rn_page = PG_TURN; run(200); shot("turns"); kn[K_TURN] = 0; kn[K_BUILD] = 0; run(4000); }
     /* a scene of nonsense: every value checked */
     { uint8_t s[SC_ONE]; uint32_t x = 7; int w = 0; for (int r = 0; r < 300; r++) { for (int i = 0; i < SC_ONE; i++) { x = x * 1664525u + 1013904223u; s[i] = x >> 24; } sc_apply(s); for (int k = 0; k < K_SOUNDS; k++) w += kn[k] > KN[k].max; for (int k = 0; k < 128; k++) w += RN.bt_note[k] > BT_TOP || !RN.bt_len[k] || RN.bt_len[k] > 16; run(20); } ok(!w, "a scene of nonsense stays in range"); }
     printf("scenes_test: %d checks, %d failed\n", checks, fails); return fails != 0;
