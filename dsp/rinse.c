@@ -449,9 +449,9 @@ static RN_HOT void rn_clock(Rinse *r)
 static RN_HOT void rn_voice(Rinse *r, RnVoice *v, float *mix, float *send, float level, float glide)
 {
     uint32_t i, fr = v->fr, rate = (uint32_t)((float)v->rate * glide);
-    int32_t at = v->at, len = v->len, base = v->slice * BRK_SLICE;
+    int32_t at = v->at, len = v->len, brk = v->slice / BRK_SLICES, base = v->slice % BRK_SLICES * BRK_SLICE;
     float env = v->env, denv = v->denv;
-    const uint8_t *d = r->data;
+    const uint8_t *d = r->data + brk * BRK_N;           /* (its own break: the ends below go round in it) */
     const float g = v->gain, sg = v->send ? 1.0f : 0.0f;
     const int32_t fade = (int32_t)(96u * rate >> 16);
     for (i = 0; i < RN_BLOCK; i++) {

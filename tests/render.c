@@ -101,6 +101,10 @@ int main(int c, char **v)
       ok(fabsf(n[0] / t - 40) < 4 && fabsf(n[1] / t - 40) < 4 && fabsf(n[2] / t - 20) < 4, "the breaks' shares"); ok(!split, "HOLD 1/2: four steps from one"); ok(!places, "each step from its own place in its break");
       R.from[0] = 2; R.from[1] = 3; R.from[2] = 1; R.chop = 14; for (uint32_t sd = 1; sd < 500; sd++) { R.seed = sd * 7919u; rinse_plan(&R); for (int i = 0; i < 16; i++) { int c = R.cls[R.plan[i].slice]; wrong += R.plan[i].slice / 16 != (c == 0 ? 1 : c == 1 ? 2 : 0); } } ok(!wrong, "BY DRUM: kicks B, snares C, hats A"); }
     fresh(0, 170); R.mix[0] = 0; R.mix[1] = 20; rinse_plan(&R); R.play = 1; R.restart = 1; run(8); { int st = 0, in = 1; for (uint32_t b = 0; b < bars(170, 4); b++) { run(1); for (int i = 0; i < RN_VOICES; i++) if (R.v[i].on) { st += R.v[i].denv > 0; in &= R.v[i].slice >= 16 && R.v[i].slice < 32; } } ok(!st && in, "B alone: seamless, and only B"); }
+    /* what is heard is the break asked for (Theo 2026-12-29: B played A, and C played B): each slice, forwards and backwards, against its own samples */
+    { int bad = 0; for (int s = 0; s < (int)BRK_ALL; s++) for (int rev = 0; rev < 2; rev++) { float m[RN_BLOCK], sd[RN_BLOCK]; double e = 0, p = 0; fresh(0, 136); rn_start(&R, s, 65536u, rev, 0, 0, 1.0f);
+        for (int b = 0; b < 100; b++) { memset(m, 0, sizeof m); memset(sd, 0, sizeof sd); rn_voice(&R, &R.v[0], m, sd, 1.0f, 1.0f); if (b) for (int i = 0; i < RN_BLOCK; i++) { const int at = b * RN_BLOCK + i; const float x = rn_mu[ram[0][s * BRK_SLICE + (rev ? BRK_SLICE - 1 - at : at)]]; e += (m[i] - x) * (m[i] - x); p += x * x; } }
+        bad += e > p * 1e-6; } printf("  the breaks as heard: %d of %d slices wrong\n", bad, 2 * (int)BRK_ALL); ok(!bad, "each break's slices sound as its own"); }
     fresh(0, 170); R.mix[0] = 0; rinse_plan(&R); ok(R.plan[5].slice == 5, "all three at 0: A");
     /* ROLL: every roll climbs to BEND by its last hit; FLIP turns them over; MANY 0 none; STUTTER climbs a beat at a time */
     for (int k = 0; k < 4; k++) {
