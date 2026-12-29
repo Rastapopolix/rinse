@@ -10,10 +10,12 @@
  * sector's last 256 stay erased: the update loader reads them as an update record):
  *     0  "RNS1"   4 a count of saves   8 the CRC-32 of all SC_LEN, this field as 0   12 1   13 the scene kept last (+ 1)
  *    16  BPM, KEY, BITS   20 the FM-1's own (SC_DEV: WHEN, MIDI, CROW, the look), each the value + 1 (0: none kept)
- *    52  each break's fingerprint (u16)   58 what its slices start with (2 bits each, A's 16 first)   70 free (0), the song's
+ *    52  each break's fingerprint (u16)   58 what its slices start with (2 bits each, A's 16 first)   70 SONG (OFF, LOOP, ONCE), + 1
+ *    71  the song, SG_ROWS rows: the scene (0: the end; + 1) | how long << 4 (SG_BARS)   87 free (0)
  *   128  the scenes, SC_ONE bytes each:
  *          0 1: kept   1 how many knobs   2 the mutes (1 break, 2 bass)   4 the seed   8 the knobs, in K_'s order (room for
  *          96)   104 the steps, u16 each: note 7 bits, length - 1 4, feel 2   360 free (0)
+ * SONG (EDIT again) plays them in an order, by itself.
  * FIXED from the first build that writes it: the sound's knobs keep their order (new ones only before K_SOUNDS), a list's
  * values keep their numbers. A scene from a build with fewer knobs gets the rest as at power-on.
  * One copy: a power cut in the 0.05 - 0.3 s of a save can lose them. Written only while stopped (the erase stops the
@@ -86,13 +88,55 @@ static void sc_apply(const uint8_t *s)                  /* every value checked. 
     kn_apply();
     rinse_plan(&RN);
 }
+/* ---- SONG: the scenes in an order, each for its bars. It moves on at the bar in the audio; a scene brought in by hand
+ * takes the song with it, to its next row with that scene, or holds it till a scene of the song comes back ---- */
+enum { SG_ROWS = 16, SG_AT = 71, SG_HELD = 0xFF };
+static const uint8_t SG_BARS[7] = {1, 2, 4, 8, 16, 32, 64};
+static uint8_t *const sg_row = sc_im + SG_AT;
+static volatile uint8_t sg_now, sg_ask, sg_from;        /* the row playing (SG_HELD: none); one asked for (+ 1); PLAY's first */
+static uint8_t sg_was[SG_ROWS], sg_und;                 /* before the last edit, for UNDO */
+static uint32_t sg_at;                                  /* ROW */
+static uint32_t sg_len(void) { uint32_t n = 0; while (n < SG_ROWS && sg_row[n] & 15u) n++; return n; }
+static uint32_t sg_bars(uint32_t i) { const uint32_t b = sg_row[i] >> 4; return SG_BARS[b < 7u ? b : 6u]; }
+static int sg_plays(uint32_t i) { return (sg_row[i] & 15u) && sc_has((sg_row[i] & 15u) - 1u); }
+static uint32_t sg_find(uint32_t i, int32_t by, int round)   /* the first row from i on that has a scene to play; SG_HELD: none (left) */
+{
+    const uint32_t n = sg_len();
+    uint32_t k;
+    for (k = 0; k < n; k++, i = (uint32_t)((int32_t)i + by)) {
+        if (i >= n) { if (!round) return SG_HELD; i = by > 0 ? 0u : n - 1u; }
+        if (sg_plays(i)) return i;
+    }
+    return SG_HELD;
+}
+static int sg_on(void) { return kn[K_SONG] != 0 && sg_find(0, 1, 0) != SG_HELD; }
+static int sg_going(void) { return RN.play && sg_on(); }
+static void sg_in(uint32_t i) { const uint32_t s = sg_row[i] & 15u; sc_apply(sc_slot(s - 1u)); sc_now = (uint8_t)s; sc_came = 1; sg_now = (uint8_t)i; sg_ask = 0; }
 static int ev_scene(Rinse *r)                           /* a bar's top, in the audio (rinse.c rn_step_on): 1, a scene came in: from its first step */
 {
-    const uint32_t q = sc_q;
-    if (!q || r->bars & ((1u << kn[K_WHEN]) - 1u)) return 0;
-    if (sc_has(q - 1u)) { sc_apply(sc_slot(q - 1u)); sc_now = (uint8_t)q; sc_came = 1; }
-    sc_q = 0;
-    return sc_came;
+    const uint32_t due = !(r->bars & ((1u << kn[K_WHEN]) - 1u)), q = sc_q;
+    uint32_t i;
+    if (q && due) {                                     /* by hand */
+        sc_q = 0;
+        if (sc_has(q - 1u)) {
+            sc_apply(sc_slot(q - 1u)); sc_now = (uint8_t)q; sc_came = 1; sg_ask = 0;
+            if (kn[K_SONG]) {
+                const uint32_t n = sg_len(), at = sg_now < n ? sg_now : 0u;
+                for (i = 0; i < n && (sg_row[(at + i) % n] & 15u) != q; i++) {}
+                sg_now = i < n ? (uint8_t)((at + i) % n) : SG_HELD;
+            }
+            return 1;
+        }
+    }
+    if (!sg_on()) { sg_now = SG_HELD; sg_ask = 0; return 0; }
+    if (!r->bars && !q) { sg_in(sg_find(sg_from < sg_len() ? sg_from : 0u, 1, 1)); return 1; }   /* PLAY, or a MIDI Start */
+    if (sg_ask && due) { i = sg_ask - 1u; sg_ask = 0; if (i < SG_ROWS && sg_plays(i)) { sg_in(i); return 1; } }
+    if (sg_now == SG_HELD || q || sg_ask) return 0;     /* (held; or something asked for by hand is on its way) */
+    if (sg_now < sg_len() && r->bars < sg_bars(sg_now)) return 0;
+    i = sg_find(sg_now + 1u, 1, kn[K_SONG] == 1u);
+    if (i == SG_HELD) return 2;
+    sg_in(i);
+    return 1;
 }
 
 /* ---- the sector ---- */
@@ -121,7 +165,7 @@ static void sc_seal(void)                               /* the header, for a wri
     sc_w32(sc_im, SC_MAGIC); sc_w32(sc_im + 4, sc_r32(sc_im + 4) + 1u);
     sc_im[12] = 1; sc_im[13] = sc_told;
     sc_im[16] = (uint8_t)(kn[K_BPM] + 1u); sc_im[17] = (uint8_t)(kn[K_KEY] + 1u); sc_im[18] = (uint8_t)(kn[K_BITS] + 1u);
-    sc_dev(sc_im + 20);
+    sc_dev(sc_im + 20); sc_im[70] = (uint8_t)(kn[K_SONG] + 1u);
     for (i = 0; i < BREAKS; i++) { const uint32_t h = sc_print(i); sc_im[52u + 2u * i] = (uint8_t)h; sc_im[53u + 2u * i] = (uint8_t)(h >> 8); }
     for (i = 0; i < BRK_ALL; i++) sc_im[58u + i / 4u] |= (uint8_t)((RN.cls[i] & 3u) << 2u * (i & 3u));
     sc_w32(sc_im + 8, sc_crc(sc_im, SC_LEN));
@@ -146,7 +190,7 @@ static uint8_t sc_dev_was[SC_DEV_LEN];                  /* the FM-1's own as wri
 static void sc_boot(void)                               /* after the settings' power-on values: what was kept */
 {
     uint32_t i, m;
-    sc_there = SC_EMPTY; sc_now = sc_q = sc_dirty = sc_ask = sc_was_at = sc_told = 0;
+    sc_there = SC_EMPTY; sc_now = sc_q = sc_dirty = sc_ask = sc_was_at = sc_told = 0; sg_now = SG_HELD; sg_ask = sg_from = sg_und = 0; sg_at = 0;
     if (!flash_ok || st_read(SC_AT, sc_im, SC_LEN)) { memset(sc_im, 0, SC_LEN); sc_dev(sc_dev_was); return; }
     m = sc_r32(sc_im);
     if (m == SC_MAGIC && sc_r32(sc_im + 8) == sc_crc(sc_im, SC_LEN)) {
@@ -154,6 +198,8 @@ static void sc_boot(void)                               /* after the settings' p
         if (sc_im[16] && sc_im[16] - 1u <= KN[K_BPM].max) kn[K_BPM] = (uint8_t)(sc_im[16] - 1u);
         if (sc_im[17] && sc_im[17] - 1u <= KN[K_KEY].max) kn[K_KEY] = (uint8_t)(sc_im[17] - 1u);
         if (sc_im[18] && sc_im[18] - 1u <= KN[K_BITS].max) kn[K_BITS] = (uint8_t)(sc_im[18] - 1u);
+        if (sc_im[70] && sc_im[70] - 1u <= KN[K_SONG].max) kn[K_SONG] = (uint8_t)(sc_im[70] - 1u);
+        for (i = 0; i < SG_ROWS; i++) if ((sg_row[i] & 15u) > SC_N || sg_row[i] >> 4 > 6u) sg_row[i] = 0;   /* (every value checked) */
         for (i = 0; i < SC_DEVS; i++) {
             const uint32_t k = SC_DEV[i];
             uint32_t v = sc_im[20u + i];
@@ -232,6 +278,71 @@ static void sc_clear_turn(int32_t t)                    /* CLR: right asks, righ
     if (sc_told == n) sc_told = 0;
     sc_mark(1); sc_tell("", n - 1u, " CLEARED");
 }
+/* ---- the SONG page ---- */
+static void sg_keep(void) { memcpy(sg_was, sg_row, SG_ROWS); sg_und = 1; }
+static void sg_mark(void) { if (sc_there != SC_OTHERS) { sc_dirty |= 4u; } sc_ms = fm1_ms; }
+static void sg_undo(void)                               /* SAVE + OCT- on SONG: before the last edit; again, forward */
+{
+    uint32_t i;
+    if (!sg_und) { say("NONE"); return; }
+    for (i = 0; i < SG_ROWS; i++) { const uint8_t v = sg_row[i]; sg_row[i] = sg_was[i]; sg_was[i] = v; }
+    if (sg_at > sg_len()) sg_at = sg_len();
+    if (sg_at >= SG_ROWS) sg_at = SG_ROWS - 1u;
+    say(sg_und == 1u ? "UNDO" : "REDO"); sg_und ^= 3u; sg_mark();
+}
+static void sg_put(uint32_t scene)                      /* ROW's scene (+ 1; 0: the song ends here). A new row is as long as the one before */
+{
+    const uint32_t v = sg_row[sg_at];
+    sg_row[sg_at] = (uint8_t)(!scene ? 0u : scene | (v & 15u ? v & 0xF0u : sg_at ? sg_row[sg_at - 1u] & 0xF0u : 4u << 4));
+    if (!scene) { uint32_t i; for (i = sg_at + 1u; i < SG_ROWS; i++) sg_row[i] = 0; }
+}
+static void sg_turn(uint32_t k, int32_t t)
+{
+    static uint32_t of, ms;                             /* (one turn of a knob at a row: one UNDO) */
+    const uint32_t n = sg_len(), top = n < SG_ROWS ? n : SG_ROWS - 1u, v = sg_row[sg_at];
+    int32_t x;
+    if (k == K_SGROW) { x = (int32_t)sg_at + t; sg_at = x < 0 ? 0u : (uint32_t)x > top ? top : (uint32_t)x; of = 0; return; }
+    if (of != sg_at * 4u + k || fm1_ms - ms > 1500u) sg_keep();
+    of = sg_at * 4u + k; ms = fm1_ms;
+    if (k == K_SGSCN) { x = (int32_t)(v & 15u) + t; if (x < 1 && sg_at + 1u < n) x = 1; sg_put(x < 0 ? 0u : x > (int32_t)SC_N ? SC_N : (uint32_t)x); }   /* (END only on the last row: SAVE + REC takes one out) */
+    else if (v & 15u) { x = (int32_t)(v >> 4) + t; sg_row[sg_at] = (uint8_t)((v & 15u) | (uint32_t)(x < 0 ? 0 : x > 6 ? 6 : x) << 4); }
+    sg_mark();
+}
+static void sg_key(uint32_t i)                          /* a white key: its scene on this row, then the next row */
+{
+    sg_keep(); sg_put(i + 1u); sg_mark();
+    if (sg_at + 1u < SG_ROWS) sg_at++;
+    if (!sc_has(i)) sc_tell("", i, " EMPTY");
+}
+static void sg_row_more(uint32_t out)                   /* REC: a row more here, the same again; SAVE + REC: this row out */
+{
+    const uint32_t n = sg_len();
+    uint32_t i;
+    if (sg_at >= n) return;
+    if (!out && n >= SG_ROWS) { say("FULL"); return; }
+    sg_keep();
+    if (out) { for (i = sg_at; i + 1u < SG_ROWS; i++) sg_row[i] = sg_row[i + 1u]; sg_row[SG_ROWS - 1u] = 0; if (RN.play && sg_now != SG_HELD && sg_now > sg_at) sg_now--; }
+    else { for (i = SG_ROWS - 1u; i > sg_at; i--) sg_row[i] = sg_row[i - 1u]; if (RN.play && sg_now != SG_HELD && sg_now > sg_at) sg_now++; sg_at++; }
+    say(out ? "ROW OUT" : "ROW IN"); sg_mark();
+}
+static void sg_text(uint32_t k, char *b)
+{
+    static const char *const M[3] = {"OFF", "LOOP", "ONCE"};
+    const uint32_t v = sg_row[sg_at];
+    if (k == K_SGROW) num(b, (int32_t)sg_at + 1);
+    else if (k == K_SONG) str_cpy(b, M[kn[K_SONG]], 8);
+    else if (!(v & 15u)) str_cpy(b, k == K_SGSCN ? "END" : "-", 8);
+    else num(b, (int32_t)(k == K_SGSCN ? v & 15u : sg_bars(sg_at)));
+}
+static void sg_step(int32_t t)                          /* PRESETS while the song plays: its next row, or the one before, on the bar */
+{
+    uint32_t i = sg_ask ? sg_ask - 1u : sg_now;
+    if (i == SG_HELD) i = t > 0 ? SG_HELD : 0u;
+    i = sg_find(i == SG_HELD ? 0u : t > 0 ? i + 1u : i ? i - 1u : sg_len() - 1u, t > 0 ? 1 : -1, 1);
+    if (i == SG_HELD) return;
+    sg_ask = (uint8_t)(i + 1u);
+    { char c[8]; str_cpy(c, "ROW ", 8); num(c + 4, (int32_t)i + 1); str_cpy(sc_say, c, sizeof sc_say); say(sc_say); }
+}
 static void sc_step(int32_t t)                          /* PRESETS: the next scene kept, or the one before */
 {
     int32_t i = (int32_t)(sc_q ? sc_q : sc_now) - 1, n;
@@ -255,7 +366,10 @@ static void sc_frame(void)                              /* every frame: what the
     if (i < SC_DEV_LEN) { memcpy(near_, d, SC_DEV_LEN); moved = fm1_ms; }
     for (i = 0; i < SC_DEV_LEN && d[i] == sc_dev_was[i]; i++) {}
     if (i < SC_DEV_LEN && sc_there == SC_OURS && fm1_ms - moved > 3000u) sc_dirty |= 2u;
-    if (!sc_dirty || RN.play || fm1_ms - sc_stop_ms < 1200u || fm1_ms - sc_ms < 300u || RN.keys || RN.bkeys || RN.pkeys) return;   /* (the tails out first) */
+    { static uint8_t mode = 0xFF; if (mode != kn[K_SONG]) { if (mode != 0xFFu && sc_there == SC_OURS) sg_mark(); mode = kn[K_SONG]; } }
+    if (sg_at > sg_len()) sg_at = sg_len();
+    if (!sc_dirty || RN.play || fm1_ms - sc_stop_ms < 1200u || fm1_ms - sc_ms < (sc_dirty & 1u ? 300u : 3000u) ||   /* (the song: once its knobs rest) */
+         RN.keys || RN.bkeys || RN.pkeys) return;   /* (the tails out first) */
     i = sc_dirty; sc_dirty = 0;
     sc_seal();
     if (sc_put()) { sc_there = SC_OURS; memcpy(sc_dev_was, sc_im + 20, SC_DEV_LEN); if (i & 1u && fm1_ms - sc_ms > 1500u) say("SAVED"); }

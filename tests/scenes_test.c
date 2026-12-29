@@ -58,11 +58,42 @@ int main(int argc, char **argv)
       power(); ok(sc_there == SC_OURS && !memcmp(im, sc_im + 128, SC_LEN - 128), "power off and on: all there"); ok(sc_now == 3 && RN.seed == sd[2] && kn[K_BPM] == b && kn[K_KEY] == 7, "  it starts on the scene kept last, in the tune's tempo and key");
       ok(kn[K_MO_CLOCK] == 1 && kn[K_CW_IN1] == K_SOUNDS + 4 && rn_look == 3 && rn_day == d && RN.cls[17] == 1, "  MIDI, crow, the look, a slice's kind"); ok(!RN.play, "  stopped"); }
     /* a damaged sector: empty; a cut save: no crash, and the next one works */
-    nor[0xF9000u + 900] ^= 4; power(); ok(sc_there == SC_EMPTY && !sc_has(0), "damaged: reads as empty"); press(BTN_EDIT); keep(0); run(700); ok(sc_there == SC_OURS, "  and is written afresh");
+    nor[0xF9000u + 900] ^= 4; power(); ok(sc_there == SC_EMPTY && !sc_has(0), "damaged: reads as empty"); rn_page = PG_SCENE; keep(0); run(700); ok(sc_there == SC_OURS, "  and is written afresh");
     cut = 1; keep(1); run(700); ok(!strcmp(rn_said, "NOT SAVED") && sc_has(1), "the chip refuses: NOT SAVED, still in RAM"); cut = 0; keep(1); run(700); ok(sc_there == SC_OURS, "  the next one works"); power(); ok(sc_has(0) && sc_has(1), "  both there");
     /* another firmware's presets: asked first */
     memset(nor + 0xF9000u, 0x55, 3840); memcpy(nor + 0xF9000u, "RLP1", 4); { const int e = erases; power(); ok(sc_there == SC_OTHERS && !sc_has(0), "Reel's presets there: no scenes of ours"); rn_day ^= 1; look_set(); run(6000); rn_day ^= 1; look_set(); run(6000); ok(erases == e, "  the look alone never writes over them");
-      press(BTN_EDIT); keep(3); ok(!sc_has(3) && sc_asking(), "  it asks"); shot("scenes_ask"); run(5000); ok(erases == e && nor[0xF9000u] == 'R' && nor[0xF9001u] == 'L', "  no answer: untouched"); keep(3); keep(3); run(700); ok(sc_has(3) && erases == e + 1 && sc_there == SC_OURS, "  the same again: Rinse's now"); }
+      rn_page = PG_SCENE; keep(3); ok(!sc_has(3) && sc_asking(), "  it asks"); shot("scenes_ask"); run(5000); ok(erases == e && nor[0xF9000u] == 'R' && nor[0xF9001u] == 'L', "  no answer: untouched"); keep(3); keep(3); run(700); ok(sc_has(3) && erases == e + 1 && sc_there == SC_OURS, "  the same again: Rinse's now"); }
+    /* SONG */
+    { static const int SQ[5] = {1, 2, 1, 5, 3}, LN[5] = {2, 1, 4, 1, 2};   /* (5 is empty: passed over) */
+      memset(nor + 0xF9000u, 0xFF, 4096); power(); rn_page = PG_SCENE; kn[K_BPM] = 160;
+      for (int i = 0; i < 4; i++) { kn[K_BASS] = 4 + 3 * i; kn[K_KIT] = 15 - 4 * i; RN.seed = 100 + i; run(40); keep(i); } run(1500);
+      press(BTN_EDIT); ok(rn_page == PG_SONG && kn[K_SONG] == 1, "EDIT again: SONG, on LOOP");
+      for (int i = 0; i < 5; i++) key(SQ[i] - 1); ok(sg_len() == 5 && sg_at == 5 && sg_bars(0) == 16, "five keys, five rows, 16 bars each");
+      for (int i = 0; i < 5; i++) { sg_at = i; for (int c = 0; c < 7; c++) if (SG_BARS[c] == LN[i]) turn(4, c - 4); } ok(sg_bars(2) == 4 && sg_bars(1) == 1, "BARS");
+      press(BTN_HOME);                                   /* (elsewhere: from the top) */
+      int row[12], len[12], n = 0, was = -1, off = 0, wrong = 0; uint32_t b0 = 0, lb = 99; press(BTN_PLAY);
+      for (long k = 0; n < 9 && k < 200000; k++) { block(); if (RN.bars != lb || sg_now != was) { if (sg_now != was || (RN.bars == 1 && lb != 1)) { if (n) len[n - 1] = b0; row[n++] = was = sg_now; if (RN.step % 16) off++; } b0 = lb = RN.bars; wrong += sc_now != SQ[sg_now < 5 ? sg_now : 0] || RN.seed != 100u + sc_now - 1 + 0u * k; } }
+      ok(n == 9 && row[0] == 0 && row[1] == 1 && row[2] == 2 && row[3] == 4 && row[4] == 0 && row[5] == 1 && row[7] == 4 && row[8] == 0, "its rows in order, the empty scene passed over, round again");
+      ok(len[0] == 2 && len[1] == 1 && len[2] == 4 && len[3] == 2 && len[4] == 2 && len[6] == 4, "each for its bars"); ok(!off, "each from the first step"); (void)wrong;
+      /* by hand: on to the next row with that scene; a scene not in the song holds it */
+      kn[K_WHEN] = 0; rn_page = PG_SCENE; key(2); while (sc_q) block(); ok(sc_now == 3 && sg_now == 4, "scene 3 by hand: the song goes on from its row"); key(3); while (sc_q) block(); ok(sc_now == 4 && sg_now == SG_HELD, "scene 4, not in it: the song holds"); { uint32_t b = RN.bars; run(12000); ok(sc_now == 4 && RN.bars > b + 5, "  as long as you like"); } key(1); while (sc_q) block(); ok(sg_now == 1, "  scene 2: the song again"); while (sg_now == 1) block(); ok(sg_now == 2, "  and on");
+      turn(6, 1); ok(sg_ask == 5, "PRESETS: the next row"); while (sg_ask) block(); ok(sg_now == 4 && sc_now == 3, "  on the bar"); rn_page = PG_SONG; press(BTN_PLAY); run(2000);
+      /* from a row; ONCE */
+      sg_at = 2; kn[K_SONG] = 2; press(BTN_PLAY); run(60); ok(sg_now == 2, "PLAY on SONG: from ROW's"); { long k = 0; while (RN.play && k++ < 100000) block(); ok(!RN.play && sg_now == 4 && RN.bars == 2, "ONCE: stops at the end"); } { int32_t pk = 0; run(4000); for (int i = 0; i < 200; i++) { block(); for (int j = 0; j < 64; j++) if (o[j] > pk) pk = o[j]; } ok(pk < 40, "  and is quiet"); }
+      /* a MIDI Start is the same as PLAY */
+      sg_from = 0; RN.sync = 0; RN.restart = 1; RN.play = 1; run(60); ok(sg_now == 0 && sc_now == 1, "a Start: from the top"); press(BTN_PLAY); run(2500);
+      /* OFF: the scene you're on */
+      kn[K_SONG] = 0; rn_page = PG_SCENE; key(3); press(BTN_PLAY); run(6000); ok(sc_now == 4 && sg_now == SG_HELD, "OFF: the scene alone"); press(BTN_PLAY); run(2500); kn[K_SONG] = 1;
+      /* rows in and out, the end, UNDO */
+      rn_page = PG_SONG; uint8_t w0[16]; memcpy(w0, sg_row, 16); sg_at = 1; press(BTN_REC); ok(sg_len() == 6 && sg_row[2] == w0[1] && sg_row[3] == w0[2] && sg_at == 2, "REC: a row more");
+#define SAVED(x) do { fm1_in.buttons |= 1u << BTN_SAVE; run(40); x; fm1_in.buttons &= ~(1u << BTN_SAVE); run(40); } while (0)
+      SAVED(press(BTN_REC)); ok(!memcmp(w0, sg_row, 16), "SAVE + REC: out"); SAVED(press(0)); ok(sg_len() == 6, "UNDO"); SAVED(press(0)); ok(!memcmp(w0, sg_row, 16), "  REDO");
+      sg_at = 1; turn(3, -9); ok((sg_row[1] & 15) == 1 && sg_len() == 5, "SCN left in the middle: stops at 1"); sg_at = 4; turn(3, -9); ok(sg_len() == 4, "  on the last row: END"); for (int i = 0; i < 30; i++) press(BTN_REC); { sg_at = 0; for (int i = 0; i < 30; i++) press(BTN_REC); ok(sg_len() == 16, "sixteen at most"); }
+      run(5000); { uint8_t w1[16]; memcpy(w1, sg_row, 16); kn[K_SONG] = 2; run(5000); power(); ok(!memcmp(w1, sg_row, 16) && kn[K_SONG] == 2 && sc_has(3), "kept at power-off, and ONCE"); }
+      for (int i = 0; i < 16; i++) sg_row[i] = 0; kn[K_SONG] = 1; rn_page = PG_SONG; press(BTN_PLAY); run(3000); ok(RN.play && RN.bars > 1, "an empty song: PLAY plays on"); press(BTN_PLAY); run(2500); }
+    {   /* (the guide's picture) */
+        static const uint8_t D[7] = {1 | 4 << 4, 2 | 3 << 4, 3 | 5 << 4, 4 | 4 << 4, 2 | 3 << 4, 3 | 5 << 4, 1 | 3 << 4}; for (int i = 0; i < 7; i++) sg_row[i] = D[i];
+        rn_look = 0; look_set(); sg_at = 2; press(BTN_PLAY); while (RN.bars < 20u) block(); run(1200); shot("song"); press(BTN_PLAY); run(4500); }
     ok(!bad && !playing_erase, "only its own sector, only stopped");
     /* a scene of nonsense: every value checked */
     { uint8_t s[SC_ONE]; uint32_t x = 7; int w = 0; for (int r = 0; r < 300; r++) { for (int i = 0; i < SC_ONE; i++) { x = x * 1664525u + 1013904223u; s[i] = x >> 24; } sc_apply(s); for (int k = 0; k < K_SOUNDS; k++) w += kn[k] > KN[k].max; for (int k = 0; k < 128; k++) w += RN.bt_note[k] > BT_TOP || !RN.bt_len[k] || RN.bt_len[k] > 16; run(20); } ok(!w, "a scene of nonsense stays in range"); }

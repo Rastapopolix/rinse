@@ -157,7 +157,7 @@ the mix of the breaks, the drums, your bass steps, and whether the break and the
 - **SAVE + one of the first eight white keys** keeps what is playing there.
 - **The key alone** brings a scene in. While Rinse plays it waits for its bar (its box blinks), then starts from its first
   step; stopped, it comes at once. The key of the scene playing starts it again, with the chop as you kept it.
-- **PRESETS**, on any page, goes to the next scene you have kept, or the one before.
+- **PRESETS**, on any page, goes to the next scene you have kept, or the one before (while a song plays, its rows).
 - **SAVE + OCT-** brings back the scene you last kept over or cleared.
 
 | Knob | Setting | What it does |
@@ -178,6 +178,35 @@ scene. Scenes play whatever breaks are installed as A, B and C.
 > the FM-1 has too little room for all. If another's are there, Rinse says whose and asks for the same key again before it
 > replaces them; they are gone then. Going back to one of those can replace Rinse's in the same way. There is one copy, so
 > don't switch off in the moment after a stop while it saves.
+
+### EDIT again: SONG
+
+<p align="center"><img src="img/screen-song.png" width="240" alt="The SONG page: ROW, SCN, BARS and SONG over the rows, each a scene over its bars; the third row, scene 3 for 32 bars, is playing"></p>
+
+The scenes in an order, played for you. Up to sixteen rows, each a scene and how many bars it lasts.
+
+- **The first eight white keys** put their scene on the row and go on to the next: 1, 2, 3, 4, 2, 3, 1 is a song in seven
+  presses.
+- **REC** puts in one more row, the same again, for you to change. **SAVE + REC** takes the row out. **SAVE + OCT-** undoes.
+- **PLAY** plays the song from the top, or stopped on this page, from the row in the frame.
+
+| Knob | Setting | What it does |
+| --- | --- | --- |
+| 1 | ROW | The row the knobs and keys set (the frame) |
+| 2 | SCN | Its scene, 1 to 8. On the last row, fully left: **END** |
+| 3 | BARS | How long it lasts: 1, 2, 4, 8, 16, 32 or 64 |
+| 4 | SONG | **LOOP**: round and round. **ONCE**: it stops at the end. **OFF**: PLAY plays the scene you are on, and only you change it |
+
+The row playing is solid, with a line that fills as its bars go by. A row whose scene is empty is dim and is passed over.
+
+**Your hands still lead.** While the song plays:
+
+- **PRESETS** goes to the next row, or the one before, at the next WHEN: the drop early.
+- **A scene's key on SCENES** brings that scene in, and the song goes on from its next row with it. The key of the scene
+  playing starts its row again: the breakdown longer.
+- A scene that is not in the song **holds** it there, for as long as you like, till you bring in one that is.
+
+With no rows there is no song, and PLAY is as before. The song is kept with the scenes.
 
 ### FX: SOUND
 
