@@ -117,7 +117,7 @@ static int32_t c_polar(int32_t dx, int32_t dy, int32_t *d4)   /* a cell's angle,
  * turning in ACCENT: the value inverted (a box filled), never the name ---- */
 static int kn_list(uint32_t k)                          /* a choice, not an amount */
 {
-    return k == K_EDIT || k == K_BITS || k == K_RATE || k == K_HALF || k == K_KEY || k == K_MOVE || k == K_LINE || k == K_PHRS || k == K_CHORD || k == K_KY || k == K_KFOL || (k >= K_HOLD && k <= K_KEYB) || (k >= K_BUILD && k <= K_BGAP) || (k >= K_WHEN && k <= K_SONG) ||
+    return k == K_EDIT || k == K_BITS || k == K_RATE || k == K_HALF || k == K_KEY || k == K_MOVE || k == K_LINE || k == K_PHRS || k == K_CHORD || k == K_KY || k == K_KFOL || (k >= K_HOLD && k <= K_KEYB) || (k >= K_BUILD && k <= K_BGAP) || k == K_PSOUND || k == K_PNOTES || k == K_POCT || k == K_PPLAY || k == K_PRATE || k == K_PSBARS || (k >= K_MP_KIT && k <= K_LN_HCH) || (k >= K_WHEN && k <= K_SONG) ||
            (k >= K_MO_CLOCK && k <= K_CW_WS) || k == K_BT + 3u;
 }
 static uint32_t kn_ratio(uint32_t k)                    /* how far round its dial is, 0 .. 1000 */
@@ -443,7 +443,7 @@ static void draw_score(void)
         }
     }
     if (RN.pad.keep > 0 && (kn[K_PAD] || RN.pad.track))  /* the pad: its chord, held */
-        for (i = 0; i < (uint32_t)RN.pad.nwant && i < PAD_NOTES; i++) { y = 107 - ((int32_t)RN.pad.want[i] - 36) / 5; if (y < 99) y = 99; if (y > 107) y = 107; for (x = 4; x < 116; x++) if ((x + (int32_t)i) % 3) c_px(x, y, INK_PAD); }
+        for (i = 0; i < (uint32_t)RN.pad.nwant && i < (uint32_t)RN.pad.max && i < PAD_NOTES; i++) { if (!pad_open(&RN.pad, RN.pad.want[i])) continue; y = 107 - ((int32_t)RN.pad.want[i] - 36) / 5; if (y < 99) y = 99; if (y > 107) y = 107; for (x = 4; x < 116; x++) if ((x + (int32_t)i) % 3) c_px(x, y, INK_PAD); }
     else for (x = 4; x < 116; x += 7) c_px(x, 104, DIM_PAD);
     }
     for (y = 52; y < 108; y++) c_px(hx, y, C_HOT);
@@ -615,7 +615,7 @@ static void draw_half(int32_t oy)
     }
     cv_begin(240, 120, ux.bg);
     if (rn_page >= PG_BASS && rn_page <= PG_BSTEP) { c_ink = INK_BASS; c_dim = DIM_BASS; }
-    else if (rn_page == PG_PAD) { c_ink = INK_PAD; c_dim = DIM_PAD; }
+    else if (is_pad(rn_page)) { c_ink = INK_PAD; c_dim = DIM_PAD; }
     else if (rn_page >= PG_MIDI) { c_ink = INK_OUT; c_dim = DIM_OUT; }
     else { c_ink = INK_BRK; c_dim = DIM_BRK; }
     if (!boot_done && !c_oy) { boot_t = fm1_ms - boot_ms; boot_done = boot_t >= BOOT_END; }   /* (both halves the same moment) */

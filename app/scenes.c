@@ -42,7 +42,7 @@ static char sc_say[12];
 enum { SC_EMPTY, SC_OURS, SC_OTHERS };                  /* what the sector holds */
 static const char *sc_whose = "ANOTHER";
 static const uint8_t SC_DEV[] = {K_WHEN, K_MO_CLOCK, K_MP_SLICE, K_MO_SCH, K_MO_MAP, K_MP_BASS, K_MP_BCH, K_MP_PAD, K_MP_PCH,
-    K_CW_OUT1, K_CW_OUT2, K_CW_OUT3, K_CW_OUT4, K_CW_IN1, K_CW_IN2, K_CW_JF, K_CW_WS, K_CW_JFOCT, K_CW_WSOCT};   /* FIXED: append only */
+    K_CW_OUT1, K_CW_OUT2, K_CW_OUT3, K_CW_OUT4, K_CW_IN1, K_CW_IN2, K_CW_JF, K_CW_WS, K_CW_JFOCT, K_CW_WSOCT, K_MP_KIT, K_LN_MODE, K_LN_NOTE, K_LN_KCH, K_LN_SCH, K_LN_HCH};   /* FIXED: append only */
 enum { SC_DEVS = sizeof SC_DEV, SC_DEV_LEN = 32 };      /* (the look: the last three bytes) */
 _Static_assert(SC_DEVS + 3u <= SC_DEV_LEN, "the FM-1's own fit");
 static uint8_t *sc_slot(uint32_t i) { return sc_im + SC_0 + i * SC_ONE; }

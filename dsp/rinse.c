@@ -12,6 +12,7 @@ static void ev_slice(uint32_t slice, float vel);
 static void ev_slice_off(void);
 static void ev_bass(int note, float vel);
 static void ev_bass_off(void);
+static void ev_drum(uint32_t lane, float vel);          /* the DRUMS: 0 kick, 1 snare, 2 hats */
 static int ev_scene(Rinse *r);                         /* a bar's top: 1, a scene came in; 2, the song is over */
 static uint32_t ev_ahead(Rinse *r, uint32_t *lift);     /* bars to the next scene, this one too (0: not known); lift: it is fuller, its break's level + 1 */
 #else
@@ -21,6 +22,7 @@ static uint32_t ev_ahead(Rinse *r, uint32_t *lift);     /* bars to the next scen
 #define ev_slice_off() ((void)0)
 #define ev_bass(n, v) ((void)0)
 #define ev_bass_off() ((void)0)
+#define ev_drum(l, v) ((void)(v))
 #endif
 static float rn_mu[256], rn_sin[257];                   /* mu-law's levels; a sine */
 static float rn_semi[25];                               /* 2^(k/12), k -12 .. 12 */
@@ -188,6 +190,7 @@ void rinse_chord(Rinse *r)
     int i, c = r->chord > 4u ? 4 : r->chord;
     for (i = 0; i < 4; i++) n[i] = (float)rinse_note(r, r->root + C[c][i], 0);
     r->pad.level = r->pad_own ? (float)r->pad_level * (1.0f / 20.0f) : 0.0f;    /* (now: a pad just turned up hears this chord) */
+    r->pad.max = r->pnotes > 3u ? 4 : r->pnotes + 1;
     pad_chord(&r->pad, n, 4);
 }
 /* the 808's block, added into L and R, dry: under everything, not into the echo */
@@ -259,6 +262,7 @@ void rinse_init(Rinse *r, const uint8_t *data, int16_t *echo_mem)
     kit_init(&r->kit);
     r->bend = 6; r->bend_many = 8;
     r->kit_x = 8; r->kit_y = 4;  r->k_kick = 16; r->k_tune = 8; r->k_dec = 9; r->k_hard = 9; r->k_stone = 10; r->k_hdec = 5;
+    r->pnotes = 3; r->poct = 2; r->pspread = 14; r->prate = 1; r->pgate = 10; r->psbars = 1; r->pp_at = -1; r->kit_own = 1;
     r->pad.send = 0.3f; r->pad.spread = 0.7f; r->pad.keep_len = 0x7FFFFFFF;
     r->brk_own = r->bass_own = r->pad_own = 1; r->bass_level = 12; r->line = LINE_LONG; r->decay = 13; r->slide = 8; r->punch = 8; r->drive = 6;
     r->btone = 8; r->wander = 10; r->density = 10; r->accent = 8; r->phrase = 1; r->bt_at = -1; r->b.vel = 1.0f;
@@ -458,6 +462,29 @@ static RN_HOT void rn_clock(Rinse *r)
     if (!r->play) r->dropped = r->h_drop;
 }
 
+/* the pad's PLAY and its sweep: on the pattern's 16ths, 3/16 starting over on each bar; stopped, under a held key, in a time of its own */
+static const uint8_t PP_16[6] = {1, 2, 3, 4, 8, 16};
+static void rn_pad_clock(Rinse *r)
+{
+    const uint32_t len = rn_len(r) >> 1, l = PP_16[r->prate > 5u ? 1u : r->prate];      /* (a 16th of the pattern: halftime's is twice as long) */
+    uint32_t bar, in, q;
+    if (r->play && r->bars) { q = r->q8 < 2u * len ? r->q8 : 2u * len - 1u; bar = r->bars - 1u; in = r->step % 8u * 2u + q / len; q = (q % len << 8) / len; r->pp_free = 0; }
+    else {
+        if (!pad_n(&r->pad)) { r->pp_free = 0; r->pp_at = -1; }
+        else r->pp_free += (RN_BLOCK * 65536u) / r->f16;
+        bar = r->pp_free >> 12; in = r->pp_free >> 8 & 15u; q = r->pp_free & 255u;
+    }
+    if (r->pp_at != (int32_t)in) {
+        r->pp_at = (int32_t)in;
+        if (in % l == 0u) { const float w = (float)l * (float)(len >> 8), h = (0.05f + 0.045f * (float)r->pgate) * w; pad_step(&r->pad, bar * ((15u + l) / l) + in / l, (int)h); }
+    }
+    r->pad.mv = 0.0f;
+    if (r->psweep) {
+        const uint32_t n = 1u << (r->psbars & 3u);
+        const float ph = ((float)(bar % n) + ((float)in + (float)q * (1.0f / 256.0f)) * (1.0f / 16.0f)) / (float)n;
+        r->pad.mv = 0.05f * (float)r->psweep * (0.5f - 0.5f * fm_cosf(TWO_PI * ph));
+    }
+}
 static RN_HOT void rn_voice(Rinse *r, RnVoice *v, float *mix, float *send, float level, float glide)
 {
     uint32_t i, fr = v->fr, rate = (uint32_t)((float)v->rate * glide);
@@ -550,6 +577,8 @@ RN_HOT void rinse_block(Rinse *r, float *L, float *R)
     r->pad.level = (float)r->pad_level * (1.0f / 20.0f) * (r->pad_own ? 1.0f : 0.0f);
     r->pad.tone = (float)r->ptone * (1.0f / 20.0f); r->pad.swell = 0.05f + 0.01f * (float)r->swell * (float)r->swell;
     r->pad.duck = (float)r->pduck * (1.0f / 20.0f); r->pad.sc = r->ksc; r->ksc *= 0.9f;
+    r->pad.reso = (float)r->preso * (1.0f / 20.0f); r->pad.sound = r->psound; r->pad.play = r->pplay; r->pad.spread = 0.05f * (float)r->pspread; r->pad.shift = 12.0f * ((float)r->poct - 2.0f);
+    rn_pad_clock(r);
     pad_block(&r->pad, pl, pr, ps, RN_BLOCK);
     r->pgain += ((r->dropped || r->hush ? 0.0f : 1.0f) - r->pgain) * 0.05f;
     float er = (float)r->echo * (1.0f / 16.0f), sp = r->h_space ? 0.7f : 0.0f;

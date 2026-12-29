@@ -47,6 +47,30 @@ static void ev_bass(int note, float vel)
     cw_bass(note, vel);
 }
 static void ev_bass_off(void) { mo_off(&mo_bs); }
+/* the DRUMS: a lane each hit. GM n: one channel, General MIDI's notes; else a channel each, all on NOTE (AUTO: 36 plays a
+ * Rytm's track as it is, 60 most others') */
+static MoNote mo_kt[3];
+static int32_t mo_kt_left[3];
+static uint32_t mo_lane_note(void)
+{
+    if (kn[K_LN_NOTE] < LN_AUTO) return kn[K_LN_NOTE];
+#if MELODEE_USB_HOST
+    {
+        const uint32_t dev = mp_dev(kn[K_MP_KIT]), s = dev ? uh_port_slot(dev - 1u) : UH_DEVS;
+        uint32_t i;
+        if (uh.on && s < UH_DEVS) for (i = 0; uh_d[s].name[i]; i++) if ((uh_d[s].name[i] | 32) == 'r' && (uh_d[s].name[i + 1u] | 32) == 'y' && (uh_d[s].name[i + 2u] | 32) == 't') return 36u;
+    }
+#endif
+    return 60u;
+}
+static void ev_drum(uint32_t lane, float vel)
+{
+    static const uint8_t GM[3] = {36, 38, 42};
+    const uint32_t m = kn[K_LN_MODE];
+    if (!mp_out(kn[K_MP_KIT])) { mo_off(&mo_kt[lane]); return; }
+    mo_on(&mo_kt[lane], kn[K_MP_KIT], m < LN_ROW ? m : m >= LN_OWN ? kn[K_LN_KCH + lane] : m - LN_ROW + lane, m < LN_ROW ? GM[lane] : mo_lane_note(), vel > 1.0f ? 1.0f : vel);
+    mo_kt_left[lane] = 44100 / 20;                      /* (50 ms) */
+}
 static void mo_pulse(void) { cw_pulse(mo_n); mo_n++; }  /* a pulse of the clock followed, or of Rinse's own */
 static void mo_clock(void)                              /* before the engine's block: pulses due, Start, Stop */
 {
@@ -71,10 +95,12 @@ static void mo_block(void)                              /* after it: the bass's 
     uint8_t want[PAD_NOTES];
     uint32_t n = 0, i, j, pv = kn[K_MP_PAD], ch = kn[K_MP_PCH] & 15u, to = mo_bits(mp_dev(pv));
     if (mo_bs.n && (mo_bs_left -= RN_BLOCK) <= 0) mo_off(&mo_bs);
+    for (i = 0; i < 3u; i++) if (mo_kt[i].n && (mo_kt_left[i] -= RN_BLOCK) <= 0) mo_off(&mo_kt[i]);
     if (!mo_pn_n && !mp_out(pv)) return;
     if (mp_out(pv) && RN.pad.keep > 0 && !RN.dropped)
-        for (i = 0; i < (uint32_t)RN.pad.nwant && i < PAD_NOTES; i++) {
-            const uint8_t x = (uint8_t)(RN.pad.want[i] + 0.5f);
+        for (i = 0; i < (uint32_t)RN.pad.nwant && i < (uint32_t)RN.pad.max && i < PAD_NOTES; i++) {
+            const uint8_t x = (uint8_t)(RN.pad.want[i] + RN.pad.shift + 0.5f);
+            if (!pad_open(&RN.pad, RN.pad.want[i])) continue;
             for (j = 0; j < n && want[j] != x; j++) {}
             if (j == n && x < 128u) want[n++] = x;
         }

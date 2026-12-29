@@ -96,7 +96,7 @@ enum { PINK_ = 0xD6FA, HOT_ = 0x9EF7, DIM_PINK_ = 0xCEA9 };    /* (as the canvas
     { press(BTN_SEL); ok(rn_page == PG_BRKS, "SEL: BREAKS"); turn(3, 14); turn(4, 9); ok(kn[K_MIXB] == 14 && RN.mix[2] == 9, "  B and C up"); shot("breaks"); int b = 0; for (int i = 0; i < 16; i++) b |= 1 << RN.plan[i].slice / 16; ok(b & 6, "  the chop has them"); press(BTN_HOME); run(4000); shot("chop_abc");
       press(BTN_SEL); press(BTN_SEL); ok(rn_page == PG_BYDR, "again: BY DRUM"); turn(2, 2); ok(RN.from[0] == 2, "  the kicks from B"); shot("bydrum"); turn(5, 2); fm1_in.notes = 1u << 4; run(60); ok(RN.head == 34, "KEYS C: the third key is C3"); fm1_in.notes = 0; run(60);
       kn[K_MIXB] = kn[K_MIXC] = kn[K_FKICK] = kn[K_KEYB] = 0; run(60); ok(RN.plan[0].slice == 0, "A alone again"); }
-    press(BTN_ENV); ok(rn_page == PG_PAD, "ENV: PAD"); kn[K_PAD] = 10; fm1_in.notes = 1u << 9; run(200); printf("pad root %d, %d notes, bar %u\n", RN.root, pad_count(&RN.pad), RN.bars); ok(RN.root == -2 && pad_count(&RN.pad) == 4, "a white key on PAD: its chord, the sixth below"); shot("pad"); fm1_in.notes = 0;
+    press(BTN_ENV); ok(rn_page == PG_PAD, "ENV: PAD"); kn[K_PAD] = 10; fm1_in.notes = 1u << 9; run(200); printf("pad root %d, %d notes, bar %u\n", RN.root, pad_count(&RN.pad), RN.bars); ok(RN.root == -2 && pad_count(&RN.pad) == 4, "a white key on PAD: its chord, the sixth below"); shot("pad"); kn[K_PSOUND] = PS_STRINGS; press(BTN_ENV); ok(rn_page == PG_PAD2, "  ENV again: VOICE"); shot("voice"); kn[K_PPLAY] = PP_UP; press(BTN_ENV); shot("pulse"); kn[K_PSWEEP] = 9; press(BTN_ENV); ok(rn_page == PG_PAD4, "  SWEEP"); shot("sweep"); kn[K_PSOUND] = kn[K_PPLAY] = kn[K_PSWEEP] = 0; press(BTN_ENV); fm1_in.notes = 0;
     /* SAVE + a white key: a slice's kind */
     fm1_in.buttons |= 1u << BTN_SAVE; run(40); fm1_in.notes = 1; run(60); ok(RN.cls[0] == 1, "SAVE + F: slice 1 a snare"); fm1_in.notes = 0; run(40); fm1_in.notes = 1; run(40); fm1_in.notes = 0; run(40); fm1_in.notes = 1; run(40); fm1_in.notes = 0; ok(RN.cls[0] == 0, "  round to a kick"); run(40);
     fm1_in.pressed |= 1u << BTN_SEQ; run(40); ok(uh.want, "SAVE + SEQ: USB HOST"); fm1_in.pressed |= 1u << BTN_SEQ; run(40); ok(!uh.want, "  and off"); fm1_in.buttons = 0; run(40);
@@ -111,7 +111,7 @@ enum { PINK_ = 0xD6FA, HOT_ = 0x9EF7, DIM_PINK_ = 0xCEA9 };    /* (as the canvas
         for (i = 0; i < 4; i++) for (j = 0; j < i && l < 4; j++) bad += c_inks[2 * i] == c_inks[2 * j]; }
       ok(!bad, "  every page, in every look: its inks, their dims and the ground, nothing else; a set's four all differ");
       rn_look = 0; rn_day = argc > 1; look_set(); rn_page = (uint8_t)page; run(60); }
-    press(BTN_GLO); shot("midi"); press(BTN_GLO); ok(rn_page == PG_PARTS, "GLO twice: PARTS"); shot("parts"); press(BTN_GLO); turn(2, 4); turn(3, 8); turn(4, 9); turn(5, 10); shot("crow"); press(BTN_GLO); turn(2, 1); turn(3, K_SOUNDS + 1); turn(4, 1); turn(5, 2); shot("crow2");
+    press(BTN_GLO); shot("midi"); press(BTN_GLO); ok(rn_page == PG_PARTS, "GLO twice: PARTS"); shot("parts"); press(BTN_GLO); ok(rn_page == PG_LANES, "  LANES"); shot("lanes"); press(BTN_GLO); ok(rn_page == PG_LANE2, "  LANE 2"); press(BTN_GLO); turn(2, 4); turn(3, 8); turn(4, 9); turn(5, 10); shot("crow"); press(BTN_GLO); turn(2, 1); turn(3, K_SOUNDS + 1); turn(4, 1); turn(5, 2); shot("crow2");
     memset(kn + K_CW_OUT1, 0, 8);
     press(BTN_GLO); ok(rn_page == PG_CROW3, "GLO: CROW 3"); press(BTN_GLO); ok(rn_page == PG_ABOUT, "GLO: ABOUT"); shot("about");
     { int off = 0, lit = 0, k0 = kn[K_BT]; for (int y = 20; y < 120; y++) for (int x = 0; x < 120; x++) { uint32_t v = MARK[(y * 120 + x) >> 1] >> (x & 1 ? 4 : 0) & 15; uint16_t c = scr[2 * y * 240 + 2 * x]; lit += v != 0; off += (v != 0) != (c != 0) || c != scr[(2 * y + 1) * 240 + 2 * x + 1]; }
@@ -119,6 +119,17 @@ enum { PINK_ = 0xD6FA, HOT_ = 0x9EF7, DIM_PINK_ = 0xCEA9 };    /* (as the canvas
       turn(2, 1); ok(ab_words == 1, "  KNOB 1 right: who made it"); shot("about2"); turn(3, 3); turn(4, 3); turn(5, 3); ok(kn[K_BT] == k0 && !kn[K_X1], "  KNOB 2-4: nothing"); turn(2, 1); ok(ab_words == 2, "  right again: the manual's code"); shot("about-qr"); turn(2, 1); ok(ab_words == 2, "  and no further"); turn(2, -1); turn(2, -1); ok(!ab_words, "  left: the mark"); }
     press(BTN_GLO); ok(rn_page == PG_MIDI, "GLO: round to MIDI");
     /* MIDI out: play 4 bars and read what leaves */
+    /* the DRUMS out: a lane each, in all three ways; every on gets its off; with MIDI alone they are silent here, and the slices keep out of it */
+    { static const uint8_t WANT[3][3][2] = {{{9, 36}, {9, 38}, {9, 42}}, {{4, 60}, {5, 60}, {6, 60}}, {{2, 36}, {7, 36}, {11, 36}}};
+      for (int m = 0; m < 3; m++) {
+        int on[3] = {0}, off[3] = {0}, other = 0; kn[K_KIT] = 12; kn[K_KFOL] = KIT_MAP_ALL; kn[K_MP_KIT] = MP_MIDI; kn[K_LN_MODE] = m == 0 ? 9 : m == 1 ? LN_ROW + 4 : LN_OWN; kn[K_LN_NOTE] = m == 2 ? 36 : LN_AUTO; kn[K_LN_KCH] = 2; kn[K_LN_SCH] = 7; kn[K_LN_HCH] = 11; kn_apply();
+        RN.play = 0; run(60); press(BTN_PLAY); mo_r = mo_w; float heard = 0;
+        for (int b = 0; b < 9000; b++) { if (b == 8000) RN.play = 0; app_audio_block(o, RN_BLOCK, 0); if (b > 400 && (RN.kit.k_on || RN.kit.s_on || RN.kit.h_on)) heard = 1;
+          while (mo_r != mo_w) { const uint32_t e = midi_out_q[mo_r++ % MQ], st = e >> 8 & 0xFF, n = e >> 16 & 127; int hit = 0; if (st < 0x80 || st >= 0xA0) continue;
+            for (int k = 0; k < 3; k++) if ((st & 15) == WANT[m][k][0] && n == WANT[m][k][1]) { hit = 1; if (st >= 0x90) on[k]++; else off[k]++; } other += !hit; } }
+        printf("  DRUMS out, way %d: %d %d %d on, %d %d %d off, %d elsewhere\n", m, on[0], on[1], on[2], off[0], off[1], off[2], other);
+        ok(on[0] > 4 && on[1] > 4 && on[2] > 20 && on[0] == off[0] && on[1] == off[1] && on[2] == off[2] && !other && !heard, "each hit on its own lane"); run(60); }
+      kn[K_MP_KIT] = 0; kn[K_LN_MODE] = 9; kn_apply(); }
     /* the pages: SELECT stays in the button's and stops at the ends; a button comes back to the page it was left on, HOME to CHOP */
     { int g, bad = 0, n = 0; char pl[8];
       for (g = 0; g < 9; g++) { rn_page = PGB[g].first; turn(0, -1); bad += rn_page != PGB[g].first; for (int i = 1; i < PGB[g].n; i++) { turn(0, 1); bad += rn_page != PGB[g].first + i; } turn(0, 1); bad += rn_page != PGB[g].first + PGB[g].n - 1; n += PGB[g].n; }
