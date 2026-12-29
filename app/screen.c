@@ -252,10 +252,111 @@ static void draw_chop(void)
     if (c_oy) ring_place();
 }
 
+#if RN_STRIPS
+/* ---- the strips: CHOP and BSTEP for a screen too low for a ring (Andamento's two 128 x 64, Theo 2026-12-29: design A).
+ * Each is an ordinary page: the header and the four knobs as dials over the encoders, the picture in rows 52 .. 107,
+ * left to right where the ring went round ---- */
+static char c_strip_top[8];                             /* BSTEP's place, for the header */
+static void strip_head(void)                            /* the header's middle: CHOP the slice playing and the load, BSTEP the place */
+{
+    char b[8], f[8];
+    const uint32_t head = c_at.head;
+    if (rn_page == PG_BSTEP) { c_text(60, 1, c_strip_top, 1, c_ink); return; }
+    if (rn_page != PG_CHOP) return;
+    if (head < BRK_ALL) { b[0] = (char)('A' + head / BRK_SLICES); num(b + 1, (int32_t)(head % BRK_SLICES) + 1); } else str_cpy(b, "-", 2);
+    num(f, (int32_t)(rn_cpu_q8 * 100u >> 8)); str_cpy(f + str_len(f), "%", 2);
+    c_text(52, 1, b, 1, c_ink); c_text(73, 1, f, 1, c_dim);
+}
+/* CHOP: the break's 16 slices as they were recorded, 7 cells each, its six bars of loudness a column each (a kick solid, a
+ * snare striped, a hat dotted); the slice playing bright, where in it in ACCENT. Over them the bass, under them which
+ * break (B a dot, C two), the chop (a step as it was thin, another slice thick, a roll cut up, left out nothing) */
+static void strip_chop(void)
+{
+    const uint32_t head = c_at.head, play = c_at.play, hp = c_at.ph;
+    uint32_t sl, b;
+    int32_t x, y;
+    for (sl = 0; sl < BRK_SLICES; sl++) {
+        const int32_t x0 = 4 + 7 * (int32_t)sl;
+        const int here = head < BRK_ALL && head % BRK_SLICES == sl;
+        const uint32_t bk = here ? head / BRK_SLICES : RN.plan[sl].slice / BRK_SLICES, at = bk * BRK_SLICES + sl;
+        const RnStep *s = &RN.plan[sl];
+        const int now = play && sl == c_at.step;
+        for (b = 0; b < BRK_BARS_A_SLICE; b++) {        /* the slice */
+            const int32_t top = 95 - 6 - 32 * rinse_ring(at)[b] / 255;
+            const int hot = here && play && (hp * BRK_BARS_A_SLICE >> 8) == b;
+            x = x0 + (int32_t)b;
+            for (y = top; y <= 95; y++)
+                if (here) c_px(x, y, hot ? C_HOT : INK_BRK);
+                else if (y >= 94 || y <= top + 1 || c_fill(RN.cls[at], x, y)) c_px(x, y, RN.keys >> sl & 1u ? INK_BRK : DIM_BRK);
+        }
+        if (bk == 1u) c_box(x0 + 2, 98, 2, 2, INK_BRK);  /* which break */
+        else if (bk == 2u) { c_box(x0, 98, 2, 2, INK_BRK); c_box(x0 + 4, 98, 2, 2, INK_BRK); }
+        if (!s->gap)                                    /* the chop */
+            for (x = 0; x < 6; x++) {
+                const int thick = now || s->slice % BRK_SLICES != sl;
+                if (s->rolls > 1u && ((uint32_t)x * s->rolls * 2u / 6u & 1u)) continue;
+                c_box(x0 + x, thick ? 102 : 104, 1, thick ? 5 : 2, now ? C_HOT : thick ? INK_BRK : DIM_BRK);
+            }
+        if (RN.line != LINE_STEPS && kn[K_BASS]) {      /* the bass: its notes, each to the next or fading */
+            uint32_t i = sl, n = 0;
+            while (RN.bline[i].deg == RN_REST && n < 15u) i = (i + 15u) % 16u, n++;
+            if (RN.bline[i].deg != RN_REST && n < 6u)
+                for (x = n ? x0 - 1 : x0; x < x0 + 6; x++) if (n < 2u || (x & 1)) { c_px(x, 52, INK_BASS); if (n < 2u) c_px(x, 53, INK_BASS); }
+        }
+    }
+}
+/* BSTEP: the bar as a roll, a 32nd 3.5 cells: the break's hits at the top (an eighth a piece: a kick solid, a snare its
+ * two edges, a hat dotted), the notes (higher up the higher, an accent thicker, a slide a line from the one before),
+ * the 16ths at the foot. Still, the place being edited a dotted column under a head; playing, a line goes across */
+typedef struct { int16_t at, len; uint8_t r; uint8_t from, feel, live; } StNote;
+static void steps_strip(const StNote *nt, uint32_t n, uint32_t bar, uint32_t rot, int still, int made)
+{
+    uint32_t i, e;
+    int32_t x, y;
+    for (e = 0; e < 8u; e++) {                          /* the break as chopped */
+        const RnStep *s = &RN.plan[(bar & 1u) * 8u + e];
+        const uint32_t cls = RN.cls[s->slice];
+        const int32_t x0 = 4 + 14 * (int32_t)e;
+        if (s->gap) continue;
+        for (x = 1; x < 13; x++) {
+            if (s->rolls > 1u && ((uint32_t)(x - 1) * s->rolls * 2u / 12u & 1u)) continue;
+            if (cls == 0u) c_box(x0 + x, 52, 1, 4, INK_BRK);
+            else if (cls == 1u) { c_px(x0 + x, 52, INK_BRK); c_px(x0 + x, 55, INK_BRK); }
+            else if (x & 2) c_px(x0 + x, 53, DIM_BRK);
+        }
+    }
+    for (i = 0; i < 16u; i++) c_box(5 + 7 * (int32_t)i, i % 4u ? 106 : 104, 2, i ? (i % 4u ? 1 : 3) : 4, i % 4u ? DIM_BASS : INK_BASS);   /* the 16ths */
+    for (i = 0; i < n; i++) {                           /* the notes: r 24 .. 40, rows 99 .. 59 */
+        const StNote *t = &nt[i];
+        const int32_t x0 = 4 + t->at * 112 / 1024, x1 = 4 + (t->at + t->len) * 112 / 1024, yy = 99 - ((int32_t)t->r - 24) * 40 / 16;
+        const int32_t th = t->feel & BF_ACCENT ? 3 : 2;
+        const uint16_t c = t->live ? C_HOT : made ? DIM_BASS : INK_BASS;
+        c_box(x0, yy - th / 2, x1 - x0 > 1 ? x1 - x0 : 1, th, c);
+        c_box(x0, yy - 2, 1, 5, c);                     /* (where it starts) */
+        if (t->feel & BF_SLIDE && t->from != t->r) {    /* a slide: from the note before */
+            const int32_t y0 = 99 - ((int32_t)t->from - 24) * 40 / 16;
+            c_box(x0, y0 < yy ? y0 : yy, 1, (y0 < yy ? yy - y0 : y0 - yy) + 1, c);
+        }
+    }
+    if (still) {                                        /* the place being edited */
+        x = 4 + (int32_t)(rot >> 5) * 7 / 2;
+        for (y = 60; y < 102; y += 2) c_box(x, y, 2, 1, C_HOT);
+        for (i = 0; i < 3u; i++) c_box(x - 2 + (int32_t)i, 56 + (int32_t)i, 6 - 2 * (int32_t)i, 1, C_HOT);
+    } else if (RN.play) {
+        x = 4 + (int32_t)(rot * 112u / 1024u);
+        for (y = 57; y < 102; y++) c_px(x, y, C_HOT);
+    }
+}
+#endif
+
 /* ---- BSTEP ---- */
 static void draw_steps(void)
 {
+#if RN_STRIPS
+    static StNote nt[BT_BAR];                           /* (the same, named for the strip) */
+#else
     static struct { int16_t at, len; uint8_t r; uint8_t from, feel, live; } nt[BT_BAR];   /* the bar's notes: angle, length, their ring */
+#endif
     static uint32_t bar, rot, n;
     static char big[8], top[8], foot[8];
     static uint8_t gv[BT_BAR], gl[BT_BAR], gf[BT_BAR], made;   /* the bar's notes: the steps, or while LINE makes them, the made line (dim) */
@@ -298,6 +399,11 @@ static void draw_steps(void)
         num(foot, (int32_t)bar + 1); str_cpy(foot + str_len(foot), "/", 2); num(foot + str_len(foot), made ? 2 : RN.phrase);
         if (made) str_cpy(foot, LINE_NAME[kn[K_LINE]], 6);
     }
+#if RN_STRIPS
+    if (!c_oy) str_cpy(c_strip_top, top, sizeof c_strip_top);
+    steps_strip(nt, n, bar, rot, still, made);
+    return;
+#endif
     for (y = c_oy; y < c_oy + 60; y++) {
         const int32_t dy = y - R_Y;
         if (dy < -54 || dy > 54) continue;
@@ -552,6 +658,9 @@ static void draw_page(void)
         if (w) c_tag(66 - c_tw(w) / 2, 1, w, C_HOT);
         else {
             page_place(b); c_text(5 + c_tw(PAGE_NAME[rn_page]), 1, b, 1, c_dim);
+#if RN_STRIPS
+            strip_head();
+#endif
 #if MELODEE_USB_HOST
             if (uh.on) c_tag(67, 1, "HOST", c_ink);
 #endif
@@ -563,6 +672,10 @@ static void draw_page(void)
         c_knobs();
         for (i = 0; i < C_N; i += 2u) c_px((int32_t)i, 50, c_dim);
     }
+#if RN_STRIPS
+    if (rn_page == PG_CHOP) { strip_chop(); if (c_oy) c_foot(); return; }
+    if (rn_page == PG_BSTEP) { draw_steps(); if (c_oy) c_foot(); return; }
+#endif
     if (rn_page == PG_SCENE) draw_scenes(); else if (rn_page == PG_SONG) draw_song(); else if (rn_page == PG_PERF) draw_perf(); else if (rn_page == PG_MACRO || rn_page == PG_MMAP) draw_macros(); else if (rn_page == PG_FADERS) draw_faders(); else draw_score();
     if (c_oy) c_foot();
 }
@@ -667,7 +780,11 @@ static void draw_half(int32_t oy)
     if (!boot_done && !c_oy) { boot_t = fm1_ms - boot_ms; boot_done = boot_t >= BOOT_END; }   /* (both halves the same moment) */
     if (!boot_done && boot_t < BOOT_TURN) draw_boot(boot_t);
     else if (h_show()) draw_help();
+#if RN_STRIPS
+    else if (rn_page == PG_ABOUT) draw_about(); else draw_page();   /* (CHOP and BSTEP too: strips) */
+#else
     else if (rn_page == PG_CHOP) draw_chop(); else if (rn_page == PG_BSTEP) draw_steps(); else if (rn_page == PG_ABOUT) draw_about(); else draw_page();
+#endif
     if (!boot_done && boot_t >= BOOT_TURN) draw_boot(boot_t);
     cv_blit(0, (uint32_t)oy);
 }

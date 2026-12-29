@@ -43,7 +43,7 @@ static void ev_slice_off(void) { mo_off(&mo_sl); }
 static void ev_bass(int note, float vel)
 {
     mo_on(&mo_bs, kn[K_MP_BASS], kn[K_MP_BCH], (uint32_t)note, vel);
-    mo_bs_left = (int32_t)(44100.0f * 0.12f * fm_exp2f((float)kn[K_DECAY] * 0.27f));   /* (off about when the 808 has faded) */
+    mo_bs_left = (int32_t)((float)RN_SR * 0.12f * fm_exp2f((float)kn[K_DECAY] * 0.27f));   /* (off about when the 808 has faded) */
     cw_bass(note, vel);
 }
 static void ev_bass_off(void) { mo_off(&mo_bs); }
@@ -69,7 +69,7 @@ static void ev_drum(uint32_t lane, float vel)
     const uint32_t m = kn[K_LN_MODE];
     if (!mp_out(kn[K_MP_KIT])) { mo_off(&mo_kt[lane]); return; }
     mo_on(&mo_kt[lane], kn[K_MP_KIT], m < LN_ROW ? m : m >= LN_OWN ? kn[K_LN_KCH + lane] : m - LN_ROW + lane, m < LN_ROW ? GM[lane] : mo_lane_note(), vel > 1.0f ? 1.0f : vel);
-    mo_kt_left[lane] = 44100 / 20;                      /* (50 ms) */
+    mo_kt_left[lane] = RN_SR / 20;                      /* (50 ms) */
 }
 static void mo_pulse(void) { cw_pulse(mo_n); mo_n++; }  /* a pulse of the clock followed, or of Rinse's own */
 static void mo_clock(void)                              /* before the engine's block: pulses due, Start, Stop */
