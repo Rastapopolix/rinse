@@ -36,6 +36,7 @@
 .legend { font: 13px/1.4 var(--px); text-transform: uppercase; color: var(--soft); }
 .legend b { color: var(--ink); } .legend i { font-style: normal; color: var(--bass); }
 @media (max-width: 760px) { .ctrls { grid-template-columns: repeat(2, minmax(0, 1fr)); } .kinds button { font-size: 12px; } }
+.slots { margin-bottom: 18px; } .slots label { font: 18px/1.2 var(--px); color: var(--ink); cursor: pointer; margin-right: 18px; } .slots input { accent-color: var(--ink); }
 </style>
 </head>
 <body>
@@ -107,10 +108,17 @@ happens in this browser: nothing is uploaded.</p>
 
 <section aria-labelledby="put">
   <h2 id="put"><span class="no">04</span>PUT IT ON THE FM-1</h2>
-  <p>Rinse is installed with your break in the built-in one's place: the install page puts it into the firmware as it
-  sends it. Keep a copy as a <code>.rinse</code> file to install it again later.</p>
+  <p>Rinse holds three breaks, A, B and C, and mixes them. Choose which one yours takes the place of; the install page
+  puts it into the firmware as it sends it, and the others stay as they are there. Keep a copy as a <code>.rinse</code>
+  file to install it again later.</p>
+  <div class="row slots" role="radiogroup" aria-label="Which of the three">
+    <label><input type="radio" name="slot" value="0" checked> BREAK A</label>
+    <label><input type="radio" name="slot" value="1"> BREAK B</label>
+    <label><input type="radio" name="slot" value="2"> BREAK C</label>
+  </div>
   <div class="row">
     <button class="btn go" id="inst">INSTALL WITH THIS BREAK</button>
+    <button class="btn" id="next1">KEEP IT, MAKE ANOTHER</button>
     <button class="btn" id="save">SAVE BREAK</button>
   </div>
 </section>

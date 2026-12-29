@@ -14,11 +14,14 @@
 <style>
 .hero { display: grid; grid-template-columns: 240px 1fr; gap: 40px; align-items: center; }
 #ring { width: 240px; height: 240px; display: block; }
-.choice { display: grid; grid-template-columns: auto 1fr; gap: 10px 14px; align-items: start; margin: 8px 0 20px; }
-.choice input { margin-top: 6px; accent-color: var(--ink); }
-.choice label { cursor: pointer; }
-.choice .px { color: var(--ink); }
-#brk-name { color: var(--hot); }
+.places { display: grid; gap: 12px; margin: 14px 0 22px; }
+.places > div { display: grid; grid-template-columns: 34px minmax(180px, 1fr) auto; gap: 6px 14px; align-items: center; border: 2px solid var(--line, #333); padding: 10px 14px; }
+.places b { font: 26px/1 var(--px); color: var(--ink); font-weight: 400; }
+.places .mine { color: var(--hot); }
+.places .do { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.places input { max-width: 250px; }
+.places button { font-size: 14px; padding: 6px 10px; min-height: 36px; }
+@media (max-width: 760px) { .places > div { grid-template-columns: 34px 1fr; } .places .do { grid-column: 2; } }
 @media (max-width: 640px) { .hero { grid-template-columns: 1fr; } }
 </style>
 </head>
@@ -48,14 +51,10 @@
 </section>
 
 <section aria-labelledby="brk">
-  <h2 id="brk"><span class="no">02</span>THE BREAK</h2>
-  <div class="choice" role="radiogroup" aria-label="Which break">
-    <input type="radio" name="brk" id="b-own" value="own" disabled><label for="b-own"><span class="px">YOURS:</span> <span id="brk-name">none yet</span><br>
-      <span class="note">From the <a href="../editor/">break editor</a>, or a <code>.rinse</code> file it saved:</span>
-      <input id="brk-file" type="file" accept=".rinse" aria-label="A break saved by the editor (.rinse)"></label>
-    <input type="radio" name="brk" id="b-in" value="in" checked><label for="b-in"><span class="px">THE BUILT-IN BREAK</span><br>
-      <span class="note">Two bars programmed for Rinse, at 136 BPM. Install with it to go back from your own.</span></label>
-  </div>
+  <h2 id="brk"><span class="no">02</span>THE BREAKS</h2>
+  <p>Rinse holds three, A, B and C, and mixes them. Put your own in any of the places, from the
+  <a href="../editor/">break editor</a> or a <code>.rinse</code> file it saved; the rest keep the ones made for Rinse.</p>
+  <div class="places" id="places"></div>
   <button class="btn go" id="go" disabled>INSTALL RINSE</button>
 </section>
 <div class="status" id="status" role="status" aria-live="polite"></div>
@@ -72,22 +71,22 @@
   </ol>
 </section>
 <footer>Rinse is GPL-3.0, built on <a href="https://github.com/Rastapopolix/tessera">Tessera</a>'s FM-1 platform. This
-page uses Tessera installer's update code (fm1ota.js, fm1pkg.js); your break goes into the package here, in the browser
+page uses Tessera installer's update code (fm1ota.js, fm1pkg.js); your breaks go into the package here, in the browser
 (rinsebreak.js).</footer>
 </div>
 <span class="slices" aria-hidden="true"></span>
 <script type="module">
 import { Updater, TESSERA_LOADER, STOCK_LOADER } from "./fm1ota.js";
 import { Package, productOf, logicalImage } from "./fm1pkg.js";
-import { bakeIn, boots, builtIn, readBlock } from "../rinsebreak.js";
+import { SLOTS, bakeIn, boots, breaksIn, keep, kept, readBlock } from "../rinsebreak.js";
 import { logo, paint, OUT } from "../logo.js";
 const RINSE = "FM-1_746";
 const LOADER_MARK = Array.from("FELUCCA-LOADER-1", (c) => c.charCodeAt(0));
 const $ = (id) => document.getElementById(id);
 const say = (s) => { $("status").textContent = s; };
 const log = (s) => { $("log").textContent += s + "\n"; };
-let pkg = null, mine = null, writing = false;
-const lock = (on) => { writing = on; $("go").disabled = on || !pkg; $("local").disabled = on; $("brk-file").disabled = on; };
+let pkg = null, theirs = [], mine = [null, null, null], writing = false;
+const lock = (on) => { writing = on; $("go").disabled = on || !pkg; $("local").disabled = on; for (const e of $("places").querySelectorAll("input, button")) e.disabled = on; };
 addEventListener("beforeunload", (e) => { if (writing) { e.preventDefault(); e.returnValue = ""; } });
 
 /* the ring: the logo's sixteen slices fill as the install goes (logo.js), gliding to where it is. Done: one jumps out of line, as in
@@ -131,9 +130,10 @@ function check(raw) {
   if (!boots(raw)) throw new Error("the FM-1 wouldn't start this file (its checksum is wrong)");
   return raw;
 }
-function useBuiltIn(raw) {
-  try { return builtIn(raw); }
-  catch (e) { log(`the package's break: ${e.message}`); return null; }
+function look2(raw) {                                         /* the breaks the build carries, and yours over them */
+  try { theirs = breaksIn(raw); }
+  catch (e) { theirs = []; log(`the package's breaks: ${e.message}`); }
+  places(); return theirs.length;
 }
 (async () => {
   try {
@@ -142,8 +142,8 @@ function useBuiltIn(raw) {
     pkg = check(new Uint8Array(await r.arrayBuffer()));
     let name = "rinse.fwsc", info = "";
     try { const b = await (await fetch("../build.json", { cache: "no-cache" })).json(); if (b.build) name = `Build ${b.build}`; info = ` · ${b.commit.slice(0, 7)} · ${b.builtAt}`; } catch (_) {}
-    const brk = useBuiltIn(pkg);
-    $("build").textContent = `${name}${info}${brk ? "" : " · (a build from before your own breaks: the built-in break only)"}`;
+    const n = look2(pkg);
+    $("build").textContent = `${name}${info}${n === 3 ? "" : n ? " · (a build from before the three breaks: only A counts)" : " · (a build from before your own breaks: the built-in break only)"}`;
   } catch (e) {
     $("build").innerHTML = 'The build isn\'t on this site yet: after a change it can take a few minutes. Reload the page, or download <a href="https://github.com/Rastapopolix/rinse/releases/download/dev/rinse.fwsc">rinse.fwsc</a> and pick it below.';
     log(`newest build: ${e.message}`);
@@ -153,28 +153,30 @@ function useBuiltIn(raw) {
 $("local").addEventListener("change", async () => {
   const f = $("local").files[0];
   if (!f) return;
-  try { pkg = check(new Uint8Array(await f.arrayBuffer())); useBuiltIn(pkg); $("build").textContent = `${f.name}: Rinse, ready.`; }
+  try { pkg = check(new Uint8Array(await f.arrayBuffer())); look2(pkg); $("build").textContent = `${f.name}: Rinse, ready.`; }
   catch (e) { say(`${f.name}: ${e.message}`); }
   lock(false);
 });
 
-/* your break: from the editor (this tab's sessionStorage), or a .rinse file */
-function haveMine(b, from) {
-  const r = readBlock(b);
-  mine = b;
-  $("brk-name").textContent = `${r.name || "MY BREAK"} · ${r.bpm} BPM · ${from}`;
-  $("b-own").disabled = false; $("b-own").checked = true;
+/* your breaks: from the editor (this tab's sessionStorage), or .rinse files */
+const what = (r) => `${r.name || "MY BREAK"} · ${r.bpm} BPM`;
+function places() {
+  const box = $("places"); box.textContent = "";
+  [...SLOTS].forEach((c, n) => {
+    if (theirs.length && n >= theirs.length) return;
+    const row = document.createElement("div"), b = document.createElement("b"), t = document.createElement("span"), go = document.createElement("div");
+    b.textContent = c; go.className = "do";
+    t.textContent = mine[n] ? `${what(readBlock(mine[n]))} · yours` : theirs[n] ? what(theirs[n]) : "the built-in one"; t.className = mine[n] ? "mine" : "";
+    const f = document.createElement("input"); f.type = "file"; f.accept = ".rinse"; f.disabled = writing; f.setAttribute("aria-label", `Break ${c}: a .rinse file`);
+    f.addEventListener("change", async () => { const x = f.files[0]; if (!x) return; try { set(n, new Uint8Array(await x.arrayBuffer())); say(""); } catch (e) { say(`${x.name}: ${e.message}`); } });
+    go.append(f);
+    if (mine[n]) { const z = document.createElement("button"); z.type = "button"; z.className = "btn"; z.textContent = "THE BUILT-IN ONE"; z.disabled = writing; z.addEventListener("click", () => set(n, null)); go.append(z); }
+    row.append(b, t, go); box.append(row);
+  });
 }
-try {
-  const s = sessionStorage.getItem("rinse-break");
-  if (s) haveMine(Uint8Array.from(atob(s), (c) => c.charCodeAt(0)), "from the editor");
-} catch (e) { log(`the editor's break: ${e.message}`); }
-$("brk-file").addEventListener("change", async () => {
-  const f = $("brk-file").files[0];
-  if (!f) return;
-  try { haveMine(new Uint8Array(await f.arrayBuffer()), f.name); say(""); }
-  catch (e) { say(`${f.name}: ${e.message}`); }
-});
+function set(n, b) { if (b) readBlock(b); mine[n] = b; try { keep(n, b); } catch (e) { log(`break ${SLOTS[n]} isn't kept for the other pages: ${e.message}`); } places(); }
+for (let n = 0; n < SLOTS.length; n++) try { mine[n] = kept(n); } catch (e) { log(`the editor's break ${SLOTS[n]}: ${e.message}`); }
+places();
 const WORDS = {
   start: "Asking the FM-1 to update...", verify: "The FM-1 checks the package...", loader: "Starting the update loader...",
   write: "Writing. Don't unplug the FM-1.", reboot: "Restarting...", done: "Done. The FM-1 runs Rinse.",
@@ -193,8 +195,9 @@ const refuse = (id) => say(id === STOCK_LOADER
 async function flash() {
   if (writing || !pkg) return;
   let raw = pkg;
-  if ($("b-own").checked && mine) {
-    try { raw = bakeIn(pkg, mine); log(`your break baked in: ${readBlock(mine).name}`); }
+  const put = mine.slice(0, Math.max(1, theirs.length));
+  if (put.some(Boolean)) {
+    try { raw = bakeIn(pkg, put); log(`your breaks baked in: ${put.map((b, n) => b ? `${SLOTS[n]} ${readBlock(b).name}` : "").filter(Boolean).join(", ")}`); }
     catch (e) { say(`Your break couldn't go into this build: ${e.message}`); return; }
   }
   const image = logicalImage(check(raw));

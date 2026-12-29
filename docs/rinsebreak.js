@@ -7,8 +7,9 @@ import { Package, crc16 } from "./install/fm1pkg.js";
 
 export const MAGIC = "RINSE BREAK v1";
 export const SLICES = 16, SLICE = 4864, N = SLICES * SLICE, BARS = 6, AD_N = 155 * 256, RATE = 22050;
-const O_NAME = 16, O_BPM = 28, O_VER = 30, O_CLS = 32, O_RING = O_CLS + SLICES, O_MU = O_RING + SLICES * BARS, O_AD = O_MU + N;
+const O_NAME = 16, O_BPM = 28, O_VER = 30, O_SLOT = 31, O_CLS = 32, O_RING = O_CLS + SLICES, O_MU = O_RING + SLICES * BARS, O_AD = O_MU + N;
 export const SIZE = O_AD + AD_N;                     // 117,648 B
+export const SLOTS = "ABC";                         // the breaks a build carries (one before 2026-12-29: A alone)
 export const KINDS = ["KICK", "SNARE", "HAT"];       // what a slice starts with (the chopper swaps like for like)
 
 export function mulaw(s) {                           // 16-bit sample -> mu-law byte
@@ -84,14 +85,17 @@ export function readBlock(b) {                       // -> {name, bpm, kinds, mu
   return { name, bpm: b[O_BPM] | b[O_BPM + 1] << 8, kinds: Array.from(b.subarray(O_CLS, O_CLS + SLICES)),
     ring: b.subarray(O_RING, O_RING + SLICES * BARS), mu: b.subarray(O_MU, O_MU + N) };
 }
-function findIn(app) {                               // where the block is in the app: once, and whole
-  const m = Array.from(MAGIC + "\0\0", (c) => c.charCodeAt(0));
-  let at = -1;
+function findIn(app) {                               // where the blocks are in the app: [A's, B's, C's], or [A's] in an older build
+  const m = Array.from(MAGIC + "\0\0", (c) => c.charCodeAt(0)), at = [];
   for (let i = app.indexOf(m[0]); i >= 0; i = app.indexOf(m[0], i + 1)) {
-    if (m.every((v, j) => app[i + j] === v)) { if (at >= 0) throw new Error("two break blocks in this package"); at = i; }
+    if (!m.every((v, j) => app[i + j] === v)) continue;
+    if (i + SIZE > app.length) throw new Error("the break block runs past the app");
+    const n = app[i + O_SLOT];
+    if (n >= SLOTS.length || at[n] !== undefined) throw new Error("two break blocks for one place in this package");
+    at[n] = i;
   }
-  if (at < 0) throw new Error("this package has no break block (a Rinse build before the break editor?)");
-  if (at + SIZE > app.length) throw new Error("the break block runs past the app");
+  if (!at.length) throw new Error("this package has no break block (a Rinse build before the break editor?)");
+  for (let n = 0; n < at.length; n++) if (at[n] === undefined) throw new Error(`break ${SLOTS[n]} is missing from this package`);
   return at;
 }
 /* ---- the commit marker: near the app's end, the CRC-32 of all that follows the boot stub. The stub checks it at every
@@ -133,19 +137,37 @@ export function boots(fwsc) {                        // a whole package: would t
   const pkg = new Package(fwsc);
   return markerOk(pkg.dec.subarray(pkg.appOff, pkg.appOff + pkg.app.size));
 }
-// a Rinse .fwsc with your break in the built-in one's place: a new, checked package
-export function bakeIn(fwsc, block) {
-  readBlock(block);
-  const pkg = new Package(fwsc), app = pkg.dec.slice(pkg.appOff, pkg.appOff + pkg.app.size);
-  app.set(block, findIn(app));
+// a Rinse .fwsc with your breaks in the built-in ones' places: a new, checked package. blocks: [A's, B's, C's], null
+// where the built-in one stays (or one block: A's)
+export function bakeIn(fwsc, blocks) {
+  if (blocks instanceof Uint8Array) blocks = [blocks];
+  const pkg = new Package(fwsc), app = pkg.dec.slice(pkg.appOff, pkg.appOff + pkg.app.size), at = findIn(app);
+  const put = blocks.map((b, n) => {
+    if (!b) return null;
+    readBlock(b);
+    if (at[n] === undefined) throw new Error(`this build has no place for break ${SLOTS[n]}`);
+    const c = b.slice(); c[O_SLOT] = n; app.set(c, at[n]); return c;
+  });
   pkg.setApp(commit(app));
   const out = pkg.serialize(), back = new Package(out);
-  const a = back.dec.subarray(back.appOff, back.appOff + back.app.size), at = findIn(a);
-  for (let i = 0; i < SIZE; i++) if (a[at + i] !== block[i]) throw new Error("the break didn't go into the package intact");
+  const a = back.dec.subarray(back.appOff, back.appOff + back.app.size), now = findIn(a);
+  put.forEach((c, n) => { if (c) for (let i = 0; i < SIZE; i++) if (a[now[n] + i] !== c[i]) throw new Error("the break didn't go into the package intact"); });
   if (!markerOk(a)) throw new Error("the FM-1 wouldn't start this package");
   return out;
 }
-export function builtIn(fwsc) {                      // the break a package carries now
+export function breaksIn(fwsc) {                     // the breaks a package carries now: three, or one
   const pkg = new Package(fwsc), app = pkg.dec.subarray(pkg.appOff, pkg.appOff + pkg.app.size);
-  return readBlock(app.slice(findIn(app), findIn(app) + SIZE));
+  return findIn(app).map((o) => readBlock(app.slice(o, o + SIZE)));
+}
+/* ---- between the pages: your breaks for A, B and C, kept for this tab ---- */
+const keyOf = (n) => "rinse-break" + (n ? "-" + SLOTS[n].toLowerCase() : "");
+export function keep(n, block) {                     // block null: the built-in one again
+  if (!block) { sessionStorage.removeItem(keyOf(n)); return; }
+  let s = ""; for (let i = 0; i < block.length; i += 0x8000) s += String.fromCharCode(...block.subarray(i, i + 0x8000));
+  sessionStorage.setItem(keyOf(n), btoa(s));
+}
+export function kept(n) {
+  const s = sessionStorage.getItem(keyOf(n));
+  if (!s) return null;
+  const b = Uint8Array.from(atob(s), (c) => c.charCodeAt(0)); readBlock(b); return b;
 }
