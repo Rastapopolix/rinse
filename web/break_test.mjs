@@ -30,9 +30,10 @@ const raw = new Uint8Array(readFileSync(f)), pkg = new Package(raw);
 const app = pkg.dec.slice(pkg.appOff, pkg.appOff + pkg.app.size);
 const at = 200000;
 if (process.argv[2] === undefined) { const old = b.slice(); old[20] = 0x41; app.set(old, at); pkg.setApp(app); }
+const three = process.argv[2] !== undefined;           // (a real build has three; the stand-in one)
 const withOld = process.argv[2] === undefined ? pkg.serialize() : raw;
 const mine = RB.makeBlock({ pcm: pcm.map((s) => s >> 1), name: "half", bpm: 170, kinds: cls.map(() => 1) });
-const baked = RB.bakeIn(withOld, mine), back = RB.builtIn(baked);
+const baked = RB.bakeIn(withOld, mine), back = RB.breaksIn(baked)[0];
 ok(back.name === "HALF" && back.bpm === 170 && back.kinds.every((v) => v === 1), "baked in: the new break is the package's");
 ok(new Package(baked).product === new Package(withOld).product, "the package's identity kept");
 const a0 = new Package(withOld), a1 = new Package(baked);
@@ -43,6 +44,15 @@ ok(diff > 0 && !other, `only the block and the marker changed (${diff} bytes, ${
 // the boot stub's marker (Theo 2026-12-29: with his own break the FM-1 never came back, the marker was the built-in one's)
 ok(RB.boots(withOld), "the package as built: the stub would start it");
 ok(RB.boots(baked), "with your break in: the stub would start it");
+{ // the three places: B and C alone, A as it was; all three; a package with one refuses B
+  const other = RB.makeBlock({ pcm: pcm.map((s) => -s), name: "other", bpm: 99, kinds: cls.map(() => 2) });
+  if (three) {
+    const was = RB.breaksIn(raw); ok(was.length === 3 && was.map((r) => r.bpm).join() === "136,160,90", "the build's three breaks, in order");
+    const two = RB.bakeIn(raw, [null, mine, other]), now = RB.breaksIn(two);
+    ok(now.map((r) => r.name).join() === `${was[0].name},HALF,OTHER` && RB.boots(two), "B and C yours, A as built, and it starts");
+    const again = RB.breaksIn(RB.bakeIn(two, [other, null, null])); ok(again.map((r) => r.name).join() === "OTHER,HALF,OTHER", "a second bake keeps the first's");
+  } else { let no = 0; try { RB.bakeIn(withOld, [null, mine]); } catch (_) { no = 1; } ok(no, "an older build with one break refuses B"); }
+}
 const y = x1.slice(); y[at0(x1) + 5000] ^= 1;
 ok(!stub(x1) || !RB.markerOk(y), "a byte of the break changed after: it would not");
 if (stub(x0)) {

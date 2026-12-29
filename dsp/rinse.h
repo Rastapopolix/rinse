@@ -20,6 +20,8 @@
 #define BRK_SLICES 16
 #define BRK_SLICE 4864                                  /* 22.05 kHz: an eighth at 136 BPM */
 #define BRK_N (BRK_SLICES * BRK_SLICE)
+#define BREAKS 3u                                       /* A, B and C: a slice's number is its break * 16 + its place */
+#define BRK_ALL (BREAKS * BRK_SLICES)
 #define BRK_BARS_A_SLICE 6                              /* the ring's bars a slice (the loudness through it) */
 #define BRK_AD_N (155u * 256u)                          /* 4-bit IMA ADPCM: blocks of 256 B, 504 samples each */
 typedef struct {
@@ -87,6 +89,7 @@ typedef struct {
     volatile uint8_t chord, ptone, swell, pduck;        /* the pad: 0 .. 4, then 0 .. 20 */
     volatile uint8_t kit_level, kit_x, kit_y, kit_fol;  /* the drums: 0 .. 20 (FOLLOW: KIT_*) */
     volatile uint8_t k_kick, k_tune, k_dec, k_hard, k_snare, k_stone, k_hats, k_hdec;     /* 0 .. 20 */
+    volatile uint8_t mix[BREAKS], hold, from[3], key_brk; /* how often a step comes from each break, 0 .. 20; for how many steps, 1 << hold; the kicks, snares and hats from (0: the mix, 1 .. 3); the white keys' break */
     volatile int8_t bend, st_bend;      /* semitones: a roll's last hit from its first; STUTTER, a beat held */
     volatile uint8_t bend_many, bend_flip;               /* 0 .. 20 */
     volatile int8_t tune;               /* semitones, apart from the tempo */
@@ -101,10 +104,10 @@ typedef struct {
     volatile uint32_t f16;              /* a 16th: output frames, Q8 */
     volatile uint32_t keys;             /* white keys down: a bit a slice */
     volatile uint32_t bkeys, pkeys;     /* white keys down on BASS and on PAD: a bit a degree from the key's root */
-    uint8_t cls[16];                    /* what each slice starts with: 0 kick, 1 snare, 2 hat or ghost */
+    uint8_t cls[BRK_ALL];                    /* what each slice starts with: 0 kick, 1 snare, 2 hat or ghost */
 
     /* the audio's own */
-    const uint8_t *data;                /* RAM: BRK_N of mu-law */
+    const uint8_t *data;                /* RAM: the three, BRK_N of mu-law each */
     int16_t *echo_mem;
     RnVoice v[RN_VOICES];
     RnStep plan[RN_STEPS];
@@ -133,8 +136,9 @@ typedef struct {
 } Rinse;
 
 void rinse_init(Rinse *r, const uint8_t *data, int16_t *echo_mem);
-const RinseBreak *rinse_break(void);                    /* the break in the image (or the one rinse_use_break gave) */
-void rinse_use_break(Rinse *r, const RinseBreak *b);    /* another break's slices' kinds (the data: the app copies it) */
+const uint8_t *rinse_ring(uint32_t slice);              /* a slice's six bars (slice: 0 .. BRK_ALL - 1) */
+const RinseBreak *rinse_break(uint32_t n);                    /* the break in the image (or the one rinse_use_break gave) */
+void rinse_use_break(Rinse *r, uint32_t n, const RinseBreak *b);    /* another break's slices' kinds (the data: the app copies it) */
 void rinse_block(Rinse *r, float *L, float *R);         /* RN_BLOCK frames */
 void rinse_plan(Rinse *r);                              /* the chop from seed, CHOP, ROLLS, GAPS (the same: the same chop) */
 void rinse_pulse(Rinse *r);                             /* a MIDI clock pulse (24 a beat) */

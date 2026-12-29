@@ -2,7 +2,7 @@
 // Rinse's break editor: a recording -> a loop of one or two bars -> 16 slices (each from its marker to the next,
 // stretched or squeezed to an eighth) -> the block the firmware reads (../rinsebreak.js), heard here, tried in the
 // simulator, or handed to the install page. All of it in this tab: nothing is uploaded.
-import { makeBlock, readBlock, unmu, SLICES, SLICE, N, RATE, KINDS } from "../rinsebreak.js";
+import { keep, makeBlock, readBlock, unmu, SLICES, SLICE, N, RATE, KINDS } from "../rinsebreak.js";
 import { analyse, findLoop, kindsAt } from "./loopfind.js";
 
 const $ = (id) => document.getElementById(id);
@@ -475,12 +475,19 @@ sv.addEventListener("keydown", (e) => {
 $("play").addEventListener("click", () => { if (playing && playing.what === "blk") stop(); else if (block) playBlock(false); });
 
 /* ---- onward: the simulator, the install page, a file ---- */
+const slot = () => Number(document.querySelector('input[name="slot"]:checked').value);   // A, B or C
 function hand() {
   if (!block) return false;
-  let s = ""; for (let i = 0; i < block.length; i += 0x8000) s += String.fromCharCode(...block.subarray(i, i + 0x8000));
-  try { sessionStorage.setItem("rinse-break", btoa(s)); return true; }
+  try { keep(slot(), block); return true; }
   catch (e) { say(`This browser wouldn't keep the break for the next page (${e.message}). Save it, and pick the file there.`); return false; }
 }
+$("next1").addEventListener("click", () => {
+  if (!hand()) return;
+  const n = slot(), name = readBlock(block).name, go = (n + 1) % 3;
+  stop(); document.querySelector(`input[name="slot"][value="${go}"]`).checked = true;
+  say(`${name} is break ${"ABC"[n]}. Open another recording for ${"ABC"[go]}, or install.`);
+  $("file").value = ""; document.getElementById("open").scrollIntoView({ block: "start" });
+});
 $("sim").addEventListener("click", () => { if (hand()) { stop(); open2("../sim/?break=1"); } });
 $("inst").addEventListener("click", () => { if (hand()) { stop(); location.href = "../install/"; } });
 function open2(u) { const w = window.open(u, "_blank"); if (!w) location.href = u; }
@@ -489,7 +496,7 @@ $("save").addEventListener("click", () => {
   const a = document.createElement("a"), name = (readBlock(block).name || "break").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "break";
   a.href = URL.createObjectURL(new Blob([block], { type: "application/octet-stream" }));
   a.download = `${name}.rinse`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-  say(`Saved ${name}.rinse: pick it on the install page under THE BREAK.`);
+  say(`Saved ${name}.rinse: pick it on the install page under THE BREAKS.`);
 });
 document.fonts.ready.then(() => { draw(); drawSeen(); });
 addEventListener("resize", draw);

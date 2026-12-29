@@ -56,8 +56,11 @@ code, kbd { font: 14px var(--body); color: var(--hot); border: 1px solid var(--l
 :root.day img[src$="/screen-about.png"] { content: url("img/screen-about-day.png"); }
 :root.day img[src$="/screen-bass.png"] { content: url("img/screen-bass-day.png"); }
 :root.day img[src$="/screen-bass2.png"] { content: url("img/screen-bass2-day.png"); }
+:root.day img[src$="/screen-breaks.png"] { content: url("img/screen-breaks-day.png"); }
 :root.day img[src$="/screen-bstep.png"] { content: url("img/screen-bstep-day.png"); }
 :root.day img[src$="/screen-bstep_play.png"] { content: url("img/screen-bstep_play-day.png"); }
+:root.day img[src$="/screen-bydrum.png"] { content: url("img/screen-bydrum-day.png"); }
+:root.day img[src$="/screen-chop_abc.png"] { content: url("img/screen-chop_abc-day.png"); }
 :root.day img[src$="/screen-chopped.png"] { content: url("img/screen-chopped-day.png"); }
 :root.day img[src$="/screen-crow.png"] { content: url("img/screen-crow-day.png"); }
 :root.day img[src$="/screen-crow2.png"] { content: url("img/screen-crow2-day.png"); }

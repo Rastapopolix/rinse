@@ -19,15 +19,15 @@ const pcm = new Int16Array(RB.N); for (let i = 0; i < RB.N; i++) pcm[i] = Math.r
 const blk = RB.makeBlock({ pcm, name: "test", bpm: 120, kinds: new Array(16).fill(1) });
 const buf = () => new Uint8Array(x.memory.buffer, x.web_break_buf(), RB.SIZE);
 const bad = blk.slice(); bad[0] = 0x58; buf().set(bad);
-ok(x.web_break_use() === 0, "a block without the mark is refused");
+ok(x.web_break_use(0) === 0, "a block without the mark is refused");
 buf().set(blk);
-ok(x.web_break_use() === 1, "the editor's block is taken");
+ok(x.web_break_use(0) === 1, "the editor's block is taken");
 for (let i = 0; i < 20; i++) x.web_render(1024);
 const s1 = screen(), e1 = loud();
 let d = 0; for (let i = 0; i < s0.length; i++) d += s0[i] !== s1[i];
 ok(d > 200, `the screen shows the new break (${d} bytes changed)`);
 ok(e1 > 0 && Math.abs(e1 - e0) / e0 > 0.05, `it sounds different (${e0.toFixed(1)} -> ${e1.toFixed(1)})`);
-x.web_break_builtin();
+x.web_break_builtin(0);
 for (let i = 0; i < 20; i++) x.web_render(1024);
 ok(loud() > 0, "the built-in one plays again");
 console.log(`sim_break_test: ${checks} checks, ${fails} failed`);

@@ -53,7 +53,7 @@ footer { margin: 40px 0 20px; color: var(--soft); font-size: 14px; }
 <header class="top"><a class="brand" href="../"><img src="../img/brand.svg" alt="">RINSE</a><nav aria-label="Pages"><a href="../install/">INSTALL</a><a href="../editor/">BREAK EDITOR</a><a href="./" aria-current="page">TRY</a><a href="../manual/">MANUAL</a><button type="button" id="theme">DAY</button></nav></header>
 <h1>TRY IT</h1>
 <p>The firmware itself, running in the browser. Switch it on, press PLAY and turn KNOB 1 up. Press ARP four times for the step ring.</p>
-<div class="brk" id="brk" hidden><span>BREAK: <b id="brk-name"></b></span><button id="brk-mine" hidden>YOURS</button><button id="brk-in">THE BUILT-IN ONE</button><a href="../editor/">EDIT</a></div>
+<div class="brk" id="brk" hidden><span>BREAKS: <b id="brk-name"></b></span><button id="brk-mine" hidden>YOURS</button><button id="brk-in">THE BUILT-IN ONES</button><a href="../editor/">EDIT</a></div>
 <div class="stage"><div id="fm"></div></div>
 <p class="note">Shift-click holds a button or a key down: SAVE and a white key, for one. No sound on an iPhone? Turn silent mode off.</p>
 <p id="err" role="alert"></p>
@@ -133,20 +133,18 @@ function start() {                              // the sound can only start from
 try {
   x = new WebAssembly.Instance(new WebAssembly.Module(bytes), {}).exports;
   x.web_boot(); x.web_master(1024);
-  /* your own break, from the editor (this tab's sessionStorage): into the firmware's break buffer */
-  let mine = null;
-  try { const t = sessionStorage.getItem("rinse-break"); if (t) mine = Uint8Array.from(atob(t), c => c.charCodeAt(0)); } catch (_) {}
+  /* your own breaks, from the editor (this tab's sessionStorage): into the firmware's break buffer, A, B and C */
+  const mine = ["", "-b", "-c"].map(k => { try { const t = sessionStorage.getItem("rinse-break" + k); return t ? Uint8Array.from(atob(t), c => c.charCodeAt(0)) : null; } catch (_) { return null; } });
   const nameOf = b => new TextDecoder().decode(b.subarray(16, 28)).replace(/\0.*$/s, "").trim() || "MY BREAK";
-  const useMine = () => {
-    if (!mine || mine.length !== x.web_break_size()) return false;
-    new Uint8Array(x.memory.buffer, x.web_break_buf(), mine.length).set(mine);
-    if (!x.web_break_use()) return false;
-    $("brk-name").textContent = `${nameOf(mine)} · ${mine[28] | mine[29] << 8} BPM`; return true;
+  const put = (b, n) => {
+    if (b.length !== x.web_break_size()) return false;
+    new Uint8Array(x.memory.buffer, x.web_break_buf(), b.length).set(b); return !!x.web_break_use(n);
   };
-  const useIn = () => { x.web_break_builtin(); $("brk-name").textContent = "BUILT IN · 136 BPM"; };
+  const useMine = () => { const said = mine.map((b, n) => b && put(b, n) ? `${"ABC"[n]} ${nameOf(b)}` : "").filter(Boolean); $("brk-name").textContent = said.join(" · "); return said.length === mine.filter(Boolean).length; };
+  const useIn = () => { for (let n = 0; n < 3; n++) x.web_break_builtin(n); $("brk-name").textContent = "BUILT IN"; };
   if (x.web_break_use) {
     $("brk").hidden = false;
-    if (mine) { $("brk-mine").hidden = false; if (!useMine()) { useIn(); $("err").textContent = "The editor's break didn't fit this build."; } }
+    if (mine.some(Boolean)) { $("brk-mine").hidden = false; if (!useMine()) { useIn(); $("err").textContent = "The editor's break didn't fit this build."; } }
     else useIn();
     $("brk-mine").addEventListener("click", useMine); $("brk-in").addEventListener("click", useIn);
   }

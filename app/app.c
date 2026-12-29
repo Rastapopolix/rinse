@@ -102,10 +102,12 @@ static void crash_where(char *b, uint32_t audio, uint32_t stage, uint32_t page, 
 #include "../dsp/pad.c"
 #include "../dsp/rinse.c"
 
-extern uint8_t _resource_start[], _resource_end[];     /* the audio working arena (app.ld): the breaks and the echo */
+extern uint8_t _resource_start[], _resource_end[];     /* the audio working arena (app.ld): the breaks */
 static Rinse RN;
-static uint8_t *rn_ram[2];                              /* the break as 8-bit, and as 4-bit unpacked */
-static uint32_t rn_dec, rn_room;                        /* 4-bit blocks unpacked so far; the arena, bytes */
+static uint8_t *rn_ram;                                 /* the three breaks, as 8-bit or as 4-bit unpacked (BITS): there's room for one of the two */
+static uint32_t rn_dec, rn_have;                        /* blocks of 504 samples changed over so far (rn_bits: to what); the breaks the arena holds */
+static uint8_t rn_bits;
+static int16_t rn_echo[RN_ECHO];                        /* (beside the arena, which the breaks fill) */
 enum { RN_BLKS = (BRK_N + 503u) / 504u };
 static volatile uint32_t rn_cpu_q8, rn_cpu_top;         /* the audio's load: 256 = all of a block's time; the most since PLAY */
 
@@ -115,10 +117,11 @@ enum { K_CHOP, K_ROLLS, K_GAPS, K_EDIT, K_BREAK, K_BASS, K_PAD, K_ECHO, K_TUNE, 
        K_LINE, K_PHRS, K_WNDR, K_DENS, K_DECAY, K_GLIDE, K_PUNCH, K_DRIVE, K_BTONE, K_BDUCK, K_ACNT, K_BOCT, K_CHORD, K_PTONE, K_SWELL, K_PDUCK,
        K_KIT, K_KX, K_KY, K_KFOL, K_KKICK, K_KTUNE, K_KDEC, K_KHARD, K_KSNR, K_KSTONE, K_KHATS, K_KHDEC,   /* DRUMS */
        K_BEND, K_BMANY, K_BFLIP, K_SBEND,               /* ROLL */
+       K_MIXA, K_MIXB, K_MIXC, K_HOLD, K_FKICK, K_FSNR, K_FHAT, K_KEYB,   /* BREAKS, BY DRUM */
        K_SOUNDS,                                        /* (from here on: the FM-1's, not the sound's) */
        K_MO_CLOCK = K_SOUNDS, K_MP_SLICE, K_MO_SCH, K_MO_MAP, K_MP_BASS, K_MP_BCH, K_MP_PAD, K_MP_PCH,
        K_CW_OUT1, K_CW_OUT2, K_CW_OUT3, K_CW_OUT4, K_CW_IN1, K_CW_IN2, K_CW_JF, K_CW_WS, K_CW_JFOCT, K_CW_WSOCT, K_X1, K_X2, K_BT, K_COUNT = K_BT + 4 };
-enum { PG_CHOP, PG_MIX, PG_ROLL, PG_SOUND, PG_TIME, PG_BASS, PG_BASS2, PG_BASS3, PG_BSTEP, PG_KIT, PG_KICK, PG_TOPS, PG_PAD, PG_MIDI, PG_PARTS, PG_CROW, PG_CROW2, PG_CROW3, PG_ABOUT, PAGES };
+enum { PG_CHOP, PG_MIX, PG_ROLL, PG_BRKS, PG_BYDR, PG_SOUND, PG_TIME, PG_BASS, PG_BASS2, PG_BASS3, PG_BSTEP, PG_KIT, PG_KICK, PG_TOPS, PG_PAD, PG_MIDI, PG_PARTS, PG_CROW, PG_CROW2, PG_CROW3, PG_ABOUT, PAGES };
 enum { MV_THROW, MV_STUTTER, MV_REVERSE, MV_DROP, MV_CRUNCH, MV_PITCH, MV_FILTER, MV_SPACE, MV_HALF, MV_MUTE_BRK, MV_MUTE_BASS };
 static const char *const MV_NAME[11] = {"THROW", "STUT", "REV", "DROP", "CRSH", "PITCH", "FILT", "SPACE", "HALF", "BRK", "BASS"};
 /* a part's place: Rinse's own sound (LOCAL); MIDI alone, to ALL or DEV 1-4; or both (+) */
@@ -140,21 +143,23 @@ static const struct { const char *name; uint8_t max, def; } KN[K_COUNT] = {
     {"CHRD", 4, 2}, {"PTON", 20, 7}, {"SWEL", 20, 8}, {"PDCK", 20, 10},
     {"DRUM", 20, 12}, {"FILL", 20, 8}, {"FEEL", 20, 4}, {"FOLO", 2, 0}, {"KICK", 20, 16}, {"KTUN", 20, 8}, {"KDEC", 20, 9}, {"HARD", 20, 9}, {"SNAR", 20, 8}, {"STON", 20, 10}, {"HATS", 20, 7}, {"HDEC", 20, 5},
     {"BEND", 24, 18}, {"MANY", 20, 8}, {"FLIP", 20, 0}, {"SBND", 24, 12},
+    {"BRKA", 20, 20}, {"BRKB", 20, 0}, {"BRKC", 20, 0}, {"HOLD", 4, 1}, {"KFRM", 3, 0}, {"SFRM", 3, 0}, {"HFRM", 3, 0}, {"KEYS", 2, 0},
     {"CLK", 1, 0}, {"SLCE", MP_N - 1, 0}, {"CH", 15, 0}, {"MAP", 1, 0},
     {"BASS", MP_N - 1, 0}, {"CH", 15, 1}, {"PAD", MP_N - 1, 0}, {"CH", 15, 2},
     {"OUT1", CW_N - 1, 0}, {"OUT2", CW_N - 1, 0}, {"OUT3", CW_N - 1, 0}, {"OUT4", CW_N - 1, 0},
     {"IN1", CTL_N, 0}, {"IN2", CTL_N, 0}, {"JF", CI_N - 1, 0}, {"W/", CI_N - 1, 0},
     {"JF", 4, 2}, {"W/", 4, 2}, {"", 0, 0}, {"", 0, 0},
     {"STEP", 0, 0}, {"NOTE", 0, 0}, {"LEN", 0, 0}, {"FEEL", 0, 0}};
-static const uint8_t PG_K[PAGES] = {K_CHOP, K_BREAK, K_BEND, K_TUNE, K_BPM, K_LINE, K_DECAY, K_BTONE, K_BT, K_KIT, K_KKICK, K_KSNR, K_CHORD, K_MO_CLOCK, K_MP_BASS, K_CW_OUT1, K_CW_IN1, K_CW_JFOCT, K_X1};
-static const char *const PAGE_NAME[PAGES] = {"CHOP", "MIX", "ROLL", "SOUND", "TIME", "BASS", "808", "TONE", "BSTEP", "DRUMS", "KICK", "TOPS", "PAD", "MIDI", "PARTS", "CROW", "CROW 2", "CROW 3", "ABOUT"};
-static const char *const TAB_NAME[PAGES] = {"CHOP", "MIX", "ROLL", "SOUND", "TIME", "BASS", "808", "TONE", "STEP", "DRUMS", "KICK", "TOPS", "PAD", "MIDI", "PART", "CR1", "CR2", "CR3", "ABOUT"};
+static const uint8_t PG_K[PAGES] = {K_CHOP, K_BREAK, K_BEND, K_MIXA, K_FKICK, K_TUNE, K_BPM, K_LINE, K_DECAY, K_BTONE, K_BT, K_KIT, K_KKICK, K_KSNR, K_CHORD, K_MO_CLOCK, K_MP_BASS, K_CW_OUT1, K_CW_IN1, K_CW_JFOCT, K_X1};
+static const char *const PAGE_NAME[PAGES] = {"CHOP", "MIX", "ROLL", "BREAKS", "BY DRUM", "SOUND", "TIME", "BASS", "808", "TONE", "BSTEP", "DRUMS", "KICK", "TOPS", "PAD", "MIDI", "PARTS", "CROW", "CROW 2", "CROW 3", "ABOUT"};
+static const char *const TAB_NAME[PAGES] = {"CHOP", "MIX", "ROLL", "BREAKS", "BY DRUM", "SOUND", "TIME", "BASS", "808", "TONE", "STEP", "DRUMS", "KICK", "TOPS", "PAD", "MIDI", "PART", "CR1", "CR2", "CR3", "ABOUT"};
 static const uint8_t PHR[3] = {1, 2, 4};
 static const char *const EDIT_NAME[5] = {"1BAR", "2BAR", "4BAR", "8BAR", "LOCK"};
 static const char *const ST_NAME[5] = {"1/8", "1/16", "16T", "1/32", "1/64"};
 static const char *const KEY_NAME[12] = {"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"};
 static const char *const MOVE_NAME[4] = {"OFF", "2BAR", "4BAR", "8BAR"}, *const LINE_NAME[LINE_N] = {"KICK", "LONG", "RIFF", "STEPS"};
 static const char *const CHORD_NAME[5] = {"MIN", "7TH", "9TH", "SUS", "5TH"}, *const CLS_NAME[3] = {"KICK", "SNARE", "HAT"};
+static const char *const HOLD_NAME[5] = {"1/8", "1/4", "1/2", "1BAR", "2BAR"}, *const FROM_NAME[4] = {"MIX", "A", "B", "C"};
 static const char *const FEEL_NAME[KIT_FEELS] = {"HALF", "2STEP", "GHOST", "ROLL", "JUNGL", "STEP"}, *const FOL_NAME[3] = {"MAP", "KICK", "ALL"};
 static const char *const CW_NAME[CW_N] = {"OFF", "CLOCK", "BEAT", "BAR", "KICK", "SNARE", "HATS", "SLICE", "BTRIG", "ROOT", "BASS"}, *const CI_NAME[CI_N] = {"OFF", "BASS", "PAD"};
 static uint32_t page_knob(uint32_t i);
@@ -205,6 +210,9 @@ static void kn_text(uint32_t k, char *b)                /* (b: 16) */
     else if (k == K_CHORD) str_cpy(b, CHORD_NAME[v], 8);
     else if (k == K_KY) { str_cpy(b, FEEL_NAME[v / 4], 6); if (v % 4) { b[3] = 0; str_cpy(b + str_len(b), "+", 2); num(b + str_len(b), v % 4); } }   /* (between two feels: ROL+2) */
     else if (k == K_KTUNE) num(b, (int32_t)(43.0f * fm_exp2f((float)v * (1.0f / 16.0f)) + 0.5f));   /* Hz */
+    else if (k == K_HOLD) str_cpy(b, HOLD_NAME[v], 8);
+    else if (k >= K_FKICK && k <= K_FHAT) str_cpy(b, FROM_NAME[v], 8);
+    else if (k == K_KEYB) str_cpy(b, FROM_NAME[v + 1u], 8);
     else if (k == K_KFOL) str_cpy(b, FOL_NAME[v], 8);
     else if (k == K_BOCT) { if (v > 1) *b++ = '+'; num(b, v - 1); }
     else if (k == K_CW_JFOCT || k == K_CW_WSOCT) { if (v > 2) *b++ = '+'; num(b, v - 2); }
@@ -222,9 +230,12 @@ static void kn_text(uint32_t k, char *b)                /* (b: 16) */
 static int cw_pad_on(void);
 static void kn_apply(void)
 {
-    static uint32_t was;
+    static uint32_t was, was2;
     static uint8_t harm;
     uint32_t plan = kn[K_CHOP] | (uint32_t)kn[K_ROLLS] << 5 | (uint32_t)kn[K_GAPS] << 10 | (uint32_t)kn[K_LINE] << 15 | (RN.seed & 0x7Fu) << 17 | (uint32_t)(kn[K_WNDR] * 7u + kn[K_DENS] * 151u & 0xFFu) << 24, f;
+    const uint32_t brks = kn[K_MIXA] | (uint32_t)kn[K_MIXB] << 5 | (uint32_t)kn[K_MIXC] << 10 | (uint32_t)kn[K_HOLD] << 15 | (uint32_t)kn[K_FKICK] << 18 | (uint32_t)kn[K_FSNR] << 20 | (uint32_t)kn[K_FHAT] << 22;
+    for (f = 0; f < BREAKS; f++) { RN.mix[f] = f < rn_have ? kn[K_MIXA + f] : 0u; RN.from[f] = kn[K_FKICK + f] <= rn_have ? kn[K_FKICK + f] : 0u; }
+    RN.hold = kn[K_HOLD]; RN.key_brk = kn[K_KEYB] < rn_have ? kn[K_KEYB] : 0u;
     RN.chop = kn[K_CHOP]; RN.rolls = kn[K_ROLLS]; RN.gaps = kn[K_GAPS]; RN.every = kn[K_EDIT];
     RN.tune = (int8_t)((int32_t)kn[K_TUNE] - 12); RN.crunch = kn[K_CRUNCH]; RN.echo = kn[K_ECHO];
     RN.brk_level = kn[K_BREAK]; RN.bass_level = kn[K_BASS]; RN.pad_level = kn[K_PAD]; RN.half = kn[K_HALF]; RN.stutter_div = kn[K_RATE];
@@ -237,11 +248,10 @@ static void kn_apply(void)
     RN.brk_own = (uint8_t)mp_own(kn[K_MP_SLICE]); RN.bass_own = (uint8_t)mp_own(kn[K_MP_BASS]); RN.pad_own = (uint8_t)mp_own(kn[K_MP_PAD]);
     RN.pad.track = mp_out(kn[K_MP_PAD]) || cw_pad_on();
     if (!RN.sync) RN.f16 = 44100u * 60u * 64u / (kn[K_BPM] + 40u);
-    if (plan != was) { f = irq_save(); was = plan; rinse_plan(&RN); irq_restore(f); }
+    if (plan != was || brks != was2) { f = irq_save(); was = plan; was2 = brks; rinse_plan(&RN); irq_restore(f); }
     f = (uint32_t)kn[K_CHORD] * 12u + kn[K_KEY];        /* KEY or CHRD turned while the pad sounds: it moves there */
     if (f != harm) { harm = (uint8_t)f; if (RN.play) { f = irq_save(); rinse_chord(&RN); irq_restore(f); } }
     { static uint8_t on; if ((kn[K_PAD] != 0) != on) { on = kn[K_PAD] != 0; if (on && RN.play) { f = irq_save(); rinse_chord(&RN); irq_restore(f); } } }
-    RN.data = rn_ram[kn[K_BITS] && rn_dec == RN_BLKS && rn_ram[1] ? 1 : 0];
 }
 
 /* ---- the platform's hooks: boot ---- */
@@ -258,21 +268,36 @@ static void app_boot_state(void)
 {
     cw_boot(); cx_boot(); look_set();
     uint32_t i;
-    rn_room = (uint32_t)((uintptr_t)_resource_end - (uintptr_t)_resource_start);
-    int16_t *echo = (int16_t *)_resource_start;
-    rn_ram[0] = _resource_start + RN_ECHO * 2u;
-    rn_ram[1] = rn_room >= RN_ECHO * 2u + 2u * BRK_N ? rn_ram[0] + BRK_N : 0;
-    memcpy(rn_ram[0], rinse_break()->mu, BRK_N);
-    rinse_init(&RN, rn_ram[0], echo);
+    rn_ram = _resource_start;
+    rn_have = (uint32_t)((uintptr_t)_resource_end - (uintptr_t)_resource_start) / BRK_N;   /* (three, unless the firmware grows into the arena) */
+    if (rn_have > BREAKS) rn_have = BREAKS;
+    for (i = 0; i < rn_have; i++) memcpy(rn_ram + i * BRK_N, rinse_break(i)->mu, BRK_N);
+    rn_dec = rn_have * RN_BLKS;
+    rinse_init(&RN, rn_ram, rn_echo);
     for (i = 0; i < K_COUNT; i++) kn[i] = KN[i].def;
     kn_apply();
 }
-__attribute__((unused)) static void app_break_set(const RinseBreak *b)          /* another break (the browser's editor, in the simulator): its slices now */
+__attribute__((unused)) static void app_break_set(uint32_t n, const RinseBreak *b)   /* another break (the browser's editor, in the simulator): its slices now */
 {
-    rinse_use_break(&RN, b);
-    memcpy(rn_ram[0], rinse_break()->mu, BRK_N);
-    rn_dec = 0;                                         /* (its 4-bit unpacked again, a few blocks a frame) */
+    if (n >= rn_have) return;
+    uint32_t f = irq_save();
+    rinse_use_break(&RN, n, b);
+    memcpy(rn_ram + n * BRK_N, rinse_break(n)->mu, BRK_N);
+    rinse_plan(&RN);
+    irq_restore(f);
+    rn_bits = 0;                                        /* (its 4-bit unpacked again if BITS is 4) */
     kn_apply();
+}
+static void brk_bits(void)                              /* BITS turned: the breaks change over where they are, a few blocks a frame, playing or not */
+{
+    uint32_t n;
+    if (rn_bits != kn[K_BITS]) { rn_bits = kn[K_BITS]; rn_dec = 0; }
+    for (n = 0; n < 12u && rn_dec < rn_have * RN_BLKS; n++, rn_dec++) {
+        const uint32_t k = rn_dec / RN_BLKS, b = rn_dec % RN_BLKS, at = b * 504u;
+        uint8_t *to = rn_ram + k * BRK_N;
+        if (rn_bits) rinse_decode4(rinse_break(k)->ad, to, b, b + 1u);
+        else memcpy(to + at, rinse_break(k)->mu + at, at + 504u > BRK_N ? BRK_N - at : 504u);
+    }
 }
 static void app_boot_cores(void) {}
 static void app_boot_start(void) {}
@@ -331,6 +356,7 @@ static int key_black(uint32_t k) { return (int)((0x54Au >> ((k + 5u) % 12u)) & 1
 #define BTN_PLAY 12u
 #define BTN_HOME 8u
 #define BTN_FX 2u
+#define BTN_SEL 3u
 #define BTN_GLO 7u
 #define BTN_ENV 4u
 #define BTN_LFO 5u
@@ -340,10 +366,10 @@ static int key_black(uint32_t k) { return (int)((0x54Au >> ((k + 5u) % 12u)) & 1
 #define BTN_REC 13u
 static uint32_t midi_keys;                              /* slices held over MIDI (the audio's) */
 static volatile uint32_t hand_keys;
-static const struct { uint8_t btn, first, n; } PGB[7] = {   /* each page button, its pages */
-    {BTN_HOME, PG_CHOP, 3}, {BTN_FX, PG_SOUND, 1}, {BTN_SEQ, PG_TIME, 1}, {BTN_ARP, PG_BASS, 4}, {BTN_LFO, PG_KIT, 3}, {BTN_ENV, PG_PAD, 1}, {BTN_GLO, PG_MIDI, 6}};
-static uint8_t pg_last[7];                              /* each button's page, as it was left (HOME always opens CHOP, GLO never ABOUT) */
-static uint32_t page_group(void) { uint32_t g = 0; while (g < 6u && !(rn_page >= PGB[g].first && rn_page < (uint32_t)PGB[g].first + PGB[g].n)) g++; return g; }
+static const struct { uint8_t btn, first, n; } PGB[8] = {   /* each page button, its pages */
+    {BTN_HOME, PG_CHOP, 3}, {BTN_SEL, PG_BRKS, 2}, {BTN_FX, PG_SOUND, 1}, {BTN_SEQ, PG_TIME, 1}, {BTN_ARP, PG_BASS, 4}, {BTN_LFO, PG_KIT, 3}, {BTN_ENV, PG_PAD, 1}, {BTN_GLO, PG_MIDI, 6}};
+static uint8_t pg_last[8];                              /* each button's page, as it was left (HOME always opens CHOP, GLO never ABOUT) */
+static uint32_t page_group(void) { uint32_t g = 0; while (g < 7u && !(rn_page >= PGB[g].first && rn_page < (uint32_t)PGB[g].first + PGB[g].n)) g++; return g; }
 static void page_to(uint32_t p)
 {
     uint32_t g;
@@ -364,7 +390,7 @@ static void app_frame(uint32_t m)
     const uint32_t save = fm1_in.buttons >> BTN_SAVE & 1u;
     uint32_t press = fm1_input_edges(0), notes = fm1_in.notes, white = 0, black = 0, k, w = 0, bk = 0, i, down, hand = press | notes;   /* (hand: something touched: the power-on ends) */
     if (!boot_ms) boot_ms = fm1_ms ? fm1_ms : 1u;
-    if (rn_ram[1] && rn_dec < RN_BLKS) { uint32_t to = rn_dec + 8u > RN_BLKS ? RN_BLKS : rn_dec + 8u; rinse_decode4(rinse_break()->ad, rn_ram[1], rn_dec, to); rn_dec = to; }
+    brk_bits();
     (void)fm1_input_note_edges();
     for (k = 0; k < 27u; k++) { if (key_black(k)) black |= (notes >> k & 1u) << bk++; else white |= (notes >> k & 1u) << w++; }
     if (!save && (fm1_in.buttons & 3u) == 2u) {         /* OCT+ held: help. What is touched meanwhile is explained and does nothing */
@@ -381,7 +407,7 @@ static void app_frame(uint32_t m)
     const uint32_t bass = rn_page >= PG_BASS && rn_page <= PG_BSTEP;
     down = white & ~white_was; white_was = white;
     if (save) {                                         /* SAVE + a white key: what that slice starts with (your own break on a sampler) */
-        for (i = 0; i < BRK_SLICES; i++) if (down >> i & 1u) { RN.cls[i] = (uint8_t)((RN.cls[i] + 1u) % 3u); say(CLS_NAME[RN.cls[i]]); k = irq_save(); rinse_plan(&RN); irq_restore(k); }
+        for (i = 0; i < BRK_SLICES; i++) if (down >> i & 1u) { uint8_t *c = &RN.cls[RN.key_brk * BRK_SLICES + i]; *c = (uint8_t)((*c + 1u) % 3u); say(CLS_NAME[*c]); k = irq_save(); rinse_plan(&RN); irq_restore(k); }
         latched |= white;
     }
     latched &= white;                                   /* (held since SAVE: it doesn't sound when SAVE is let go) */
@@ -427,7 +453,7 @@ static void app_frame(uint32_t m)
 #endif
     if (save && press >> BTN_GLO & 1u) { rn_day ^= 1u; look_set(); say(rn_day ? "DAY" : "NIGHT"); }   /* SAVE + GLO */
     if (save && press >> BTN_LFO & 1u) { rn_lights = (uint8_t)((rn_lights + 1u) % LIGHTS_N); say(LIGHT_SAID[rn_lights]); }   /* SAVE + LFO: LIGHTS (not kept yet, as all here) */
-    for (i = 0; i < 7u && !save; i++)
+    for (i = 0; i < 8u && !save; i++)
         if (press >> PGB[i].btn & 1u) page_to(page_group() == i ? PGB[i].first + (rn_page - PGB[i].first + 1u) % PGB[i].n : (uint32_t)PGB[i].first + pg_last[i]);
     {
         const uint32_t g = page_group();
@@ -454,11 +480,11 @@ static void app_frame(uint32_t m)
     for (k = 0; k < K_SOUNDS; k++) if (ctl_knob[k]) { uint32_t v = ctl_knob[k] - 1u; ctl_knob[k] = 0; kn[k] = (uint8_t)((v * KN[k].max + 63u) / 127u); }
     kn_apply();
     fm1_led_key(BTN_PLAY, RN.play); fm1_led_key(BTN_REC, bt_arm); lights_glow(1);
-    for (i = 0; i < 7u; i++) fm1_led_key(PGB[i].btn, rn_page >= PGB[i].first && rn_page < (uint32_t)PGB[i].first + PGB[i].n);
+    for (i = 0; i < 8u; i++) fm1_led_key(PGB[i].btn, rn_page >= PGB[i].first && rn_page < (uint32_t)PGB[i].first + PGB[i].n);
     for (k = 0, w = 0, bk = 0; k < 27u; k++) {          /* the slice sounding lit; a held move, a mute */
         int on;
         if (key_black(k)) { i = bk++; on = i == MV_THROW ? RN.throw_next : i == MV_MUTE_BRK ? RN.mute_brk : i == MV_MUTE_BASS ? RN.mute_bass : (int)(black >> i & 1u); }
-        else { i = w++; on = RN.bkeys >> i & 1u || RN.pkeys >> i & 1u || (!bass && rn_page != PG_PAD && RN.head == i) || (rn_page == PG_BSTEP && RN.bt_note[bt_pos] && bt_key_note(i) == RN.bt_note[bt_pos]); }
+        else { i = w++; on = RN.bkeys >> i & 1u || RN.pkeys >> i & 1u || (!bass && rn_page != PG_PAD && RN.head < BRK_ALL && RN.head % BRK_SLICES == i) || (rn_page == PG_BSTEP && RN.bt_note[bt_pos] && bt_key_note(i) == RN.bt_note[bt_pos]); }
         fm1_led_key(14u + k, on);
     }
     if (!boot_done && (hand || RN.play)) { boot_done = 1; dirty = drawn = 0; }

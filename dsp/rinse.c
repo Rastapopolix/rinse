@@ -67,21 +67,41 @@ static uint32_t rn_draw(uint32_t seed, uint32_t step, uint32_t what)   /* 0 .. 2
     h ^= h >> 15; h *= 2246822519u; h ^= h >> 13; h *= 3266489917u; h ^= h >> 16;
     return h & 255u;
 }
+static uint32_t rn_which(const Rinse *r, uint32_t at)   /* the break that a draw below the three's sum falls in */
+{
+    return at < r->mix[0] || !(r->mix[1] + r->mix[2]) ? 0u : at < (uint32_t)r->mix[0] + r->mix[1] ? 1u : 2u;
+}
 void rinse_plan(Rinse *r)
 {
     static const uint8_t DIV[4] = {2, 3, 4, 6};
     uint32_t i, k, chop = r->chop, rolls = r->rolls, gaps = r->gaps;
     for (i = 0; i < RN_STEPS; i++) {
         RnStep s = {(uint8_t)i, 1, 0, 0, 0};
-        uint32_t back = i % 4u == 2u, end = i % 8u >= 6u, cls = r->cls[i];
+        const uint32_t all = (uint32_t)r->mix[0] + r->mix[1] + r->mix[2], base = rn_which(r, rn_draw(r->seed, i >> r->hold, 14) * all >> 8) * BRK_SLICES;
+        const uint8_t *cl = r->cls + base;                /* (a step's break, for HOLD steps at a time; CHOP then stays in it) */
+        uint32_t back = i % 4u == 2u, end = i % 8u >= 6u, cls = cl[i];
+        s.slice = (uint8_t)(base + i);
         /* CHOP: another slice of the same kind; from 12 on, now and then any at all, though the backbeat stays a snare */
         if (i && rn_draw(r->seed, i, 0) < chop * 10u) {
             uint32_t any = chop > 12u && !back && rn_draw(r->seed, i, 1) < (chop - 12u) * 16u, n = 0, at;
-            for (k = 0; k < RN_STEPS; k++) n += any || r->cls[k] == cls;
+            for (k = 0; k < RN_STEPS; k++) n += any || cl[k] == cls;
             at = rn_draw(r->seed, i, 2) * n >> 8;
             for (k = 0; k < RN_STEPS; k++)
-                if ((any || r->cls[k] == cls) && !at--) { s.slice = (uint8_t)k; break; }
+                if ((any || cl[k] == cls) && !at--) { s.slice = (uint8_t)(base + k); break; }
             if (rn_draw(r->seed, i, 3) < chop * 2u) s.rev = 1;
+        }
+        /* BY DRUM: the kicks, the snares or the hats from one break always, from the same place in it if that's one there too */
+        {
+            const uint32_t c = r->cls[s.slice], to = r->from[c > 2u ? 2u : c];
+            if (to && (to - 1u) != s.slice / BRK_SLICES) {
+                const uint8_t *tc = r->cls + (to - 1u) * BRK_SLICES;
+                uint32_t p = s.slice % BRK_SLICES, n = 0;
+                if (tc[p] != c) {
+                    for (k = 0; k < BRK_SLICES; k++) n += tc[k] == c;
+                    if (n) { uint32_t at = rn_draw(r->seed, i, 15) * n >> 8; for (k = 0; k < BRK_SLICES; k++) if (tc[k] == c && !at--) { p = k; break; } }
+                }
+                if (tc[p] == c) { s.slice = (uint8_t)((to - 1u) * BRK_SLICES + p); }
+            }
         }
         /* ROLLS: at the ends of the bars first, and anywhere but the first beat when far up */
         if (rn_draw(r->seed, i, 4) < (end ? rolls * 11u : rolls > 10u && i > 1u ? (rolls - 10u) * 8u : 0u)) {
@@ -197,18 +217,19 @@ static RN_HOT void rn_bass_block(Rinse *r, float *L, float *R)
 }
 
 static void kit_init(RnKit *k);                         /* (kit.c) */
-static const RinseBreak *rn_brk;                        /* (0: the image's) */
-const RinseBreak *rinse_break(void)
+static const RinseBreak *rn_brk[BREAKS];                /* (0: the image's) */
+const RinseBreak *rinse_break(uint32_t n)
 {
-    const RinseBreak *b = rn_brk ? rn_brk : &RINSE_BREAK;
+    const RinseBreak *b = rn_brk[n] ? rn_brk[n] : n == 0u ? &RINSE_BREAK : n == 1u ? &RINSE_BREAK_B : &RINSE_BREAK_C;
     __asm__ volatile("" : "+r"(b));                     /* (read from the block, never folded: another break can be in its place) */
     return b;
 }
-void rinse_use_break(Rinse *r, const RinseBreak *b)
+const uint8_t *rinse_ring(uint32_t slice) { return rinse_break(slice / BRK_SLICES)->ring + slice % BRK_SLICES * BRK_BARS_A_SLICE; }
+void rinse_use_break(Rinse *r, uint32_t n, const RinseBreak *b)
 {
     uint32_t i;
-    rn_brk = b;
-    for (i = 0; i < BRK_SLICES; i++) r->cls[i] = rinse_break()->cls[i] > 2u ? 2u : rinse_break()->cls[i];
+    rn_brk[n] = b;
+    for (i = 0; i < BRK_SLICES; i++) r->cls[n * BRK_SLICES + i] = rinse_break(n)->cls[i] > 2u ? 2u : rinse_break(n)->cls[i];
 }
 void rinse_init(Rinse *r, const uint8_t *data, int16_t *echo_mem)
 {
@@ -228,7 +249,8 @@ void rinse_init(Rinse *r, const uint8_t *data, int16_t *echo_mem)
     for (i = 1; i <= 12u; i++) { rn_semi[12u + i] = rn_semi[11u + i] * 1.0594630944f; rn_semi[12u - i] = rn_semi[13u - i] * (1.0f / 1.0594630944f); }
     for (i = 0; i < RN_ECHO; i++) echo_mem[i] = 0;
     r->data = data; r->echo_mem = echo_mem;
-    for (i = 0; i < BRK_SLICES; i++) r->cls[i] = rinse_break()->cls[i];
+    for (i = 0; i < BREAKS; i++) rinse_use_break(r, i, rn_brk[i]);
+    r->mix[0] = 20; r->hold = 1;
     pad_init(&r->pad);
     kit_init(&r->kit);
     r->bend = 6; r->bend_many = 8;
@@ -309,7 +331,7 @@ static RN_HOT void rn_hit(Rinse *r)                     /* the pattern's step, o
             RnVoice *v = &r->v[i];
             int32_t off = v->at - BRK_SLICE;
             if (v->on && !v->key && !v->rev && !v->send && v->denv >= 0.0f && v->rate == rate && off > -64 && off < 64 &&
-                ((uint32_t)v->slice + 1u) % BRK_SLICES == slice) { v->slice = (int32_t)slice; v->at = off; return; }
+                (((uint32_t)v->slice + 1u) % BRK_SLICES | ((uint32_t)v->slice & ~15u)) == slice) { v->slice = (int32_t)slice; v->at = off; return; }
         }
     rn_start(r, slice, rate, rev, 0, send, 1.0f);
 }
@@ -383,21 +405,22 @@ static RN_HOT void rn_clock(Rinse *r)
     if (r->h_stutter) {
         static const float D[5] = {2.0f, 1.0f, 0.6666667f, 0.5f, 0.25f};
         uint32_t every = (uint32_t)((float)r->f16 * D[r->stutter_div > 4u ? 4u : r->stutter_div]);
-        if (!r->st_was) { r->st_was = 1; r->st_held = 0.0f; r->st_q8 = every; r->st_slice = r->head < BRK_SLICES ? r->head : r->pat_now; }
+        if (!r->st_was) { r->st_was = 1; r->st_held = 0.0f; r->st_q8 = every; r->st_slice = r->head < BRK_ALL ? r->head : r->pat_now; }
         r->st_q8 += RN_BLOCK * 256u; r->st_held += (float)(RN_BLOCK * 64u) / (float)r->f16;
         if (r->st_q8 >= every) { r->st_q8 -= every; if (r->st_q8 >= every) r->st_q8 = 0; rn_start(r, r->st_slice, (uint32_t)((float)rn_rate(r) * fm_exp2f(rn_clamp(r->st_held * (float)r->st_bend * (1.0f / 12.0f), -2.0f, 2.0f))), r->h_rev, 60, 0, 1.0f); rn_struck(r, r->st_slice, 0.8f); }
     } else if (r->st_was) { r->st_was = 0; rn_fade(r, 60); }
     /* the white keys: a slice each, and held, again every eighth */
     for (i = 0; i < BRK_SLICES; i++) {
+        const uint32_t sl = r->key_brk * BRK_SLICES + i;
         uint32_t on = keys >> i & 1u, was = r->keys_was >> i & 1u;
         if (on) {
             r->key_q8[i] += RN_BLOCK * 256u;
             if (!was || r->key_q8[i] >= r->f16 * 2u) {
                 r->key_q8[i] = was ? r->key_q8[i] - r->f16 * 2u : 0u;
-                rn_start(r, i, rn_rate(r), r->h_rev, 1u + i, r->cls[i] == 1u && r->throw_next, 1.0f);
-                if (r->cls[i] == 1u && r->throw_next) { r->throw_next = 0; r->throw_was = 1; }
-                rn_struck(r, i, 0.9f);
-                r->head = (uint8_t)i; r->head_rev = r->h_rev; r->head_roll = 0;
+                rn_start(r, sl, rn_rate(r), r->h_rev, 1u + i, r->cls[sl] == 1u && r->throw_next, 1.0f);
+                if (r->cls[sl] == 1u && r->throw_next) { r->throw_next = 0; r->throw_was = 1; }
+                rn_struck(r, sl, 0.9f);
+                r->head = (uint8_t)sl; r->head_rev = r->h_rev; r->head_roll = 0;
             }
         } else if (was) { rn_fade(r, 1u + i); if (!r->play) { r->head = 255; if (!keys) ev_slice_off(); } }
     }

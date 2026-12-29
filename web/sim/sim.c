@@ -70,16 +70,17 @@ EXPORT void web_render(uint32_t n)
 }
 
 /* the break editor's: a break of your own (dsp/rinse.h RinseBreak), written into this buffer by the page, then used */
-static RinseBreak web_brk;
+static RinseBreak web_brk, web_mine[BREAKS];
 EXPORT uint8_t *web_break_buf(void) { return (uint8_t *)&web_brk; }
 EXPORT uint32_t web_break_size(void) { return (uint32_t)sizeof web_brk; }
-EXPORT uint32_t web_break_use(void)
+EXPORT uint32_t web_break_use(uint32_t n)               /* n: 0 A, 1 B, 2 C */
 {
-    if (memcmp(web_brk.magic, "RINSE BREAK v1", 15)) return 0;
-    app_break_set(&web_brk);
+    if (n >= BREAKS || memcmp(web_brk.magic, "RINSE BREAK v1", 15)) return 0;
+    web_mine[n] = web_brk;
+    app_break_set(n, &web_mine[n]);
     return 1;
 }
-EXPORT void web_break_builtin(void) { app_break_set(0); }
+EXPORT void web_break_builtin(uint32_t n) { if (n < BREAKS) app_break_set(n, 0); }
 
 EXPORT void web_boot(void)
 {

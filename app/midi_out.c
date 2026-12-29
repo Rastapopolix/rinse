@@ -36,8 +36,8 @@ static void mo_on(MoNote *m, uint32_t part, uint32_t ch, uint32_t note, float ve
 /* the engine's events (rinse.c) */
 static void ev_slice(uint32_t slice, float vel)
 {
-    mo_on(&mo_sl, kn[K_MP_SLICE], kn[K_MO_SCH], (kn[K_MO_MAP] ? 36u : 12u) + slice, vel);
-    cw_slice(RN.cls[slice & 15u]);
+    mo_on(&mo_sl, kn[K_MP_SLICE], kn[K_MO_SCH], kn[K_MO_MAP] ? 36u + slice : 12u + slice % BRK_SLICES, vel);   /* (PADS: B goes on from 52, C from 68; an Octatrack has the sixteen) */
+    cw_slice(RN.cls[slice]);
 }
 static void ev_slice_off(void) { mo_off(&mo_sl); }
 static void ev_bass(int note, float vel)
