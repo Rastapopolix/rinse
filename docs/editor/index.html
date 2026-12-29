@@ -25,6 +25,7 @@
 .ctrls label { font: 14px/1.2 var(--px); text-transform: uppercase; color: var(--ink); display: block; }
 .ctrls input[type=text], .ctrls input[type=number], .ctrls select { width: 100%; margin-top: 6px; font: 18px/1 var(--px); text-transform: uppercase;
   background: var(--bg); color: var(--hot); border: 2px solid var(--ink); padding: 6px 8px 4px; }
+.ctrls #bpm { cursor: ns-resize; touch-action: none; } .ctrls #bpm:focus { cursor: text; }
 .kinds { display: grid; grid-template-columns: repeat(16, 1fr); gap: 3px; margin: 6px 0 4px; }
 .kinds button { font: 16px/1 var(--px); padding: 8px 0 6px; border: 2px solid var(--ink); background: var(--bg); color: var(--ink); cursor: pointer; }
 .kinds button[data-k="1"] { border-color: var(--bass); color: var(--bass); }
@@ -60,7 +61,7 @@ happens in this browser: nothing is uploaded.</p>
 <section aria-labelledby="cut">
   <h2 id="cut"><span class="no">02</span>MARK THE LOOP, PLACE THE SLICES</h2>
   <p class="note">The editor looks for the best two bars in the recording. If it has the tempo wrong, type the right one
-  in TEMPO; or drag the yellow bar on top to move the loop,
+  in TEMPO, or drag that number up or down (Shift: finer); or drag the yellow bar on top to move the loop,
   and its white ends to size it (Alt: not pulled to hits). LOOP IT plays it while you do. The yellow markers are the
   slices: drag one onto its hit, or press SNAP TO HITS. Click a slice to hear it. The wheel zooms;
   drag the picture, or the strip above it, to scroll. A longer recording is fine: Rinse holds two bars of it.</p>
@@ -84,7 +85,7 @@ happens in this browser: nothing is uploaded.</p>
   </div>
   <div class="ctrls">
     <div><label for="bars">LOOP</label><select id="bars"><option value="2">2 BARS</option><option value="1">1 BAR</option></select></div>
-    <div><label for="bpm">TEMPO (BPM)</label><input id="bpm" type="text" inputmode="decimal" maxlength="6" autocomplete="off"></div>
+    <div><label for="bpm">TEMPO (BPM)</label><input id="bpm" title="Drag up or down, or click to type. Shift: finer" type="text" inputmode="decimal" maxlength="6" autocomplete="off"></div>
     <div><label for="name">NAME</label><input id="name" type="text" maxlength="11" value="MY BREAK" spellcheck="false"></div>
     <div><label for="gain">LOUDNESS</label><select id="gain"><option value="norm">AS LOUD AS IT GOES</option><option value="keep">AS RECORDED</option></select></div>
   </div>
