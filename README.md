@@ -14,7 +14,7 @@ Part of **[the Tessera family](https://rastapopolix.github.io/)**, free instrume
   PARTS, CROW 1-3. SELECT turns through the button's own, and OCT+ held is help. ALGORITHM: the next chop, the one before.
 - **BASS**: LINE is KICK, LONG or RIFF, made from the chop's seed (WNDR, DENS), or STEPS, your own from BSTEP, as Soft
   Wax's: PHRS 1, 2 or 4 bars; on past STEPS twice: CLEAR; SAVE + OCT-: UNDO; REC on any BASS page records the keys.
-- **BSTEP**: a ring, a bar a turn. STEP (OCT- held: 32nds), NOTE, LEN, FEEL; a white key places its note, again takes it off.
+- **BSTEP**: a ring, a bar a turn. STEP (OCT- held: 32nds), NOTE, LEN, FEEL; a white key places its note; NOTE fully left takes it off, SAVE + OCT- one just placed.
 - **MIDI out** (USB, or USB HOST: SAVE + SEQ): the clock; slices, bass and pad each LOCAL, MIDI alone or both (+), to all
   devices or one. MAP OCTA: slices as notes 12-27, the Octatrack's SLICES map (OS 1.40 on); PADS: 36-51.
 - **Looks**: SAVE + GLO: NIGHT or DAY (on paper). SAVE + OCT+: the inks, Tessera's: MOSAIC, SUNSET, OCEAN, NEON, or one ink.

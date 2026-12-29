@@ -155,17 +155,19 @@ clear your steps (CLEAR? then CLEARED); SAVE + OCT- brings them back.
 
 <p align="center"><img src="img/screen-bstep.png" width="240" alt="BSTEP: the bass steps as a ring, a bar a turn"></p>
 
-The bass steps, as Soft Wax's: a ring, a bar a turn, a step a sixteenth (or a 32nd with OCT- held). The made line
-shows dim in it until you write your own.
+The bass steps, as Soft Wax's: a ring, a bar a turn, a step a sixteenth (or a 32nd with OCT- held). It turns
+clockwise, with STEP and as it plays, so what comes next is to the left of the top. Stopped, a step's note sounds
+where STEP comes to rest. The made line shows dim in it until you write your own.
 
 | Knob | Setting | What it does |
 | --- | --- | --- |
 | 1 | STEP | Which step. OCT- held: in 32nds |
-| 2 | NOTE | Its note |
+| 2 | NOTE | Its note; fully left, none |
 | 3 | LEN | How long it is |
 | 4 | FEEL | Plain, accented, a slide, or both |
 
-A white key places its note on the step; pressed again, it takes it off. **REC** on any BASS page records the keys as
+A white key places its note on the step; pressed again, it plays it again. Another key changes the note, and
+**SAVE + OCT-** takes back the last change. **REC** on any BASS page records the keys as
 you play them, from PLAY, and LINE turns to STEPS.
 
 ### ENV: PAD
