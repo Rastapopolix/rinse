@@ -86,7 +86,7 @@ void rinse_plan(Rinse *r)
         /* ROLLS: at the ends of the bars first, and anywhere but the first beat when far up */
         if (rn_draw(r->seed, i, 4) < (end ? rolls * 11u : rolls > 10u && i > 1u ? (rolls - 10u) * 8u : 0u)) {
             s.rolls = DIV[rn_draw(r->seed, i, 5) * (rolls > 6u ? 4u : 2u) >> 8];
-            s.rise = rn_draw(r->seed, i, 6) < 96u;
+            s.bend = (uint8_t)rn_draw(r->seed, i, 6); s.flip = (uint8_t)rn_draw(r->seed, i, 13);
         }
         /* GAPS: the ghosts go first, then kicks; never the first step, the backbeat only near the top */
         if (i && rn_draw(r->seed, i, 7) < (back ? (gaps > 15u ? (gaps - 15u) * 16u : 0u) : cls == 2u ? gaps * 12u : gaps * 8u)) s.gap = 1;
@@ -231,6 +231,7 @@ void rinse_init(Rinse *r, const uint8_t *data, int16_t *echo_mem)
     for (i = 0; i < BRK_SLICES; i++) r->cls[i] = rinse_break()->cls[i];
     pad_init(&r->pad);
     kit_init(&r->kit);
+    r->bend = 6; r->bend_many = 8;
     r->kit_x = 8; r->kit_y = 4;  r->k_kick = 16; r->k_tune = 8; r->k_dec = 9; r->k_hard = 9; r->k_stone = 10; r->k_hdec = 5;
     r->pad.send = 0.3f; r->pad.spread = 0.7f; r->pad.keep_len = 0x7FFFFFFF;
     r->brk_own = r->bass_own = r->pad_own = 1; r->bass_level = 12; r->line = LINE_LONG; r->decay = 13; r->slide = 8; r->punch = 8; r->drive = 6;
@@ -283,10 +284,16 @@ static RN_HOT void rn_struck(Rinse *r, uint32_t slice, float vel)   /* a slice s
     if (r->cls[slice] == 0u) { r->b.duck_to = 1.0f; r->ksc = 1.0f; }
     ev_slice(slice, vel);
 }
+RN_HOT int rn_bend_of(const Rinse *r, const RnStep *s)
+{
+    if (s->rolls < 2u || s->gap || s->bend >= r->bend_many * 13u) return 0;
+    return s->flip < r->bend_flip * 13u ? -r->bend : r->bend;
+}
 static RN_HOT void rn_hit(Rinse *r)                     /* the pattern's step, or one hit of its roll */
 {
     const RnStep *s = &r->plan[r->step];
     uint32_t slice = s->slice, rev = s->rev, send = 0, cls = r->cls[slice], rate = rn_rate(r), i;
+    int n;
     r->pat_now = (uint8_t)slice;
     const int aside = r->h_stutter || r->keys;          /* (a stutter or the keys play instead) */
     if (s->gap) { rn_fade(r, 0); r->head = 255; if (!aside) ev_slice_off(); return; }
@@ -295,7 +302,7 @@ static RN_HOT void rn_hit(Rinse *r)                     /* the pattern's step, o
     r->struck_rev = 0;
     if (cls == 1u && r->throw_next) { r->throw_next = 0; r->throw_was = 1; send = 1; }
     if (r->h_rev) rev = 1;
-    if (s->rise && r->hit) rate = (uint32_t)((float)rate * rn_semi[12u + (r->hit * 2u > 12u ? 12u : r->hit * 2u)]);
+    if (r->hit && (n = rn_bend_of(r, s)) != 0) rate = (uint32_t)((float)rate * fm_exp2f((float)(n * (int)r->hit) / (12.0f * (float)(s->rolls - 1u))));
     r->head = (uint8_t)slice; r->head_rev = (uint8_t)rev; r->head_roll = (uint8_t)(s->rolls > 1u);
     if (r->hits == 1u && !rev && !send)                 /* the slice that follows the one playing: it just runs on, untouched */
         for (i = 0; i < RN_VOICES; i++) {
@@ -376,9 +383,9 @@ static RN_HOT void rn_clock(Rinse *r)
     if (r->h_stutter) {
         static const float D[5] = {2.0f, 1.0f, 0.6666667f, 0.5f, 0.25f};
         uint32_t every = (uint32_t)((float)r->f16 * D[r->stutter_div > 4u ? 4u : r->stutter_div]);
-        if (!r->st_was) { r->st_was = 1; r->st_q8 = every; r->st_slice = r->head < BRK_SLICES ? r->head : r->pat_now; }
-        r->st_q8 += RN_BLOCK * 256u;
-        if (r->st_q8 >= every) { r->st_q8 -= every; if (r->st_q8 >= every) r->st_q8 = 0; rn_start(r, r->st_slice, rn_rate(r), r->h_rev, 60, 0, 1.0f); rn_struck(r, r->st_slice, 0.8f); }
+        if (!r->st_was) { r->st_was = 1; r->st_held = 0.0f; r->st_q8 = every; r->st_slice = r->head < BRK_SLICES ? r->head : r->pat_now; }
+        r->st_q8 += RN_BLOCK * 256u; r->st_held += (float)(RN_BLOCK * 64u) / (float)r->f16;
+        if (r->st_q8 >= every) { r->st_q8 -= every; if (r->st_q8 >= every) r->st_q8 = 0; rn_start(r, r->st_slice, (uint32_t)((float)rn_rate(r) * fm_exp2f(rn_clamp(r->st_held * (float)r->st_bend * (1.0f / 12.0f), -2.0f, 2.0f))), r->h_rev, 60, 0, 1.0f); rn_struck(r, r->st_slice, 0.8f); }
     } else if (r->st_was) { r->st_was = 0; rn_fade(r, 60); }
     /* the white keys: a slice each, and held, again every eighth */
     for (i = 0; i < BRK_SLICES; i++) {

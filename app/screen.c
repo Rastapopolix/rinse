@@ -366,9 +366,10 @@ static void draw_score(void)
         for (k = 0; k < 6u; k++) {
             uint32_t q = s->rolls > 1u ? k * s->rolls % 6u : k;
             int32_t h;
+            const int32_t by = s->rolls > 1u ? (int32_t)(k * s->rolls / 6u) : 0, up = rn_bend_of(&RN, s), b0 = 75 - (up > 0 ? by : up < 0 ? -by : 0);   /* (a roll that bends: its hits step up or down) */
             if (s->rev) q = 5u - q;
             h = 2 + 19 * rinse_break()->ring[s->slice * BRK_BARS_A_SLICE + q] / 255;
-            for (y = 75 - h; y < 75; y++) if (y == 75 - h || c_fill(RN.cls[s->slice], x0 + (int32_t)k, y) || now) c_px(x0 + (int32_t)k, y, now ? INK_BRK : DIM_BRK);
+            for (y = b0 - h; y < b0; y++) if (y == b0 - h || c_fill(RN.cls[s->slice], x0 + (int32_t)k, y) || now) c_px(x0 + (int32_t)k, y, now ? INK_BRK : DIM_BRK);
         }
     }
     if (rn_page >= PG_KIT && rn_page <= PG_TOPS) draw_kit(hx); else {

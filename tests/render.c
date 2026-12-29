@@ -66,10 +66,10 @@ int main(int c, char **v)
     fresh(0, 174); R.play = 1; R.restart = 1; pk = 0; uint32_t x = 5;
     for (int k = 0; k < 40000; k++) {
         x = x * 1664525u + 1013904223u; uint32_t q = x >> 12;
-        if (!(k & 15)) switch (q % 23) { case 0: R.chop = (q >> 5) % 21; rinse_plan(&R); break; case 1: R.rolls = (q >> 5) % 21; rinse_plan(&R); break; case 2: R.gaps = (q >> 5) % 21; rinse_plan(&R); break;
+        if (!(k & 15)) switch (q % 24) { case 0: R.chop = (q >> 5) % 21; rinse_plan(&R); break; case 1: R.rolls = (q >> 5) % 21; rinse_plan(&R); break; case 2: R.gaps = (q >> 5) % 21; rinse_plan(&R); break;
             case 3: R.h_stutter ^= 1; break; case 4: R.h_rev ^= 1; break; case 5: R.h_drop ^= 1; break; case 6: R.h_pitch ^= 1; break; case 7: R.h_filter ^= 1; break; case 8: R.h_space ^= 1; break;
             case 9: R.h_half ^= 1; break; case 10: R.keys = (q >> 5) & 0xFFFF; break; case 11: R.keys = 0; break; case 12: R.throw_next = 1; break; case 13: R.tune = (int8_t)((q >> 5) % 25) - 12; break;
-            case 14: R.crunch = (q >> 5) % 21; break; case 15: R.bass_level = (q >> 5) % 21; break; case 16: R.pad_level = (q >> 5) % 21; break; case 17: R.line = (q >> 5) % 4; rinse_plan(&R); break; case 18: R.drive = (q >> 5) % 21; R.btone = (q >> 9) % 21; R.decay = (q >> 7) % 21; break; case 19: R.bkeys = (q >> 5) & 0xFFFF; break; case 21: R.kit_level = (q >> 5) % 21; R.kit_x = (q >> 8) % 21; R.kit_y = (q >> 6) % 21; R.kit_fol = (q >> 9) % 3; R.k_kick = (q >> 7) % 21; R.k_hard = (q >> 4) % 21; R.k_snare = (q >> 10) % 21; R.k_hats = R.k_dec = (q >> 11) % 21; break; case 20: R.bkeys = 0; R.pkeys = q >> 5 & 0x7F; break; default: R.pkeys = 0; R.move = q >> 14 & 3; R.key = (q >> 6) % 12; R.f16 = f16(60 + (q >> 5) % 140); }
+            case 14: R.crunch = (q >> 5) % 21; break; case 15: R.bass_level = (q >> 5) % 21; break; case 16: R.pad_level = (q >> 5) % 21; break; case 17: R.line = (q >> 5) % 4; rinse_plan(&R); break; case 18: R.drive = (q >> 5) % 21; R.btone = (q >> 9) % 21; R.decay = (q >> 7) % 21; break; case 19: R.bkeys = (q >> 5) & 0xFFFF; break; case 22: R.bend = (int)((q >> 5) % 25) - 12; R.st_bend = (int)((q >> 7) % 25) - 12; R.bend_many = (q >> 9) % 21; R.bend_flip = (q >> 6) % 21; break; case 21: R.kit_level = (q >> 5) % 21; R.kit_x = (q >> 8) % 21; R.kit_y = (q >> 6) % 21; R.kit_fol = (q >> 9) % 3; R.k_kick = (q >> 7) % 21; R.k_hard = (q >> 4) % 21; R.k_snare = (q >> 10) % 21; R.k_hats = R.k_dec = (q >> 11) % 21; break; case 20: R.bkeys = 0; R.pkeys = q >> 5 & 0x7F; break; default: R.pkeys = 0; R.move = q >> 14 & 3; R.key = (q >> 6) % 12; R.f16 = f16(60 + (q >> 5) % 140); }
         run(1); for (int i = 0; i < RN_BLOCK; i++) if (!(fabsf(l[i]) <= 1.0f)) { ok(0, "in range"); k = 1 << 30; break; }
     }
     ok(pk > 0.1f && pk <= 1.0f, "soak: in range"); 
@@ -94,6 +94,13 @@ int main(int c, char **v)
       printf("  STEPS, 4 bars: %d %d %d, %d off their place\n", got[0], got[1], got[2], off); ok((got[0] == 2 || got[0] == 3) && got[1] == 2 && got[2] == 2 && !off, "each placed note once a phrase, on its place"); }
     fresh(0, 150); R.line = LINE_RIFF; rinse_plan(&R); { int n = 0, m = 0; for (int i = 0; i < 8; i++) n += R.bline[i].deg != RN_REST; rinse_from_line(&R); for (int i = 0; i < 128; i++) m += R.bt_note[i] != 0; ok(n == m && m, "the made line copied into the steps"); }
     fresh(0, 170); R.brk_level = 0; R.pad_level = 16; R.play = 1; R.restart = 1; pk = 0; run(bars(170, 2)); ok(pk > 0.03f && pk < 0.6f, "the pad"); printf("  pad peak %.2f, %d notes\n", pk, pad_count(&R.pad)); R.play = 0; run(5000); pk = 0; run(100); ok(pk < 0.002f, "the pad lets go");
+    /* ROLL: every roll climbs to BEND by its last hit; FLIP turns them over; MANY 0 none; STUTTER climbs a beat at a time */
+    for (int k = 0; k < 4; k++) {
+        const int want = k == 0 ? 12 : k == 1 ? -12 : k == 2 ? 0 : -5; int seen = 0, bad = 0; fresh(0, 170); R.rolls = 20; R.bend = k == 1 ? -12 : k == 3 ? 5 : 12; R.bend_many = k == 2 ? 0 : 20; R.bend_flip = k == 3 ? 20 : 0; R.play = 1; R.restart = 1; rinse_plan(&R);
+        for (uint32_t b = 0; b < bars(170, 8); b++) { run(1); const RnStep *s = &R.plan[R.step]; if (s->gap || s->rolls < 2 || R.hit != s->rolls - 1u) continue;
+            uint32_t rt = 0; for (int i = 0; i < RN_VOICES; i++) if (R.v[i].on && !R.v[i].key && R.v[i].denv >= 0) rt = R.v[i].rate; if (!rt) continue; seen++; bad += fabsf(12 * log2f(rt / (float)rn_rate(&R)) - want) > .1f; }
+        printf("  ROLL, BEND to %d: %d blocks, %d wrong\n", want, seen, bad); ok(seen > 50 && !bad, "a roll's last hit at BEND"); }
+    fresh(0, 170); R.play = 1; R.restart = 1; run(200); R.st_bend = 12; R.stutter_div = 1; R.h_stutter = 1; run(bars(170, .27f)); { uint32_t rt = 0; for (int i = 0; i < RN_VOICES; i++) if (R.v[i].on && R.v[i].key == 60 && R.v[i].rate > rt) rt = R.v[i].rate; float o = log2f(rt / (float)rn_rate(&R)); printf("  STUTTER held a beat at +12: %.2f octaves\n", o); ok(o > .7f && o < 1.2f, "STUTTER climbs"); }
     /* the DRUMS: the map (a two-step's kicks and snares; FILL only ever adds; every feel has a downbeat and a snare), FOLLOW, DROP, and the kick's weight */
     { int same = 1, adds = 1, whole = 1; fresh(0, 174); R.kit_y = 4; R.kit_x = 0;
       for (uint32_t s = 0; s < 32; s++) same &= !!kit_step(&R, 0, s) == (s % 16 == 0 || s % 16 == 10) && !!kit_step(&R, 1, s) == (s % 8 == 4);

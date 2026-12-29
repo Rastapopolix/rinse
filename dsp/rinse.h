@@ -33,7 +33,7 @@ typedef struct {
     uint8_t ad[BRK_AD_N];               /* the same as 4-bit */
 } RinseBreak;
 
-typedef struct { uint8_t slice, rolls, rev, gap, rise; } RnStep;
+typedef struct { uint8_t slice, rolls, rev, gap, bend, flip; } RnStep;   /* bend, flip: a roll's draws, against MANY and FLIP as it plays */
 /* a step of the bass line: a degree of the minor scale from the harmony's root (RN_REST: none), slid into or struck */
 #define RN_REST 127
 typedef struct { int8_t deg; uint8_t slide; } RnNote;
@@ -87,6 +87,8 @@ typedef struct {
     volatile uint8_t chord, ptone, swell, pduck;        /* the pad: 0 .. 4, then 0 .. 20 */
     volatile uint8_t kit_level, kit_x, kit_y, kit_fol;  /* the drums: 0 .. 20 (FOLLOW: KIT_*) */
     volatile uint8_t k_kick, k_tune, k_dec, k_hard, k_snare, k_stone, k_hats, k_hdec;     /* 0 .. 20 */
+    volatile int8_t bend, st_bend;      /* semitones: a roll's last hit from its first; STUTTER, a beat held */
+    volatile uint8_t bend_many, bend_flip;               /* 0 .. 20 */
     volatile int8_t tune;               /* semitones, apart from the tempo */
     volatile uint8_t half;              /* HALFTIME */
     volatile uint8_t stutter_div;       /* a stutter's length: 0 .. 4 = 1/8, 1/16, 1/16T, 1/32, 1/64 */
@@ -110,6 +112,7 @@ typedef struct {
     uint32_t q8, step, hit, hits;       /* into the step (frames, Q8); the step; its roll hits played, and in all */
     uint32_t key_q8[16], keys_was;
     uint32_t st_q8, st_slice, st_was;   /* the stutter's clock, slice, on */
+    float st_held;                      /* STUTTER: beats held */
     uint8_t struck_rev;                 /* (the slice being struck plays backwards) */
     uint8_t dropped, pat_now;           /* DROP: the break away until the next bar; pat_now: the slice sounding */
     float glide, lp, hp_f, hp[4], duck; /* PITCH's fall; the filters' states */
@@ -137,6 +140,7 @@ void rinse_plan(Rinse *r);                              /* the chop from seed, C
 void rinse_pulse(Rinse *r);                             /* a MIDI clock pulse (24 a beat) */
 void rinse_bass(Rinse *r, int note, int slide);         /* a bass note from outside (MIDI); audio's context */
 void rinse_bass_off(Rinse *r);
+int rn_bend_of(const Rinse *r, const RnStep *s);         /* the semitones a step's roll bends by, 0: none */
 uint32_t kit_step(const Rinse *r, uint32_t lane, uint32_t s);   /* the drums' map: lane 0 kick, 1 snare, 2 hats; 16th s of 32: 0, or how hard to 100 */
 uint32_t rinse_place(const Rinse *r, uint32_t *q8);     /* where STEPS is: its place, and Q8 on to the next */
 void rinse_from_line(Rinse *r);                         /* the made line's bar into the steps, to start from */
