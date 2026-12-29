@@ -75,11 +75,16 @@ page uses Tessera installer's update code (fm1ota.js, fm1pkg.js); your breaks go
 (rinsebreak.js).</footer>
 </div>
 <span class="slices" aria-hidden="true"></span>
+<script>
+/* the page's own scripts didn't start (a kept, older copy beside a newer page): say so, never "Looking for the build..." for ever */
+setTimeout(() => { if (!window.rinseUp) document.getElementById("build").textContent = "This page didn't load properly. Reload it with Ctrl+Shift+R (Cmd+Shift+R on a Mac)."; }, 8000);
+</script>
 <script type="module">
 import { Updater, TESSERA_LOADER, STOCK_LOADER } from "./fm1ota.js";
 import { Package, productOf, logicalImage } from "./fm1pkg.js";
 import { SLOTS, bakeIn, boots, breaksIn, keep, kept, readBlock } from "../rinsebreak.js";
 import { logo, paint, OUT } from "../logo.js";
+window.rinseUp = 1;
 const RINSE = "FM-1_746";
 const LOADER_MARK = Array.from("FELUCCA-LOADER-1", (c) => c.charCodeAt(0));
 const $ = (id) => document.getElementById(id);
