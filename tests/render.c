@@ -108,6 +108,21 @@ int main(int c, char **v)
       printf("  STEPS, 4 bars: %d %d %d, %d off their place\n", got[0], got[1], got[2], off); ok((got[0] == 2 || got[0] == 3) && got[1] == 2 && got[2] == 2 && !off, "each placed note once a phrase, on its place"); }
     fresh(0, 150); R.line = LINE_RIFF; rinse_plan(&R); { int n = 0, m = 0; for (int i = 0; i < 8; i++) n += R.bline[i].deg != RN_REST; rinse_from_line(&R); for (int i = 0; i < 128; i++) m += R.bt_note[i] != 0; ok(n == m && m, "the made line copied into the steps"); }
     fresh(0, 170); R.brk_level = 0; R.pad_level = 16; R.play = 1; R.restart = 1; pk = 0; run(bars(170, 2)); ok(pk > 0.03f && pk < 0.6f, "the pad"); printf("  pad peak %.2f, %d notes\n", pk, pad_count(&R.pad)); R.play = 0; run(5000); pk = 0; run(100); ok(pk < 0.002f, "the pad lets go");
+    /* EVOLVE: a phrase starts home and ends near it, never the same twice running, in the key, nothing a semitone from the bass's root that wasn't there, the same each time; SEMI and GLIDE */
+    { int seen = 0, moved = 0, all = 0, bad = 0, far = 0;
+      for (int ph = 0; ph < 3; ph++) for (int ch = 0; ch < 5; ch++) for (int amt = 1; amt <= 20; amt += (amt == 1 ? 4 : 5)) for (int mv = 0; mv < 4; mv += 3) {
+        uint8_t log[2][40]; const uint32_t len = 4u << ph;
+        for (int go = 0; go < 2; go++) {
+          fresh(0, 200); R.brk_level = R.echo = 0; R.pad_level = 12; R.chord = ch; R.key = (ch * 5) % 12; R.pevol = amt; R.pebar = ph; R.move = mv; R.pnotes = 3; R.play = R.restart = 1; uint32_t was = 0, last = 0;
+          while (was < 40) { run(1); if (R.bars == was) continue; was = R.bars; const uint32_t b = was - 1; if (b >= 40) break; log[go][b] = R.ev; all++; moved += R.ev != 0; seen |= 1 << R.ev;
+            bad += b % len == 0 && R.ev; bad += R.ev && R.ev == last; bad += EV_FROM[R.ev] > amt; far += b % len == len - 1 && EV_FROM[R.ev] > 6; last = R.ev;
+            float f[4]; int n = rinse_pad_notes(&R, R.ev, f, 0); if (!n) n = rinse_pad_notes(&R, 0, f, 0); bad += n < 2; bad += R.pad.nwant < 2;
+            for (int i = 0; i < n; i++) { int in = 0; for (int d = 0; d < 7; d++) in |= ((int)f[i] - R.key - RN_MINOR[d] + 120) % 12 == 0; bad += !in; } } }
+        ok(!memcmp(log[0], log[1], 40), "EVOLVE: the same from PLAY each time"); }
+      printf("  EVOLVE: %d of %d bars moved, moves seen %x\n", moved, all, seen); ok(!bad, "EVOLVE: home first, in the key, never twice running"); ok(!far, "  its last bar near home"); ok(seen == (1 << EVM_N) - 1, "  every move used");
+      fresh(0, 170); R.pad_level = 12; R.chord = 1; R.pevol = 0; R.play = R.restart = 1; run(bars(170, 6)); ok(!R.ev, "  0: never");
+      for (int g = 0; g <= 20; g += 10) { fresh(0, 170); R.pad_level = 12; R.play = R.restart = 1; R.pglid = g; run(bars(170, 1)); R.psemi = -1; int t = 0; while (fabsf(R.pad.sh + 25 - 24 - 0) > 1e-3f && t < 60000) { run(1); t++; } printf("  SEMI, GLID %d: %.2f s\n", g, t * 32 / 44100.0f); ok(R.pad.sh == R.pad.shift, "SEMI: there"); if (g) ok(t * 32 / 44100.0f > .7f * rinse_glide_s(g) && t * 32 / 44100.0f < 1.4f * rinse_glide_s(g), "  in GLIDE's time"); }
+      fresh(0, 170); R.pad_level = 12; R.play = R.restart = 1; R.pglid = 20; run(bars(170, 1)); R.poct++; run(700); ok(fabsf(R.pad.sh - R.pad.shift) < .02f, "OCT at once, whatever GLIDE"); }
     /* the three BREAKS: A alone is as ever; the shares come out as turned; HOLD keeps to one; BY DRUM; and it runs on through a break's own steps */
     { int n[3] = {0}, split = 0, wrong = 0, places = 0; fresh(0, 170); R.mix[1] = 20; R.mix[2] = 10; R.hold = 2;
       for (uint32_t sd = 1; sd < 2000; sd++) { R.seed = sd * 7919u; rinse_plan(&R); for (int i = 0; i < 16; i++) { n[R.plan[i].slice / 16]++; places += R.plan[i].slice % 16 != i; if (i & 3) split += R.plan[i].slice / 16 != R.plan[i - 1].slice / 16; } }

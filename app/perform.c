@@ -12,7 +12,7 @@ static const McSlot MC_0[MC_N][MC_SLOTS] = {            /* at power-on: CHAOS, D
     {{K_PAD + 1, 0, 15}, {K_PTONE + 1, 4, 20}, {K_ECHO + 1, 12, 20}, {0, 0, 0}}, {{K_KX + 1, 0, 20}, {K_KHATS + 1, 3, 13}, {K_TURN + 1, 0, 16}, {0, 0, 0}}};
 static McSlot mc[MC_N][MC_SLOTS];
 static uint8_t mc_was[MC_N], mc_at;                     /* each macro as it last moved its own; MAP's slot, 0 .. 15 */
-static int mc_can(uint32_t k) { return k < K_MAC1 && k != K_LINE && k != K_PHRS; }   /* (those two copy steps as they turn; a macro no macro) */
+static int mc_can(uint32_t k) { return k < K_SOUNDS && !(k >= K_MAC1 && k <= K_MAC4) && k != K_LINE && k != K_PHRS; }   /* (those two copy steps as they turn; a macro no macro) */
 static void mc_seen(void) { uint32_t i; for (i = 0; i < MC_N; i++) mc_was[i] = kn[K_MAC1 + i]; }
 static void mc_run(void)                                /* a macro turned, by hand, a CC or crow: its settings with it */
 {
@@ -60,7 +60,7 @@ static void mc_turn(uint32_t k, int32_t t)              /* MAP: SLOT, SET, FROM,
     if (k == K_MMAT) { v = (int32_t)mc_at + t; mc_at = (uint8_t)(v < 0 ? 0 : v > 15 ? 15 : v); return; }
     if (k == K_MMSET) {
         const int32_t d = t > 0 ? 1 : -1;
-        for (v = s->to; t; t -= d) { do v += d; while (v > 0 && v <= (int32_t)K_MAC1 && !mc_can((uint32_t)v - 1u)); if (v < 0) v = 0; if (v > (int32_t)K_MAC1) v = K_MAC1; }
+        for (v = s->to; t; t -= d) { do v += d; while (v > 0 && v <= (int32_t)K_SOUNDS && !mc_can((uint32_t)v - 1u)); if (v < 0) v = 0; if (v > (int32_t)K_SOUNDS) v = K_SOUNDS; }
         if (v == s->to) return;
         s->to = (uint8_t)v; s->a = v ? kn[v - 1] : 0u; s->b = v ? KN[v - 1].max : 0u;
         return;

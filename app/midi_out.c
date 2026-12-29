@@ -99,7 +99,8 @@ static void mo_block(void)                              /* after it: the bass's 
     if (!mo_pn_n && !mp_out(pv)) return;
     if (mp_out(pv) && RN.pad.keep > 0 && !RN.dropped)
         for (i = 0; i < (uint32_t)RN.pad.nwant && i < (uint32_t)RN.pad.max && i < PAD_NOTES; i++) {
-            const uint8_t x = (uint8_t)(RN.pad.want[i] + RN.pad.shift + 0.5f);
+            const float at = RN.pad.want[i] + RN.pad.shift + 0.5f;
+            const uint8_t x = at < 0.0f || at >= 128.0f ? 128u : (uint8_t)at;
             if (!pad_open(&RN.pad, RN.pad.want[i])) continue;
             for (j = 0; j < n && want[j] != x; j++) {}
             if (j == n && x < 128u) want[n++] = x;

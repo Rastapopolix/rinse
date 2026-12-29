@@ -44,10 +44,11 @@ enum { K_CHOP, K_ROLLS, K_GAPS, K_EDIT, K_BREAK, K_BASS, K_PAD, K_ECHO, K_TUNE, 
        K_TURN, K_BUILD, K_BHIT, K_BGAP,                 /* TURNS */
        K_PRESO, K_PSOUND, K_PNOTES, K_POCT, K_PSPREAD, K_PPLAY, K_PRATE, K_PGATE, K_PSWEEP, K_PSBARS,   /* the PAD's (Soft Wax's PAD to PAD 4) */
        K_FILT, K_MAC1, K_MAC2, K_MAC3, K_MAC4,          /* PERFORM's filter; the MACROS */
+       K_PSEMI, K_PGLID, K_PEVOL, K_PEBAR,              /* the PAD's semitones and EVOLVE (Soft Wax's PAD 3) */
        K_SOUNDS,                                        /* (from here on: the FM-1's, not the sound's) */
        K_MO_CLOCK = K_SOUNDS, K_MP_SLICE, K_MO_SCH, K_MO_MAP, K_MP_BASS, K_MP_BCH, K_MP_PAD, K_MP_PCH,
        K_CW_OUT1, K_CW_OUT2, K_CW_OUT3, K_CW_OUT4, K_CW_IN1, K_CW_IN2, K_CW_JF, K_CW_WS, K_CW_JFOCT, K_CW_WSOCT, K_MP_KIT, K_LN_MODE, K_LN_NOTE, K_LN_KCH, K_LN_SCH, K_LN_HCH, K_WHEN, K_CLR, K_SGROW, K_SGSCN, K_SGBAR, K_SONG, K_BLND, K_MMAT, K_MMSET, K_MMFROM, K_MMTO, K_FDAT, K_FDCC, K_FDSET, K_FDIN, K_X1, K_X2, K_BT, K_COUNT = K_BT + 4 };
-enum { PG_CHOP, PG_MIX, PG_ROLL, PG_BRKS, PG_BYDR, PG_SCENE, PG_SONG, PG_TURN, PG_SOUND, PG_PERF, PG_MACRO, PG_MMAP, PG_TIME, PG_BASS, PG_BASS2, PG_BASS3, PG_BSTEP, PG_KIT, PG_KICK, PG_TOPS, PG_PAD, PG_PAD2, PG_PAD3, PG_PAD4, PG_MIDI, PG_PARTS, PG_LANES, PG_LANE2, PG_FADERS, PG_CROW, PG_CROW2, PG_CROW3, PG_ABOUT, PAGES };
+enum { PG_CHOP, PG_MIX, PG_ROLL, PG_BRKS, PG_BYDR, PG_SCENE, PG_SONG, PG_TURN, PG_SOUND, PG_PERF, PG_MACRO, PG_MMAP, PG_TIME, PG_BASS, PG_BASS2, PG_BASS3, PG_BSTEP, PG_KIT, PG_KICK, PG_TOPS, PG_PAD, PG_PAD2, PG_PAD3, PG_PAD4, PG_PAD5, PG_MIDI, PG_PARTS, PG_LANES, PG_LANE2, PG_FADERS, PG_CROW, PG_CROW2, PG_CROW3, PG_ABOUT, PAGES };
 enum { MV_THROW, MV_STUTTER, MV_REVERSE, MV_DROP, MV_CRUNCH, MV_PITCH, MV_FILTER, MV_SPACE, MV_HALF, MV_MUTE_BRK, MV_MUTE_BASS };
 static const char *const MV_NAME[11] = {"THROW", "STUT", "REV", "DROP", "CRSH", "PITCH", "FILT", "SPACE", "HALF", "BRK", "BASS"};
 /* a part's place: Rinse's own sound (LOCAL); MIDI alone, to ALL or DEV 1-4; or both (+) */
@@ -75,15 +76,16 @@ static const struct { const char *name; uint8_t max, def; } KN[K_COUNT] = {
     {"TURN", 20, 0}, {"BILD", 3, 0}, {"HIT", 2, 0}, {"GAP", 3, 2},
     {"RESO", 20, 0}, {"SND", PS_SOUNDS - 1, 0}, {"NOTE", 3, 3}, {"OCT", 4, 2}, {"SPRD", 20, 14}, {"PLAY", PP_N - 1, 0}, {"RATE", 5, 1}, {"GATE", 20, 10}, {"SWEP", 20, 0}, {"SBAR", 3, 1},
     {"FILT", 40, 20}, {"MAC1", 40, 0}, {"MAC2", 40, 0}, {"MAC3", 40, 0}, {"MAC4", 40, 0},
+    {"SEMI", 24, 12}, {"GLID", 20, 10}, {"EVOL", 20, 0}, {"EBAR", 2, 1},
     {"CLK", 1, 0}, {"SLCE", MP_N - 1, 0}, {"CH", 15, 0}, {"MAP", 1, 0},
     {"BASS", MP_N - 1, 0}, {"CH", 15, 1}, {"PAD", MP_N - 1, 0}, {"CH", 15, 2},
     {"OUT1", CW_N - 1, 0}, {"OUT2", CW_N - 1, 0}, {"OUT3", CW_N - 1, 0}, {"OUT4", CW_N - 1, 0},
     {"IN1", CTL_N, 0}, {"IN2", CTL_N, 0}, {"JF", CI_N - 1, 0}, {"W/", CI_N - 1, 0},
     {"JF", 4, 2}, {"W/", 4, 2}, {"DRUM", MP_N - 1, 0}, {"LANE", LN_N - 1, 9}, {"NOTE", LN_AUTO, LN_AUTO}, {"KICK", 15, 9}, {"SNAR", 15, 10}, {"HATS", 15, 11}, {"WHEN", 3, 1}, {"CLR", 0, 0}, {"ROW", 0, 0}, {"SCN", 0, 0}, {"BARS", 0, 0}, {"SONG", 2, 1}, {"BLND", 0, 0}, {"SLOT", 0, 0}, {"SET", 0, 0}, {"FROM", 0, 0}, {"TO", 0, 0}, {"FADR", 0, 0}, {"CC", 0, 0}, {"SET", 0, 0}, {"IN", 0, 0}, {"", 0, 0}, {"", 0, 0},
     {"STEP", 0, 0}, {"NOTE", 0, 0}, {"LEN", 0, 0}, {"FEEL", 0, 0}};
-static const uint8_t PG_K[PAGES] = {K_CHOP, K_BREAK, K_BEND, K_MIXA, K_FKICK, K_WHEN, K_SGROW, K_TURN, K_TUNE, K_BLND, K_MAC1, K_MMAT, K_BPM, K_LINE, K_DECAY, K_BTONE, K_BT, K_KIT, K_KKICK, K_KSNR, K_CHORD, K_PSOUND, K_PPLAY, K_PSWEEP, K_MO_CLOCK, K_MP_BASS, K_MP_KIT, K_LN_KCH, K_FDAT, K_CW_OUT1, K_CW_IN1, K_CW_JFOCT, K_X1};
-static const char *const PAGE_NAME[PAGES] = {"CHOP", "MIX", "ROLL", "BREAKS", "BY DRUM", "SCENES", "SONG", "TURNS", "SOUND", "PERFORM", "MACROS", "MAP", "TIME", "BASS", "808", "TONE", "BSTEP", "DRUMS", "KICK", "TOPS", "PAD", "VOICE", "PULSE", "SWEEP", "MIDI", "PARTS", "LANES", "LANE 2", "FADERS", "CROW", "CROW 2", "CROW 3", "ABOUT"};
-static const char *const TAB_NAME[PAGES] = {"CHOP", "MIX", "ROLL", "BREAKS", "BY DRUM", "SCENES", "SONG", "TURNS", "SOUND", "PERF", "MACRO", "MAP", "TIME", "BASS", "808", "TONE", "STEP", "DRUMS", "KICK", "TOPS", "PAD", "VOICE", "PULSE", "SWEEP", "MIDI", "PART", "LANE", "LN2", "FADR", "CR1", "CR2", "CR3", "ABOUT"};
+static const uint8_t PG_K[PAGES] = {K_CHOP, K_BREAK, K_BEND, K_MIXA, K_FKICK, K_WHEN, K_SGROW, K_TURN, K_TUNE, K_BLND, K_MAC1, K_MMAT, K_BPM, K_LINE, K_DECAY, K_BTONE, K_BT, K_KIT, K_KKICK, K_KSNR, K_CHORD, K_PSOUND, K_PPLAY, K_PSWEEP, K_PSEMI, K_MO_CLOCK, K_MP_BASS, K_MP_KIT, K_LN_KCH, K_FDAT, K_CW_OUT1, K_CW_IN1, K_CW_JFOCT, K_X1};
+static const char *const PAGE_NAME[PAGES] = {"CHOP", "MIX", "ROLL", "BREAKS", "BY DRUM", "SCENES", "SONG", "TURNS", "SOUND", "PERFORM", "MACROS", "MAP", "TIME", "BASS", "808", "TONE", "BSTEP", "DRUMS", "KICK", "TOPS", "PAD", "VOICE", "PULSE", "SWEEP", "EVOLVE", "MIDI", "PARTS", "LANES", "LANE 2", "FADERS", "CROW", "CROW 2", "CROW 3", "ABOUT"};
+static const char *const TAB_NAME[PAGES] = {"CHOP", "MIX", "ROLL", "BREAKS", "BY DRUM", "SCENES", "SONG", "TURNS", "SOUND", "PERF", "MACRO", "MAP", "TIME", "BASS", "808", "TONE", "STEP", "DRUMS", "KICK", "TOPS", "PAD", "VOICE", "PULSE", "SWEEP", "EVOLV", "MIDI", "PART", "LANE", "LN2", "FADR", "CR1", "CR2", "CR3", "ABOUT"};
 static const uint8_t PHR[3] = {1, 2, 4};
 static const char *const EDIT_NAME[5] = {"1BAR", "2BAR", "4BAR", "8BAR", "LOCK"};
 static const char *const ST_NAME[5] = {"1/8", "1/16", "16T", "1/32", "1/64"};
@@ -99,7 +101,7 @@ static uint32_t page_knob(uint32_t i);
 static void bt_text(uint32_t i, char *b);
 static void sg_text(uint32_t k, char *b);
 static const char *kn_name(uint32_t k) { return KN[k].name; }
-static int is_pad(uint32_t p) { return p >= PG_PAD && p <= PG_PAD4; }
+static int is_pad(uint32_t p) { return p >= PG_PAD && p <= PG_PAD5; }
 static uint8_t kn[K_COUNT], rn_page;                    /* (BPM: 40 + kn) */
 static volatile uint8_t ctl_knob[K_SOUNDS];             /* a knob asked for from the audio (crow's inputs, a CC): value + 1 */
 static volatile uint32_t ctl_moves, ctl_downs;          /* the moves held from there, and those just pressed */
@@ -161,6 +163,9 @@ static void kn_say(uint32_t k, int32_t v, char *b)      /* a knob's value v in w
     else if (k == K_PPLAY) str_cpy(b, PPLAY_NAME[v], 8);
     else if (k == K_PRATE) str_cpy(b, PRATE_NAME[v], 8);
     else if (k == K_PSBARS) str_cpy(b, EDIT_NAME[v], 8);
+    else if (k == K_PSEMI) { if (v > 12) *b++ = '+'; num(b, v - 12); }
+    else if (k == K_PGLID) { const int32_t ms = (int32_t)(1000.0f * rinse_glide_s((uint32_t)v) + 0.5f); if (!v) str_cpy(b, "FAST", 5); else if (ms < 995) { num(b, (ms + 5) / 10 * 10); str_cpy(b + str_len(b), "MS", 3); } else { num(b, ms / 1000); b += str_len(b); *b++ = '.'; num(b, ms % 1000 / 100); str_cpy(b + str_len(b), "S", 2); } }
+    else if (k == K_PEBAR) { num(b, 4 << v); str_cpy(b + str_len(b), "BAR", 4); }
     else if (k == K_LN_MODE) { if (v >= LN_OWN) str_cpy(b, "OWN", 4); else if (v < LN_ROW) { str_cpy(b, "GM", 4); num(b + 2, v + 1); } else { num(b, v - LN_ROW + 1); str_cpy(b + str_len(b), "-", 2); num(b + str_len(b), v - LN_ROW + 3); } }
     else if (k == K_LN_NOTE) { if (v >= LN_AUTO) str_cpy(b, "AUTO", 8); else num(b, v); }
     else if (k >= K_LN_KCH && k <= K_LN_HCH) num(b, v + 1);
@@ -201,6 +206,7 @@ static void kn_apply(void)
     RN.kit_level = kn[K_KIT]; RN.kit_x = kn[K_KX]; RN.kit_y = kn[K_KY]; RN.kit_fol = kn[K_KFOL]; RN.k_kick = kn[K_KKICK]; RN.k_tune = kn[K_KTUNE]; RN.k_dec = kn[K_KDEC]; RN.k_hard = kn[K_KHARD];
     RN.k_snare = kn[K_KSNR]; RN.k_stone = kn[K_KSTONE]; RN.k_hats = kn[K_KHATS]; RN.k_hdec = kn[K_KHDEC];
     RN.preso = kn[K_PRESO]; RN.psound = kn[K_PSOUND]; RN.pnotes = kn[K_PNOTES]; RN.poct = kn[K_POCT]; RN.pspread = kn[K_PSPREAD]; RN.pplay = kn[K_PPLAY]; RN.prate = kn[K_PRATE]; RN.pgate = kn[K_PGATE]; RN.psweep = kn[K_PSWEEP]; RN.psbars = kn[K_PSBARS];
+    RN.psemi = (int8_t)((int32_t)kn[K_PSEMI] - 12); RN.pglid = kn[K_PGLID]; RN.pevol = kn[K_PEVOL]; RN.pebar = kn[K_PEBAR];
     RN.kit_own = (uint8_t)mp_own(kn[K_MP_KIT]);
     RN.filt = kn[K_FILT];
     RN.turn = kn[K_TURN]; RN.build = kn[K_BUILD]; RN.bd_hit = kn[K_BHIT]; RN.bd_gap = kn[K_BGAP];
@@ -282,7 +288,7 @@ static int key_black(uint32_t k) { return (int)((0x54Au >> ((k + 5u) % 12u)) & 1
 static uint32_t midi_keys;                              /* slices held over MIDI (the audio's) */
 static volatile uint32_t hand_keys;
 static const struct { uint8_t btn, first, n; } PGB[9] = {   /* each page button, its pages */
-    {BTN_HOME, PG_CHOP, 3}, {BTN_SEL, PG_BRKS, 2}, {BTN_EDIT, PG_SCENE, 3}, {BTN_FX, PG_SOUND, 4}, {BTN_SEQ, PG_TIME, 1}, {BTN_ARP, PG_BASS, 4}, {BTN_LFO, PG_KIT, 3}, {BTN_ENV, PG_PAD, 4}, {BTN_GLO, PG_MIDI, 9}};
+    {BTN_HOME, PG_CHOP, 3}, {BTN_SEL, PG_BRKS, 2}, {BTN_EDIT, PG_SCENE, 3}, {BTN_FX, PG_SOUND, 4}, {BTN_SEQ, PG_TIME, 1}, {BTN_ARP, PG_BASS, 4}, {BTN_LFO, PG_KIT, 3}, {BTN_ENV, PG_PAD, 5}, {BTN_GLO, PG_MIDI, 9}};
 static uint8_t pg_last[9];                              /* each button's page, as it was left (HOME always opens CHOP, GLO never ABOUT) */
 static uint32_t page_group(void) { uint32_t g = 0; while (g < 8u && !(rn_page >= PGB[g].first && rn_page < (uint32_t)PGB[g].first + PGB[g].n)) g++; return g; }
 static uint8_t ab_words;                                /* ABOUT's screen (screen.c) */
@@ -504,8 +510,9 @@ static void rn_midi(void)
             if (d1 == 123u || d1 == 120u) { midi_keys = 0; in_bass = in_pad_n = 0; rinse_bass_off(&RN); if (!RN.play) pad_off(&RN.pad); }
             else if (fd_cc(d1, d2)) {}                  /* (a FADERS link comes first) */
             else if (d1 >= 20u && d1 < 64u) ctl_set(d1 - 19u, d2);              /* (64 is a sustain pedal: the knobs past it go on from 70) */
-            else if (d1 >= 70u && d1 < 26u + K_SOUNDS) ctl_set(d1 - 25u, d2);
+            else if (d1 >= 70u && d1 < 102u) ctl_set(d1 - 25u, d2);       /* (101: the PAD's SEMI) */
             else if (d1 >= 102u && d1 < 111u) ctl_set(K_SOUNDS + 1u + d1 - 102u, d2);
+            else if (d1 >= 111u && d1 < 111u + K_SOUNDS - K_PGLID) ctl_set(K_PGLID + 1u + d1 - 111u, d2);   /* (the moves keep their 102 .. 110: the knobs go on past them) */
         }
         RING_PUBLISH();
     }

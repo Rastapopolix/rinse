@@ -420,7 +420,32 @@ A white key on any PAD page sets the chord's root: a degree of KEY's scale. The 
 | 1 | SWEP | How far the cutoff opens from where CUT is, and back. 0: still |
 | 2 | SBAR | How long one sweep takes: 1, 2, 4 or 8 bars |
 
-The pad's notes over MIDI, and on Just Friends and W/, follow NOTE, OCT and PLAY.
+### ENV a fifth time: EVOLVE
+
+<p align="center"><img src="img/screen-evolve.png" width="240" alt="The EVOLVE page: SEMI, GLID, EVOL and EBAR over the two bars, and under them the chord the pad holds now, C sharp major seventh, home"></p>
+
+| Knob | Setting | What it does |
+| --- | --- | --- |
+| 1 | SEMI | The whole pad up or down, -12 to +12 semitones, out of the key too. It slides there without starting again. 0: in key |
+| 2 | GLID | How slowly SEMI slides: **FAST**, then 120 ms to 6.4 seconds |
+| 3 | EVOL | How far and how often the chord wanders by itself. 0: off |
+| 4 | EBAR | How many bars until it is home again: 4, 8 or 16 |
+
+EVOL works on the bar lines while Rinse plays. The first bar of every 4, 8 or 16 is always the chord itself (home), and the
+last stays close to it. The higher EVOL is, the more bars move, and the further:
+
+- **1 to 5:** the same chord, voiced higher or lower.
+- **6 to 10:** also a colour: its third a step up or down, or its root up to the ninth.
+- **11 to 15:** also the whole chord a third up or down the key.
+- **16 to 20:** also a fourth or a fifth up, or a step down.
+
+It keeps to the key, and leaves out a note that would rub against the bass's root. The page names the chord as it is now, and
+says **HOME** or **MOVED**. A white key brings it home, on that key's chord. It plays the same way each time from PLAY.
+It works on top of MOVE (SEQ), which moves the bass as well.
+
+> **Try this:** a dark, slow pad, and SEMI down 1 for two bars before a drop, then back to 0. GLID sets how long it leans.
+
+The pad's notes over MIDI, and on Just Friends and W/, follow NOTE, OCT, PLAY, SEMI and EVOL. SEMI changes those notes at once, without the slide.
 
 ### GLO: MIDI
 
@@ -506,7 +531,7 @@ sixteen slices. Left goes back.
 **In** (USB, and the TRS MIDI IN): the clock, Start and Stop. Notes on the bass's channel (PARTS) play the bass, on
 the pad's hold its chord, and on any other play the slices (12-27 or 36-51). A CC with a link on [FADERS](#glo-faders) moves that: 32-47 at power-on. The others from CC 20 up move the sound's knobs in
 order (CHOP 20, ROLL 21, GAPS 22 .. PDCK 51, with ECHO 27 and STUTTER's rate 31, then the drums', DRUM 52 .. HDEC 63); 70-73 are BEND,
-MANY, FLIP and SBND, 74-81 BRKA to KEYS, 82-85 TURN to GAP, 86-95 the pad's RESO, SND, NOTE, OCT, SPRD, PLAY, RATE, GATE, SWEP and SBAR, 96 FILT, 97-100 MAC1 to MAC4; CC 102-110 hold the moves (THROW to HALF) from 64 up.
+MANY, FLIP and SBND, 74-81 BRKA to KEYS, 82-85 TURN to GAP, 86-95 the pad's RESO, SND, NOTE, OCT, SPRD, PLAY, RATE, GATE, SWEP and SBAR, 96 FILT, 97-100 MAC1 to MAC4, 101 SEMI; CC 102-110 hold the moves (THROW to HALF) from 64 up; 111-113 are GLID, EVOL and EBAR.
 Program changes 1-8 bring in the scenes.
 
 **Out**: the clock if CLK is on, and the slices, bass and pad each where MIDI and PARTS send them.

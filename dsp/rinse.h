@@ -90,6 +90,8 @@ typedef struct {
     int32_t bt_at;                                      /* the place played last (-1: none) */
     volatile uint8_t chord, ptone, swell, pduck;        /* the pad: 0 .. 4, then 0 .. 20 */
     volatile uint8_t preso, psound, pnotes, poct, pspread, pplay, prate, pgate, psweep, psbars;   /* its resonance, 0 .. 20; PS_*; notes - 1; octaves + 2; 0 .. 20; PP_*; how often it opens (PP_16) and how long; the sweep's reach, 0 .. 20, and 1 << bars */
+    volatile int8_t psemi;                              /* the whole pad this many semitones off, out of the key too */
+    volatile uint8_t pglid, pevol, pebar;               /* how slowly it slides there, 0 .. 20 (0 at once); EVOLVE 0 .. 20; its phrase, 4 << 0 .. 2 bars */
     volatile uint8_t kit_own;                           /* 0: the drums play elsewhere */
     volatile uint8_t kit_level, kit_x, kit_y, kit_fol;  /* the drums: 0 .. 20 (FOLLOW: KIT_*) */
     volatile uint8_t k_kick, k_tune, k_dec, k_hard, k_snare, k_stone, k_hats, k_hdec;     /* 0 .. 20 */
@@ -133,6 +135,8 @@ typedef struct {
     RnBass b;
     RnKit kit;
     Pad pad;
+    volatile uint8_t ev;                                /* EVOLVE: how the pad has moved from its chord now (EVM_*) */
+    uint8_t oct_was, oct_go;                            /* OCT turned: on its way there, at once whatever GLIDE says */
     int32_t pp_at; uint32_t pp_free;                    /* the pad's PLAY: the 16th it stood on last; its own time while stopped, 16ths Q8 */
     RnNote bline[RN_STEPS];
     int8_t root;                        /* the harmony: the degree the bass and the pad stand on */
@@ -162,6 +166,9 @@ uint32_t kit_step(const Rinse *r, uint32_t lane, uint32_t s);   /* the drums' ma
 uint32_t rinse_place(const Rinse *r, uint32_t *q8);     /* where STEPS is: its place, and Q8 on to the next */
 void rinse_from_line(Rinse *r);                         /* the made line's bar into the steps, to start from */
 int rinse_step_note(const Rinse *r, uint32_t v);        /* a kept interval as the MIDI note it plays now */
+enum { EVM_HOME, EVM_INV_UP, EVM_INV_DN, EVM_SUS4, EVM_SUS2, EVM_NINE, EVM_SH_UP, EVM_SH_DN, EVM_FOURTH, EVM_FIFTH, EVM_STEP_DN, EVM_N };
+int rinse_pad_notes(const Rinse *r, uint32_t m, float *f, int *top);   /* the pad's chord with move m: its notes (0: no use here), and the degree it stands on */
+float rinse_glide_s(uint32_t k);                        /* GLIDE 0 .. 20 in seconds */
 void rinse_chord(Rinse *r);                             /* the pad to the harmony's chord now */
 int rinse_note(const Rinse *r, int deg, int low);       /* a degree as a MIDI note: low 1 the bass's octave, 0 the pad's */
 void rinse_decode4(const uint8_t *ad, uint8_t *mu, uint32_t from, uint32_t to);   /* 4-bit blocks from .. to into mu-law */
