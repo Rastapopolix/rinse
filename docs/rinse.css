@@ -67,6 +67,7 @@ code, kbd { font: 14px var(--body); color: var(--hot); border: 1px solid var(--l
 :root.day img[src$="/screen-mix.png"] { content: url("img/screen-mix-day.png"); }
 :root.day img[src$="/screen-pad.png"] { content: url("img/screen-pad-day.png"); }
 :root.day img[src$="/screen-parts.png"] { content: url("img/screen-parts-day.png"); }
+:root.day img[src$="/screen-roll.png"] { content: url("img/screen-roll-day.png"); }
 :root.day img[src$="/screen-start.png"] { content: url("img/screen-start-day.png"); }
 :root.day img[src$="/screen-straight.png"] { content: url("img/screen-straight-day.png"); }
 :root.day img[src$="/screen-time.png"] { content: url("img/screen-time-day.png"); }

@@ -57,14 +57,14 @@ enum { PINK_ = 0xD6FA, HOT_ = 0x9EF7, DIM_PINK_ = 0xCEA9 };    /* (as the canvas
     press(BTN_PLAY); ok(RN.play, "PLAY"); run(1500); shot("straight");
     turn(2, 9); turn(3, 8); turn(4, 5); ok(kn[K_CHOP] == 9 && kn[K_ROLLS] == 8 && kn[K_GAPS] == 5, "KNOB 1-3"); run(900); shot("chopped");
     uint32_t sd = RN.seed; turn(1, 1); ok(RN.seed != sd, "ALGORITHM: the next chop");
-    turn(0, 1); ok(rn_page == PG_MIX, "SELECT: MIX"); shot("mix");
+    turn(0, 1); ok(rn_page == PG_MIX, "SELECT: MIX"); shot("mix"); { const uint8_t ro = kn[K_ROLLS]; turn(0, 1); ok(rn_page == PG_ROLL && RN.bend == 6 && !RN.st_bend, "SELECT: ROLL"); char t[16]; kn_text(K_BEND, t); ok(!strcmp(t, "+6"), "BEND +6"); kn[K_ROLLS] = 20; kn[K_BMANY] = 20; kn[K_BFLIP] = 8; run(40); shot("roll"); kn[K_BFLIP] = 0; kn[K_BMANY] = 8; kn[K_ROLLS] = ro; run(40); turn(0, -1); }
     press(BTN_FX); ok(rn_page == PG_SOUND, "FX: SOUND"); turn(3, 1); run(40); ok(RN.data == rn_ram[1], "BITS 4");
     static const uint8_t BK[4] = {1, 3, 5, 8};
     fm1_in.notes = 1u << BK[1]; run(100); ok(RN.h_stutter, "the second black key: STUTTER"); turn(2, 2); ok(RN.stutter_div == 3, "  KNOB 1 its rate"); fm1_in.notes = 0; run(60);
     /* the bass and the pad */
     press(BTN_SEQ); ok(rn_page == PG_TIME, "SEQ: TIME"); turn(5, 2); shot("time");
     press(BTN_ARP); ok(rn_page == PG_BASS, "ARP: BASS"); run(1800); shot("bass"); press(BTN_ARP); ok(rn_page == PG_BASS2, "  again: 808"); shot("bass2");
-    fm1_in.notes = 1u << 4; run(60); ok(RN.bass_note == rinse_note(&RN, 2, 1), "a white key on BASS: the third degree"); ok(!hand_keys, "  and no slice"); fm1_in.notes = 0; run(60);
+    fm1_in.notes = 1u << 4; run(60); ok(RN.bass_note == rinse_note(&RN, RN.root + 2, 1), "a white key on BASS: the third degree"); ok(!hand_keys, "  and no slice"); fm1_in.notes = 0; run(60);
     /* BSTEP, stopped: the made line copied, a place edited, a 32nd, keys, CLEAR, UNDO, PHRS */
     press(BTN_PLAY); ok(!RN.play, "stopped"); press(BTN_ARP); press(BTN_ARP); ok(rn_page == PG_BSTEP, "ARP: BSTEP"); shot("bstep_made");
     press(BTN_ARP); ok(rn_page == PG_BASS, "  round to BASS"); turn(2, 2); ok(kn[K_LINE] == LINE_STEPS && bt_count(), "LINE to STEPS: the made line copied"); { int c = bt_count(); turn(3, 1); ok((int)bt_count() == 2 * c && RN.phrase == 2, "PHRS 2BAR: the bar copied on"); }

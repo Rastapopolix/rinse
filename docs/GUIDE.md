@@ -100,6 +100,19 @@ More CHOP adds edits to the ones there; turned back, it takes them away again.
 | 3 | PAD | The pad's level. 0: no pad |
 | 4 | ECHO | How much comes back from the echo |
 
+### HOME a third time: ROLL
+
+<p align="center"><img src="img/screen-roll.png" width="240" alt="The ROLL page: BEND, MANY, FLIP and SBND, with the break's slices under them, a bent roll's hits stepping up"></p>
+
+The pitch of the rolls. How often there is a roll at all is ROLL, on CHOP.
+
+| Knob | Setting | What it does |
+| --- | --- | --- |
+| 1 | BEND | How far a roll's pitch has gone by its last hit, -12 to +12 semitones: right climbs, left falls, 0 stays |
+| 2 | MANY | How many of the rolls bend, from none to all |
+| 3 | FLIP | How many of those go the other way, so some climb and some fall |
+| 4 | SBND | The same for STUTTER: held, it climbs or falls by this many semitones a beat, two octaves at most |
+
 ### FX: SOUND
 
 | Knob | Setting | What it does |
@@ -259,7 +272,8 @@ right again, a code that opens this manual on your phone. Left goes back.
 
 **In** (USB, and the TRS MIDI IN): the clock, Start and Stop. Notes on the bass's channel (PARTS) play the bass, on
 the pad's hold its chord, and on any other play the slices (12-27 or 36-51). CC 20 up move the sound's knobs in the
-pages' order (CHOP 20, ROLL 21, GAPS 22 .. PDCK 51, then the drums', DRUM 52 .. HDEC 63); CC 102-110 hold the moves (THROW to HALF) from 64 up.
+pages' order (CHOP 20, ROLL 21, GAPS 22 .. PDCK 51, then the drums', DRUM 52 .. HDEC 63); 70-73 are BEND,
+MANY, FLIP and SBND; CC 102-110 hold the moves (THROW to HALF) from 64 up.
 
 **Out**: the clock if CLK is on, and the slices, bass and pad each where MIDI and PARTS send them.
 

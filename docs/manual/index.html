@@ -130,6 +130,15 @@ img.pix { display: block; width: 480px; max-width: 100%; height: auto; margin: 2
 <tr><td>2</td><td>BASS</td><td>The 808's level</td></tr>
 <tr><td>3</td><td>PAD</td><td>The pad's level. 0: no pad</td></tr>
 <tr><td>4</td><td>ECHO</td><td>How much comes back from the echo</td></tr></table></div>
+<h3 id="home-a-third-time-roll">HOME a third time: ROLL</h3>
+<p class="shot"><img class="pix" src="../img/screen-roll.png" alt="The ROLL page: BEND, MANY, FLIP and SBND, with the break's slices under them, a bent roll's hits stepping up"></p>
+<p>The pitch of the rolls. How often there is a roll at all is ROLL, on CHOP.</p>
+<div class="tbl"><table>
+<tr><th>Knob</th><th>Setting</th><th>What it does</th></tr>
+<tr><td>1</td><td>BEND</td><td>How far a roll's pitch has gone by its last hit, -12 to +12 semitones: right climbs, left falls, 0 stays</td></tr>
+<tr><td>2</td><td>MANY</td><td>How many of the rolls bend, from none to all</td></tr>
+<tr><td>3</td><td>FLIP</td><td>How many of those go the other way, so some climb and some fall</td></tr>
+<tr><td>4</td><td>SBND</td><td>The same for STUTTER: held, it climbs or falls by this many semitones a beat, two octaves at most</td></tr></table></div>
 <h3 id="fx-sound">FX: SOUND</h3>
 <div class="tbl"><table>
 <tr><th>Knob</th><th>Setting</th><th>What it does</th></tr>
@@ -236,7 +245,7 @@ img.pix { display: block; width: 480px; max-width: 100%; height: auto; margin: 2
 <p>The last page: which build this is, and the maker's mark, a herdboy riding an ox home and playing his flute, cut into the break's sixteen slices. KNOB 1 right shows the audio's load and the credits; right again, a code that opens this manual on your phone. Left goes back.</p>
 <p class="shot"><img class="pix" src="../img/screen-about.png" alt="ABOUT: the herdboy on his ox, chopped into sixteen slices, under Rinse's name and build number"></p>
 <h2 id="midi">MIDI</h2>
-<p><b>In</b> (USB, and the TRS MIDI IN): the clock, Start and Stop. Notes on the bass's channel (PARTS) play the bass, on the pad's hold its chord, and on any other play the slices (12-27 or 36-51). CC 20 up move the sound's knobs in the pages' order (CHOP 20, ROLL 21, GAPS 22 .. PDCK 51, then the drums', DRUM 52 .. HDEC 63); CC 102-110 hold the moves (THROW to HALF) from 64 up.</p>
+<p><b>In</b> (USB, and the TRS MIDI IN): the clock, Start and Stop. Notes on the bass's channel (PARTS) play the bass, on the pad's hold its chord, and on any other play the slices (12-27 or 36-51). CC 20 up move the sound's knobs in the pages' order (CHOP 20, ROLL 21, GAPS 22 .. PDCK 51, then the drums', DRUM 52 .. HDEC 63); 70-73 are BEND, MANY, FLIP and SBND; CC 102-110 hold the moves (THROW to HALF) from 64 up.</p>
 <p><b>Out</b>: the clock if CLK is on, and the slices, bass and pad each where MIDI and PARTS send them.</p>
 <p><b>USB HOST</b> (SAVE + SEQ): the FM-1's USB-C port becomes a host for up to four USB MIDI devices on a powered hub, and for crow. Each device shows by its name on MIDI and PARTS. On ABOUT, KNOB 1 from the words goes to what the port found: the devices by name, then the hub port by port (KNOB 2 scrolls).</p>
 <h2 id="your-own-break">Your own break</h2>
