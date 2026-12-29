@@ -79,7 +79,7 @@ page uses Tessera installer's update code (fm1ota.js, fm1pkg.js); your break goe
 <script type="module">
 import { Updater, TESSERA_LOADER, STOCK_LOADER } from "./fm1ota.js";
 import { Package, productOf, logicalImage } from "./fm1pkg.js";
-import { bakeIn, builtIn, readBlock } from "../rinsebreak.js";
+import { bakeIn, boots, builtIn, readBlock } from "../rinsebreak.js";
 import { logo, paint, OUT } from "../logo.js";
 const RINSE = "FM-1_746";
 const LOADER_MARK = Array.from("FELUCCA-LOADER-1", (c) => c.charCodeAt(0));
@@ -128,6 +128,7 @@ function check(raw) {
   for (let i = raw.indexOf(LOADER_MARK[0]); i >= 0 && !ok; i = raw.indexOf(LOADER_MARK[0], i + 1))
     ok = LOADER_MARK.every((b, j) => raw[i + j] === b);
   if (!ok) throw new Error("no update loader in this file");
+  if (!boots(raw)) throw new Error("the FM-1 wouldn't start this file (its checksum is wrong)");
   return raw;
 }
 function useBuiltIn(raw) {

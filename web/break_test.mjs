@@ -37,7 +37,21 @@ ok(back.name === "HALF" && back.bpm === 170 && back.kinds.every((v) => v === 1),
 ok(new Package(baked).product === new Package(withOld).product, "the package's identity kept");
 const a0 = new Package(withOld), a1 = new Package(baked);
 const x0 = a0.dec.subarray(a0.appOff, a0.appOff + a0.app.size), x1 = a1.dec.subarray(a1.appOff, a1.appOff + a1.app.size);
-let diff = 0, first = -1, last = -1; for (let i = 0; i < x0.length; i++) if (x0[i] !== x1[i]) { diff++; if (first < 0) first = i; last = i; }
-ok(diff > 0 && last - first < RB.SIZE, `only the block changed (${diff} bytes, ${first}..${last})`);
+const b0 = at0(x0), MK = 0x91FE0 - 0x4120; let diff = 0, other = 0;
+for (let i = 0; i < x0.length; i++) if (x0[i] !== x1[i]) { diff++; if ((i < b0 || i >= b0 + RB.SIZE) && !(stub(x0) && i >= MK && i < MK + 24)) other++; }
+ok(diff > 0 && !other, `only the block and the marker changed (${diff} bytes, ${other} elsewhere)`);
+// the boot stub's marker (Theo 2026-12-29: with his own break the FM-1 never came back, the marker was the built-in one's)
+ok(RB.boots(withOld), "the package as built: the stub would start it");
+ok(RB.boots(baked), "with your break in: the stub would start it");
+const y = x1.slice(); y[at0(x1) + 5000] ^= 1;
+ok(!stub(x1) || !RB.markerOk(y), "a byte of the break changed after: it would not");
+if (stub(x0)) {
+  const z = RB.commit(x0.slice()); let same = 0; for (let i = 0; i < z.length; i++) same += z[i] !== x0[i];
+  ok(same === 0, `the marker made here is the build's own (${same} bytes differ)`);
+  ok(a1.app.dcrc === a0.app.dcrc, "the app's CRC in the directory is unchanged");
+  ok(a0.dec.subarray(a0.appBase, a0.appOff + 0xEE0).every((v, i) => v === a1.dec[a0.appBase + i]), "the directory and the stub's sector are unchanged");
+} else if (process.argv[2]) ok(false, "the build has the boot stub");
+function stub(a) { return String.fromCharCode(...a.subarray(8, 14)) === "CRSTUB"; }
+function at0(a) { return Buffer.from(a).indexOf("RINSE BREAK v1\0\0"); }
 console.log(`break_test: ${checks} checks, ${fails} failed`);
 process.exit(fails ? 1 : 0);
