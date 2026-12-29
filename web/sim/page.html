@@ -135,6 +135,7 @@ try {
   x.web_boot(); x.web_master(1024);
   /* your own breaks, from the editor (this tab's sessionStorage): into the firmware's break buffer, A, B and C */
   const mine = ["", "-b", "-c"].map(k => { try { const t = sessionStorage.getItem("rinse-break" + k); return t ? Uint8Array.from(atob(t), c => c.charCodeAt(0)) : null; } catch (_) { return null; } });
+  if (new URLSearchParams(location.search).has("break")) try { const t = sessionStorage.getItem("rinse-try"); if (t) mine[0] = Uint8Array.from(atob(t), c => c.charCodeAt(0)); } catch (_) {}   /* the editor's TRY: the break there, as A */
   const nameOf = b => new TextDecoder().decode(b.subarray(16, 28)).replace(/\0.*$/s, "").trim() || "MY BREAK";
   const put = (b, n) => {
     if (b.length !== x.web_break_size()) return false;

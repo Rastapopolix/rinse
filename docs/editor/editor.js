@@ -2,7 +2,7 @@
 // Rinse's break editor: a recording -> a loop of one or two bars -> 16 slices (each from its marker to the next,
 // stretched or squeezed to an eighth) -> the block the firmware reads (../rinsebreak.js), heard here, tried in the
 // simulator, or handed to the install page. All of it in this tab: nothing is uploaded.
-import { keep, makeBlock, readBlock, unmu, SLICES, SLICE, N, RATE, KINDS } from "../rinsebreak.js";
+import { SLOTS, keep, kept, makeBlock, readBlock, unmu, SLICES, SLICE, N, RATE, KINDS } from "../rinsebreak.js";
 import { analyse, findLoop, kindsAt } from "./loopfind.js";
 
 const $ = (id) => document.getElementById(id);
@@ -385,7 +385,7 @@ function make() {
     (Math.abs(stretch - 1) > 0.002 ? ` · played at ${r.bpm} BPM it sounds as recorded; at 170, ${(170 / r.bpm * 100).toFixed(0)} % the speed` : "") +
     (peak > 0.999 && k === 1 ? " · it clips: choose AS LOUD AS IT GOES" : "") +
     (stretch < 0.5 || stretch > 2.5 ? " · THAT'S NO TEMPO FOR A BREAK: is the loop really " + (bars() === 1 ? "one bar" : "two bars") + "?" : "");
-  drawSeen();
+  drawSeen(); places();
   if (playing && playing.what === "blk") playBlock(true);
 }
 
@@ -475,28 +475,52 @@ sv.addEventListener("keydown", (e) => {
 $("play").addEventListener("click", () => { if (playing && playing.what === "blk") stop(); else if (block) playBlock(false); });
 
 /* ---- onward: the simulator, the install page, a file ---- */
-const slot = () => Number(document.querySelector('input[name="slot"]:checked').value);   // A, B or C
-function hand() {
-  if (!block) return false;
-  try { keep(slot(), block); return true; }
-  catch (e) { say(`This browser wouldn't keep the break for the next page (${e.message}). Save it, and pick the file there.`); return false; }
+/* the three places as the install page will have them (this tab's storage), always on the page */
+const BUILT = ["136", "160", "90"], from = [null, null, null];   // from: the recording each was put there from, if it was in this visit
+const alike = (a, b) => a && b && a.length === b.length && a.every((v, i) => v === b[i]);
+let leaving = false;                                 // told once that the break above isn't in a place
+function places() {
+  const box = $("places"); box.textContent = "";
+  [...SLOTS].forEach((c, n) => {
+    let b = null; try { b = kept(n); } catch (_) {}
+    const row = document.createElement("div"), l = document.createElement("b"), t = document.createElement("div"), go = document.createElement("div");
+    const nm = document.createElement("span"), sm = document.createElement("small"), here = alike(b, block);
+    l.textContent = c; row.className = b ? "mine" : ""; nm.className = "name"; go.className = "do";
+    if (b) { const r = readBlock(b); nm.textContent = `${r.name || "MY BREAK"} · ${r.bpm} BPM`; }
+    else nm.textContent = `The built-in one · ${BUILT[n]} BPM`;
+    sm.textContent = here ? "Yours: the break above" : b && block && from[n] === src ? "Yours: the break above, before your last changes" : b ? "Yours" : "";
+    t.append(nm, sm);
+    const button = (word, off, f) => { const e = document.createElement("button"); e.type = "button"; e.className = "btn small"; e.textContent = word; e.disabled = off; e.setAttribute("aria-label", `${word}: break ${c}`); e.addEventListener("click", f); go.append(e); };
+    /* (first, so that it doesn't come up under the pointer that just pressed PUT IT HERE) */
+    if (b) button("BUILT-IN", false, () => { keep(n, null); from[n] = null; places(); say(`Break ${c} is the built-in one again.`); });
+    button(here ? "IT'S HERE" : "PUT IT HERE", !block || here, () => {
+      try { keep(n, block); } catch (e) { say(`This browser wouldn't keep the break for the next page (${e.message}). Save a copy, and pick the file there.`); return; }
+      from[n] = src; places(); say(`${readBlock(block).name} is break ${c}. Open another recording for the next place, or go to install.`);
+    });
+    row.append(l, t, go); box.append(row);
+  });
+  $("save").disabled = !block; leaving = false;
 }
-$("next1").addEventListener("click", () => {
-  if (!hand()) return;
-  const n = slot(), name = readBlock(block).name, go = (n + 1) % 3;
-  stop(); document.querySelector(`input[name="slot"][value="${go}"]`).checked = true;
-  say(`${name} is break ${"ABC"[n]}. Open another recording for ${"ABC"[go]}, or install.`);
-  $("file").value = ""; document.getElementById("open").scrollIntoView({ block: "start" });
+places(); addEventListener("pageshow", places);
+$("sim").addEventListener("click", () => {           // the break above, as A, whatever is in the places
+  if (!block) return;
+  let s = ""; for (let i = 0; i < block.length; i += 0x8000) s += String.fromCharCode(...block.subarray(i, i + 0x8000));
+  try { sessionStorage.setItem("rinse-try", btoa(s)); } catch (e) { say(`This browser wouldn't keep the break for the simulator (${e.message}).`); return; }
+  stop(); open2("../sim/?break=1");
 });
-$("sim").addEventListener("click", () => { if (hand()) { stop(); open2("../sim/?break=1"); } });
-$("inst").addEventListener("click", () => { if (hand()) { stop(); location.href = "../install/"; } });
+$("inst").addEventListener("click", () => {
+  if (block && !leaving && ![0, 1, 2].some((n) => { try { return alike(kept(n), block); } catch (_) { return false; } })) {
+    leaving = true; say("The break above isn't in a place yet, or has changed since. PUT IT HERE beside A, B or C first, or press GO TO INSTALL again to go without it."); return;
+  }
+  stop(); location.href = "../install/";
+});
 function open2(u) { const w = window.open(u, "_blank"); if (!w) location.href = u; }
 $("save").addEventListener("click", () => {
   if (!block) return;
   const a = document.createElement("a"), name = (readBlock(block).name || "break").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "break";
   a.href = URL.createObjectURL(new Blob([block], { type: "application/octet-stream" }));
   a.download = `${name}.rinse`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-  say(`Saved ${name}.rinse: pick it on the install page under THE BREAKS.`);
+  say(`Downloaded ${name}.rinse, a copy to keep. To install it now, PUT IT HERE beside A, B or C.`);
 });
 document.fonts.ready.then(() => { draw(); drawSeen(); });
 addEventListener("resize", draw);

@@ -37,13 +37,19 @@
 .legend { font: 13px/1.4 var(--px); text-transform: uppercase; color: var(--soft); }
 .legend b { color: var(--ink); } .legend i { font-style: normal; color: var(--bass); }
 @media (max-width: 760px) { .ctrls { grid-template-columns: repeat(2, minmax(0, 1fr)); } .kinds button { font-size: 12px; } }
-.slots { margin-bottom: 18px; } .slots label { font: 18px/1.2 var(--px); color: var(--ink); cursor: pointer; margin-right: 18px; } .slots input { accent-color: var(--ink); }
+.places { display: grid; gap: 10px; margin: 14px 0 22px; }
+.places > div { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 6px 14px; align-items: center; border: 2px solid var(--line); padding: 10px 14px; }
+.places > .mine { border-color: var(--ink); }
+.places b { font: 26px/1 var(--px); color: var(--ink); font-weight: 400; }
+.places .mine .name { color: var(--hot); } .places small { display: block; font: 13px/1.4 var(--px); text-transform: uppercase; color: var(--soft); }
+.places .do { display: flex; gap: 10px; flex-wrap: wrap; }
+@media (max-width: 760px) { .places > div { grid-template-columns: 34px 1fr; } .places .do { grid-column: 2; } }
 </style>
 </head>
 <body>
 <span class="slices" aria-hidden="true"></span>
 <div class="wrap">
-<header class="top"><a class="brand" href="../"><img src="../img/brand.svg" alt="">RINSE</a><nav aria-label="Pages"><a href="../install/">INSTALL</a><a href="./" aria-current="page">BREAK EDITOR</a><a href="../sim/">TRY</a><a href="../manual/#your-own-break">MANUAL</a><button type="button" id="theme">DAY</button></nav></header>
+<header class="top"><a class="brand" href="../"><img src="../img/brand.svg" alt="">RINSE</a><nav aria-label="Pages"><a href="../install/">INSTALL</a><a href="./" aria-current="page">BREAK EDITOR</a><a href="../sim/">TRY</a><a href="../manual/#your-own-breaks">MANUAL</a><button type="button" id="theme">DAY</button></nav></header>
 <span class="tag">YOUR OWN BREAK</span>
 <h1>BREAK EDITOR</h1>
 <p class="lede">Cut a break into Rinse's sixteen slices, hear it as Rinse will, then install Rinse with it. It all
@@ -107,23 +113,19 @@ happens in this browser: nothing is uploaded.</p>
   </div>
 </section>
 
+</div>
 <section aria-labelledby="put">
   <h2 id="put"><span class="no">04</span>PUT IT ON THE FM-1</h2>
-  <p>Rinse holds three breaks, A, B and C, and mixes them. Choose which one yours takes the place of; the install page
-  puts it into the firmware as it sends it, and the others stay as they are there. Keep a copy as a <code>.rinse</code>
-  file to install it again later.</p>
-  <div class="row slots" role="radiogroup" aria-label="Which of the three">
-    <label><input type="radio" name="slot" value="0" checked> BREAK A</label>
-    <label><input type="radio" name="slot" value="1"> BREAK B</label>
-    <label><input type="radio" name="slot" value="2"> BREAK C</label>
-  </div>
+  <p>Rinse holds three breaks, A, B and C, and mixes them. This is what will be installed. PUT IT HERE puts the break above
+  in that place; any place you leave keeps the one made for Rinse.</p>
+  <div class="places" id="places"></div>
   <div class="row">
-    <button class="btn go" id="inst">INSTALL WITH THIS BREAK</button>
-    <button class="btn" id="next1">KEEP IT, MAKE ANOTHER</button>
-    <button class="btn" id="save">SAVE BREAK</button>
+    <button class="btn go" id="inst">GO TO INSTALL</button>
+    <button class="btn" id="save" disabled>SAVE A COPY</button>
   </div>
+  <p class="note">SAVE A COPY downloads the break above as a <code>.rinse</code> file, to use again another day. It doesn't put
+  it in a place.</p>
 </section>
-</div>
 <div class="status" id="status" role="status" aria-live="polite"></div>
 <footer>Rinse is GPL-3.0. The slices are made here as the firmware's own tools make the built-in break: 16 slices of
 4,864 samples at 22.05 kHz, as 8-bit mu-law and 4-bit ADPCM (<a href="../rinsebreak.js">rinsebreak.js</a>).</footer>

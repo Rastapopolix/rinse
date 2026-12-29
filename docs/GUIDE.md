@@ -391,9 +391,10 @@ Rinse with it in the place of A, B or C. Nothing is uploaded anywhere: the file 
    the nearest one. Click a slice's letter for what it starts with: K (kick), S (snare) or H (hat or ghost).
 4. **Listen**: PLAY STRAIGHT plays it as Rinse will hear it (8-bit), a click on one of its slices just that one; TRY IN THE SIMULATOR plays it in Rinse in the
    browser, chopper and all.
-5. **Choose its place**, A, B or C. KEEP IT, MAKE ANOTHER goes on to the next one.
-6. **Install**: INSTALL WITH THIS BREAK sends Rinse with your break to the FM-1. SAVE BREAK keeps it as a `.rinse`
-   file for later, to install from the install page.
+5. **Put it in a place**: PUT IT HERE beside A, B or C. The three rows say what will be installed. Open another recording
+   for the next place; a place you leave keeps the built-in break, and BUILT-IN puts it back.
+6. **Install**: GO TO INSTALL, and Rinse is sent to the FM-1 with your breaks. SAVE A COPY downloads one as a `.rinse`
+   file, to pick on the install page another day.
 
 The break becomes 16 slices of 4,864 samples at 22.05 kHz: each slice is stretched or squeezed to fit, so it plays in
 time at any tempo and keeps its pitch at the break's own. To go back to a built-in break, press
