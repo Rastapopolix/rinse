@@ -143,6 +143,8 @@ jobs:
         run: node web/sim_break_test.mjs build/sim/rinse.wasm
       - name: The break editor finds the loop
         run: node web/loop_test.mjs
+      - name: The break editor's MATCHED loudness
+        run: node web/loud_test.mjs
       - name: The install page's logo
         run: node web/logo_test.mjs
       - uses: actions/upload-artifact@v4

@@ -4,6 +4,7 @@
 // simulator, or handed to the install page. All of it in this tab: nothing is uploaded.
 import { SLOTS, keep, kept, makeBlock, readBlock, unmu, SLICES, SLICE, N, RATE, KINDS } from "../rinsebreak.js";
 import { analyse, findLoop, kindsAt } from "./loopfind.js";
+import { match } from "./loudness.js";
 
 const $ = (id) => document.getElementById(id);
 const say = (s) => { $("status").textContent = s; };
@@ -376,14 +377,15 @@ function make() {
     }
   }
   let peak = 0; for (const v of out) peak = Math.max(peak, Math.abs(v));
-  const k = $("gain").value === "norm" && peak > 0 ? 0.97 / peak : 1;
+  const how = $("gain").value, m = how === "match" ? match(out, RATE) : { gain: how === "norm" && peak > 0 ? 0.97 / peak : 1, short: 0 }, k = m.gain;
   const pcm = Int16Array.from(out, (v) => Math.max(-32768, Math.min(32767, Math.round(v * k * 32767))));
   block = makeBlock({ pcm, name: $("name").value, bpm: showTempo(), kinds });
   const r = readBlock(block);
   const stretch = (SLICE / RATE) / (loopLen() / n) ;
   $("info").textContent = `${r.name} · ${r.bpm} BPM · 16 slices of ${SLICE} samples at 22.05 kHz, as 8-bit and 4-bit` +
     (Math.abs(stretch - 1) > 0.002 ? ` · played at ${r.bpm} BPM it sounds as recorded; at 170, ${(170 / r.bpm * 100).toFixed(0)} % the speed` : "") +
-    (peak > 0.999 && k === 1 ? " · it clips: choose AS LOUD AS IT GOES" : "") +
+    (peak > 0.999 && how === "keep" ? " · it clips: choose MATCHED" : "") +
+    (m.short >= 1 ? ` · its hits are so sharp that it stays ${m.short.toFixed(0)} dB quieter than the built-in breaks` : "") +
     (stretch < 0.5 || stretch > 2.5 ? " · THAT'S NO TEMPO FOR A BREAK: is the loop really " + (bars() === 1 ? "one bar" : "two bars") + "?" : "");
   drawSeen(); places();
   if (playing && playing.what === "blk") playBlock(true);

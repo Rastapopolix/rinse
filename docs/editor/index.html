@@ -94,8 +94,10 @@ happens in this browser: nothing is uploaded.</p>
     <div><label for="bars">LOOP</label><select id="bars"><option value="2">2 BARS</option><option value="1">1 BAR</option></select></div>
     <div><label for="bpm">TEMPO (BPM)</label><input id="bpm" title="Drag up or down, or click to type. Shift: finer" type="text" inputmode="decimal" maxlength="6" autocomplete="off"></div>
     <div><label for="name">NAME</label><input id="name" type="text" maxlength="11" value="MY BREAK" spellcheck="false"></div>
-    <div><label for="gain">LOUDNESS</label><select id="gain"><option value="norm">AS LOUD AS IT GOES</option><option value="keep">AS RECORDED</option></select></div>
+    <div><label for="gain">LOUDNESS</label><select id="gain"><option value="match">MATCHED</option><option value="norm">AS LOUD AS IT GOES</option><option value="keep">AS RECORDED</option></select></div>
   </div>
+  <p class="note">LOUDNESS: MATCHED makes this break as loud as the ones made for Rinse, so A, B and C sit together when they
+  are mixed. AS LOUD AS IT GOES takes its highest peak to the top, whatever the others do.</p>
   <label class="px" style="color:var(--ink)">WHAT EACH SLICE STARTS WITH</label>
   <div class="kinds" id="kinds" aria-label="Each slice's kind: click to change"></div>
   <p class="legend"><b>K</b> KICK · <i>S</i> SNARE · H HAT OR GHOST. The chopper swaps a slice only for one of its kind,

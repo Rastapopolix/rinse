@@ -17,4 +17,5 @@ break:
 web-test: break                                         # (numpy, scipy, node) the browser's encoder and baking in
 	node web/break_test.mjs
 	node web/loop_test.mjs
+	node web/loud_test.mjs
 .PHONY: test sim break web-test
