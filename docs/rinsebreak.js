@@ -3,7 +3,7 @@
 // tools/make_break.py) and how a break of your own takes the built-in one's place in a package. The editor makes the
 // block; the install page puts it into the image before sending it. Both encoders here are make_break.py's, sample for
 // sample (web/break_test.mjs checks them against dsp/break_data.h).
-import { Package } from "./install/fm1pkg.js";
+import { Package, crc16 } from "./install/fm1pkg.js";
 
 export const MAGIC = "RINSE BREAK v1";
 export const SLICES = 16, SLICE = 4864, N = SLICES * SLICE, BARS = 6, AD_N = 155 * 256, RATE = 22050;
@@ -94,15 +94,55 @@ function findIn(app) {                               // where the block is in th
   if (at + SIZE > app.length) throw new Error("the break block runs past the app");
   return at;
 }
+/* ---- the commit marker: near the app's end, the CRC-32 of all that follows the boot stub. The stub checks it at every
+ * start and boots nothing that doesn't match, so an app with a byte changed needs a new one (tessera/tools/fm1pkg_make.py
+ * commit(); tessera/firmware/stub/stub_core.h). Offsets in app.bin. ---- */
+const STUB_LEN = 0xEE0, MARK = 0x91FE0 - 0x4120, COMP = MARK + 20, APP_CRC = 0x4352;
+const CRC32 = Uint32Array.from({ length: 256 }, (_, i) => { for (let k = 0; k < 8; k++) i = i & 1 ? (i >>> 1) ^ 0xEDB88320 : i >>> 1; return i >>> 0; });
+function crc32(d) { let c = 0xFFFFFFFF; for (let i = 0; i < d.length; i++) c = (c >>> 8) ^ CRC32[(c ^ d[i]) & 0xFF]; return ~c >>> 0; }
+const get32 = (b, o) => (b[o] | b[o + 1] << 8 | b[o + 2] << 16 | b[o + 3] << 24) >>> 0;
+const put32 = (b, o, v) => { for (let i = 0; i < 4; i++) b[o + i] = v >>> (8 * i) & 0xFF; };
+const hasStub = (app) => "CRSTUB".split("").every((c, i) => app[8 + i] === c.charCodeAt(0));
+export function markerOk(app) {                      // would the boot stub start this app? (true too without a stub: nothing checks it)
+  if (!hasStub(app)) return true;
+  const len = get32(app, MARK + 8);
+  return get32(app, MARK) === 0x4D425243 && get32(app, MARK + 4) === 1 && len > 0 && len % 4 === 0 && STUB_LEN + len <= MARK
+    && get32(app, MARK + 16) === crc32(app.subarray(MARK, MARK + 16)) && get32(app, MARK + 12) === crc32(app.subarray(STUB_LEN, STUB_LEN + len));
+}
+export function commit(app) {                        // the marker made again, in place, and four bytes that keep the app's own CRC-16 what
+  if (!hasStub(app)) return app;                     // it is in every build (so the directory and the stub's sector stay as they are)
+  const len = get32(app, MARK + 8);
+  if (get32(app, MARK) !== 0x4D425243 || !len || len % 4 || STUB_LEN + len > MARK) throw new Error("this package has no commit marker");
+  put32(app, MARK + 12, crc32(app.subarray(STUB_LEN, STUB_LEN + len)));
+  put32(app, MARK + 16, crc32(app.subarray(MARK, MARK + 16)));
+  put32(app, COMP, 0);
+  let need = crc16(app) ^ APP_CRC, v = 0;            // the CRC is linear: 16 equations in 32 bits, solved by elimination
+  const rows = [], tail = new Uint8Array(app.length - COMP);
+  for (let k = 0; k < 32; k++) {
+    tail.fill(0, 0, 4); put32(tail, 0, 2 ** k);
+    let e = crc16(tail), m = 2 ** k;
+    for (const [pe, pm] of rows) if ((e ^ pe) < e) { e ^= pe; m = (m ^ pm) >>> 0; }
+    if (e) { rows.push([e, m]); rows.sort((a, b) => b[0] - a[0]); }
+  }
+  for (const [pe, pm] of rows) if ((need ^ pe) < need) { need ^= pe; v = (v ^ pm) >>> 0; }
+  put32(app, COMP, v);
+  if (need || crc16(app) !== APP_CRC || !markerOk(app)) throw new Error("the package's commit marker couldn't be made");
+  return app;
+}
+export function boots(fwsc) {                        // a whole package: would the FM-1 start it?
+  const pkg = new Package(fwsc);
+  return markerOk(pkg.dec.subarray(pkg.appOff, pkg.appOff + pkg.app.size));
+}
 // a Rinse .fwsc with your break in the built-in one's place: a new, checked package
 export function bakeIn(fwsc, block) {
   readBlock(block);
   const pkg = new Package(fwsc), app = pkg.dec.slice(pkg.appOff, pkg.appOff + pkg.app.size);
   app.set(block, findIn(app));
-  pkg.setApp(app);
+  pkg.setApp(commit(app));
   const out = pkg.serialize(), back = new Package(out);
   const a = back.dec.subarray(back.appOff, back.appOff + back.app.size), at = findIn(a);
   for (let i = 0; i < SIZE; i++) if (a[at + i] !== block[i]) throw new Error("the break didn't go into the package intact");
+  if (!markerOk(a)) throw new Error("the FM-1 wouldn't start this package");
   return out;
 }
 export function builtIn(fwsc) {                      // the break a package carries now
