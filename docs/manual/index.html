@@ -98,7 +98,7 @@ img.pix { display: block; width: 480px; max-width: 100%; height: auto; margin: 2
 <p>The header shows the page's name and its place among its button's (<b>2/4</b>), the last thing done (NEXT, a move's name, a slice's kind) and the tempo. The foot names the button's pages, with an arrow where there are more. CHOP and BSTEP fill the screen, so their place is at the bottom. In the middle of CHOP's ring is the load: how much of the FM-1's time the sound takes.</p>
 <p class="shot"><img class="pix" src="../img/screen-help.png" alt="Help: OCT+ held on the 808 page, saying what the page is for"></p>
 <h2 id="the-keys">The keys</h2>
-<p><b>The white keys</b> are the sixteen slices of break A (or B or C: KEYS on BY DRUM), from the lowest (F) up. A slice pressed plays at once, over the chop; held, it plays again every eighth until you let go. On the BASS pages they play the bass instead, and on PAD they choose the pad's chord: each key a degree of the key's scale.</p>
+<p><b>The white keys</b> are the sixteen slices of break A (or B or C: KEYS on PERFORM or BY DRUM), from the lowest (F) up. A slice pressed plays at once, over the chop; held, it plays again every eighth until you let go. On the BASS pages they play the bass instead, and on PAD they choose the pad's chord: each key a degree of the key's scale.</p>
 <p><b>The black keys</b> are the moves, under the labels printed on them:</p>
 <div class="tbl"><table>
 <tr><th>Key</th><th>Printed</th><th>Move</th><th>What it does</th></tr>
@@ -205,6 +205,34 @@ img.pix { display: block; width: 480px; max-width: 100%; height: auto; margin: 2
 <tr><td>2</td><td>BITS</td><td><b>8</b> or <b>4</b>: the break as 8-bit mu-law, or as 4-bit ADPCM (grittier)</td></tr>
 <tr><td>3</td><td>CRSH</td><td>Crunch: fewer bits and a lower rate</td></tr>
 <tr><td>4</td><td>ECHO</td><td>How much comes back from the echo. THROW and SPACE send into it</td></tr></table></div>
+<h3 id="fx-again-perform">FX again: PERFORM</h3>
+<p class="shot"><img class="pix" src="../img/screen-perform.png" alt="The PERFORM page: BLND, KEYS, FILT and ECHO over four boxes, A held alone, B and C struck through, the drums, and the eight scenes under them"></p>
+<p>For playing Rinse live: the three breaks, the DRUMS and the scenes under your hands. FX comes back to the page you left it on.</p>
+<div class="tbl"><table>
+<tr><th>Knob</th><th>Setting</th><th>What it does</th></tr>
+<tr><td>1</td><td>BLND</td><td>From break A through B to C. It turns BRKA, BRKB and BRKC on BREAKS</td></tr>
+<tr><td>2</td><td>KEYS</td><td>The break the white keys play on the other pages</td></tr>
+<tr><td>3</td><td>FILT</td><td>A filter on the break: left closes it from the top, right from the bottom, <b>OFF</b> in the middle</td></tr>
+<tr><td>4</td><td>ECHO</td><td>How much echo comes back</td></tr></table></div>
+<div class="tbl"><table>
+<tr><th>White keys</th><th>What they do</th></tr>
+<tr><td>1-4, held</td><td><b>Only</b> break A, B, C, or the DRUMS. The pattern goes on in that break from the next step; let go, and all are back</td></tr>
+<tr><td>5-8</td><td>A, B, C or the DRUMS <b>off</b>; again, back. Kept with a scene</td></tr>
+<tr><td>9-16</td><td>Scenes 1-8, as on SCENES. With SAVE held: kept there</td></tr></table></div>
+<p>The black keys are the moves, as everywhere.</p>
+<h3 id="fx-a-third-time-macros">FX a third time: MACROS</h3>
+<p class="shot"><img class="pix" src="../img/screen-macros.png" alt="The MACROS page: four knobs, and under each the settings it turns"></p>
+<p>Four knobs that each turn up to four settings together. At power-on: <b>MAC1</b> more chop, rolls and gaps; <b>MAC2</b> crunch and drive; <b>MAC3</b> pad, its cutoff and echo; <b>MAC4</b> more drums, hats and turns.</p>
+<p>A macro moves its settings only while it turns, so you can still change any of them by hand. The four, and what they turn, are kept with each scene.</p>
+<h3 id="fx-a-fourth-time-map">FX a fourth time: MAP</h3>
+<p>What each macro turns.</p>
+<div class="tbl"><table>
+<tr><th>Knob</th><th>Setting</th><th>What it does</th></tr>
+<tr><td>1</td><td>SLOT</td><td><b>1A</b> is MAC1's first setting, <b>4D</b> MAC4's last</td></tr>
+<tr><td>2</td><td>SET</td><td>The setting. Fully left: none</td></tr>
+<tr><td>3</td><td>FROM</td><td>Where it is with the macro fully left. You hear it as you turn</td></tr>
+<tr><td>4</td><td>TO</td><td>Where it is with the macro fully right. It can be below FROM</td></tr></table></div>
+<p>A macro can turn any setting of the sound but LINE, PHRS and another macro.</p>
 <h3 id="seq-time">SEQ: TIME</h3>
 <div class="tbl"><table>
 <tr><th>Knob</th><th>Setting</th><th>What it does</th></tr>
@@ -322,6 +350,22 @@ img.pix { display: block; width: 480px; max-width: 100%; height: auto; margin: 2
 <tr><td>LANES</td><td>3</td><td>NOTE</td><td>The note each sends with a channel each. <b>AUTO</b>: 36 for an Analog Rytm on USB HOST, else 60</td></tr>
 <tr><td>LANE 2</td><td>1-3</td><td>KICK, SNAR, HATS</td><td>Each one's channel, while LANE is OWN</td></tr></table></div>
 <p>What plays them doesn't matter: the map, FOLO, a turn or a build. DRUM on DRUMS at 0, or a drum's own level at 0, sends nothing.</p>
+<h3 id="glo-faders">GLO: FADERS</h3>
+<p class="shot"><img class="pix" src="../img/screen-faders.png" alt="The FADERS page: FADR, CC, SET and IN over sixteen faders"></p>
+<p>Sixteen links from a MIDI fader to a setting, a macro or a move. They are ready for a 16n or 16nx as it comes (CC 32-47), on USB HOST, from a computer, or on the TRS MIDI IN:</p>
+<div class="tbl"><table>
+<tr><th>Faders</th><th>Settings</th></tr>
+<tr><td>1-4</td><td>BRK, BASS, PAD, DRUM: the levels</td></tr>
+<tr><td>5-8</td><td>MAC1 to MAC4</td></tr>
+<tr><td>9-12</td><td>CHOP, ROLL, FILT, ECHO</td></tr>
+<tr><td>13-16</td><td>BRKA, BRKB, BRKC, and the pad's CUT</td></tr></table></div>
+<div class="tbl"><table>
+<tr><th>Knob</th><th>Setting</th><th>What it does</th></tr>
+<tr><td>1</td><td>FADR</td><td>Which of the sixteen. Move a fader and the page goes to it</td></tr>
+<tr><td>2</td><td>CC</td><td>The CC it listens to, on any channel</td></tr>
+<tr><td>3</td><td>SET</td><td>What it moves. Fully left: <b>OFF</b>. Past the knobs, the black keys' moves, held from halfway up</td></tr>
+<tr><td>4</td><td>IN</td><td>The last CC that came in</td></tr></table></div>
+<p><b>Learn:</b> hold SAVE on this page and move a fader: its CC goes to the link shown. The links are the FM-1's, not a scene's, and are kept at power-off once you have a scene.</p>
 <h3 id="glo-crow-crow-2-crow-3">GLO: CROW, CROW 2, CROW 3</h3>
 <p>With USB HOST on (SAVE + SEQ) and a monome crow on the FM-1's USB, directly or on a powered hub:</p>
 <div class="tbl"><table>
@@ -335,7 +379,7 @@ img.pix { display: block; width: 480px; max-width: 100%; height: auto; margin: 2
 <p>The last page: which build this is, the audio's load and the credits. KNOB 1 right shows a code that opens this manual on your phone; right again, the maker's mark, a herdboy riding an ox home and playing his flute, cut into the break's sixteen slices. Left goes back.</p>
 <p class="shot"><img class="pix" src="../img/screen-about.png" alt="ABOUT: the herdboy on his ox, chopped into sixteen slices"></p>
 <h2 id="midi">MIDI</h2>
-<p><b>In</b> (USB, and the TRS MIDI IN): the clock, Start and Stop. Notes on the bass's channel (PARTS) play the bass, on the pad's hold its chord, and on any other play the slices (12-27 or 36-51). CC 20 up move the sound's knobs in order (CHOP 20, ROLL 21, GAPS 22 .. PDCK 51, with ECHO 27 and STUTTER's rate 31, then the drums', DRUM 52 .. HDEC 63); 70-73 are BEND, MANY, FLIP and SBND, 74-81 BRKA to KEYS, 82-85 TURN to GAP, 86-95 the pad's RESO, SND, NOTE, OCT, SPRD, PLAY, RATE, GATE, SWEP and SBAR; CC 102-110 hold the moves (THROW to HALF) from 64 up. Program changes 1-8 bring in the scenes.</p>
+<p><b>In</b> (USB, and the TRS MIDI IN): the clock, Start and Stop. Notes on the bass's channel (PARTS) play the bass, on the pad's hold its chord, and on any other play the slices (12-27 or 36-51). A CC with a link on <a href="#glo-faders">FADERS</a> moves that: 32-47 at power-on. The others from CC 20 up move the sound's knobs in order (CHOP 20, ROLL 21, GAPS 22 .. PDCK 51, with ECHO 27 and STUTTER's rate 31, then the drums', DRUM 52 .. HDEC 63); 70-73 are BEND, MANY, FLIP and SBND, 74-81 BRKA to KEYS, 82-85 TURN to GAP, 86-95 the pad's RESO, SND, NOTE, OCT, SPRD, PLAY, RATE, GATE, SWEP and SBAR, 96 FILT, 97-100 MAC1 to MAC4; CC 102-110 hold the moves (THROW to HALF) from 64 up. Program changes 1-8 bring in the scenes.</p>
 <p><b>Out</b>: the clock if CLK is on, and the slices, bass and pad each where MIDI and PARTS send them.</p>
 <p><b>USB HOST</b> (SAVE + SEQ): the FM-1's USB-C port becomes a host for up to four USB MIDI devices on a powered hub, and for crow. Each device shows by its name on MIDI and PARTS. On ABOUT, KNOB 1 from the words goes to what the port found: the devices by name, then the hub port by port (KNOB 2 scrolls).</p>
 <h2 id="your-own-breaks">Your own breaks</h2>

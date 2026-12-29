@@ -111,7 +111,7 @@ enum { PINK_ = 0xD6FA, HOT_ = 0x9EF7, DIM_PINK_ = 0xCEA9 };    /* (as the canvas
         for (i = 0; i < 4; i++) for (j = 0; j < i && l < 4; j++) bad += c_inks[2 * i] == c_inks[2 * j]; }
       ok(!bad, "  every page, in every look: its inks, their dims and the ground, nothing else; a set's four all differ");
       rn_look = 0; rn_day = argc > 1; look_set(); rn_page = (uint8_t)page; run(60); }
-    press(BTN_GLO); shot("midi"); press(BTN_GLO); ok(rn_page == PG_PARTS, "GLO twice: PARTS"); shot("parts"); press(BTN_GLO); ok(rn_page == PG_LANES, "  LANES"); shot("lanes"); press(BTN_GLO); ok(rn_page == PG_LANE2, "  LANE 2"); press(BTN_GLO); turn(2, 4); turn(3, 8); turn(4, 9); turn(5, 10); shot("crow"); press(BTN_GLO); turn(2, 1); turn(3, K_SOUNDS + 1); turn(4, 1); turn(5, 2); shot("crow2");
+    press(BTN_GLO); shot("midi"); press(BTN_GLO); ok(rn_page == PG_PARTS, "GLO twice: PARTS"); shot("parts"); press(BTN_GLO); ok(rn_page == PG_LANES, "  LANES"); shot("lanes"); press(BTN_GLO); ok(rn_page == PG_LANE2, "  LANE 2"); press(BTN_GLO); ok(rn_page == PG_FADERS, "  FADERS"); press(BTN_GLO); turn(2, 4); turn(3, 8); turn(4, 9); turn(5, 10); shot("crow"); press(BTN_GLO); turn(2, 1); turn(3, K_SOUNDS + 1); turn(4, 1); turn(5, 2); shot("crow2");
     memset(kn + K_CW_OUT1, 0, 8);
     press(BTN_GLO); ok(rn_page == PG_CROW3, "GLO: CROW 3"); press(BTN_GLO); ok(rn_page == PG_ABOUT && ab_words == AB_WORDS, "GLO: ABOUT, on who made it"); shot("about2");
     { int off = 0, lit = 0, k0 = kn[K_BT]; turn(3, 3); turn(4, 3); turn(5, 3); ok(kn[K_BT] == k0 && !kn[K_X1], "  KNOB 2-4: nothing"); turn(2, 1); ok(ab_words == AB_CODE, "  KNOB 1 right: the manual's code"); shot("about-qr"); turn(2, 1); ok(ab_words == AB_MARK, "  right again: the mark"); shot("about"); for (int y = 0; y < 120; y++) for (int x = 0; x < 120; x++) { uint32_t v = MARK[(y * 120 + x) >> 1] >> (x & 1 ? 4 : 0) & 15; uint16_t c = scr[2 * y * 240 + 2 * x]; lit += v != 0; off += (v != 0) != (c != 0) || c != scr[(2 * y + 1) * 240 + 2 * x + 1]; }
@@ -119,6 +119,22 @@ enum { PINK_ = 0xD6FA, HOT_ = 0x9EF7, DIM_PINK_ = 0xCEA9 };    /* (as the canvas
       turn(2, 1); ok(ab_words == AB_MARK, "  and no further"); turn(2, -1); turn(2, -1); ok(ab_words == AB_WORDS, "  left: back"); turn(2, 1); turn(2, 1); press(BTN_HOME); page_to(PG_ABOUT); ok(ab_words == AB_WORDS, "  opened again: from the first"); }
     press(BTN_GLO); ok(rn_page == PG_MIDI, "GLO: round to MIDI");
     /* MIDI out: play 4 bars and read what leaves */
+    /* PERFORM: BLND, ONLY while a key is held, the mutes; the MACROS and MAP; FADERS: a 16n's CCs, LEARN, a move */
+    { int was[K_SOUNDS]; for (int i = 0; i < K_SOUNDS; i++) was[i] = kn[i]; char t[16];
+#define CC_(c, v) do { midi_in_q[mi_w % MQ] = 0x0Bu | 0xB0u << 8 | (uint32_t)(c) << 16 | (uint32_t)(v) << 24; midi_in_time[mi_w % MQ] = midi_render_time; midi_in_source[mi_w % MQ] = 1; mi_w++; run(60); } while (0)
+      RN.play = 0; run(60); press(BTN_FX); while (rn_page != PG_PERF) press(BTN_FX); press(BTN_PLAY); run(300);
+      kn[K_MIXA] = 20; kn[K_MIXB] = kn[K_MIXC] = 0; turn(2, 3); ok(kn[K_MIXA] == 14 && kn[K_MIXB] == 6 && !kn[K_MIXC], "BLND: A into B"); kn_text(K_BLND, t); ok(!strcmp(t, "AB"), "  it says AB"); turn(2, 10); ok(!kn[K_MIXA] && kn[K_MIXB] == 14 && kn[K_MIXC] == 6, "  on into C"); turn(2, 30); ok(kn[K_MIXC] == 20 && !kn[K_MIXB], "  C"); turn(2, -10);
+      turn(4, -12); ok(RN.filt == 8, "KNOB 3: the filter"); turn(4, 12);
+      fm1_in.notes = 1u << WK[0]; run(100); ok(RN.solo == 1 && !hand_keys, "a key held: ONLY A, and no slice"); shot("perform"); fm1_in.notes |= 1u << WK[2]; run(60); ok(RN.solo == 3, "  C over it"); fm1_in.notes = 1u << WK[0]; run(60); ok(RN.solo == 1, "  C let go: A again"); fm1_in.notes = 0; run(60); ok(!RN.solo, "  let go: all");
+      fm1_in.notes = 1u << WK[5]; run(60); fm1_in.notes = 0; run(60); ok(RN.mute3 == 2, "a key: B off"); shot("perform_mute"); fm1_in.notes = 1u << WK[5]; run(60); fm1_in.notes = 0; run(60); ok(!RN.mute3, "  again: back");
+      press(BTN_FX); ok(rn_page == PG_MACRO, "FX: MACROS"); kn[K_CHOP] = 0; mc_seen(); turn(2, 20); ok(kn[K_CHOP] == 9 && kn[K_ROLLS] == 6 && kn[K_GAPS] == 3, "a macro half up: its three, halfway"); shot("macros"); kn[K_CHOP] = 2; run(60); ok(kn[K_CHOP] == 2, "  one by hand after: it stays"); turn(2, 20); ok(kn[K_CHOP] == 18 && kn[K_ROLLS] == 12, "  the macro on: with it again"); turn(2, -40); ok(!kn[K_CHOP], "  and back");
+      press(BTN_FX); ok(rn_page == PG_MMAP, "  MAP"); turn(2, 3); ok(mc_at == 3 && !mc[0][3].to, "SLOT 1D: nothing"); turn(3, K_TUNE + 1); ok(mc[0][3].to == K_TUNE + 1 && mc[0][3].b == 24, "SET: TUNE, from here to its top"); turn(4, -40); turn(5, -6); ok(!mc[0][3].a && mc[0][3].b == 18, "  FROM and TO"); shot("map"); kn_text(K_MMTO, t); ok(!strcmp(t, "+6"), "  as TUNE says them"); { int bad = 0; for (int i = 0; i < 200; i++) { turn(3, 1); bad += mc[0][3].to && !mc_can(mc[0][3].to - 1u); } ok(!bad && mc[0][3].to == K_MAC1, "  never a macro, LINE or PHRS"); } turn(3, -200); ok(!mc[0][3].to, "  back to nothing");
+      press(BTN_GLO); while (rn_page != PG_FADERS) press(BTN_GLO);
+      for (int i = 0; i < 16; i++) { const int k = FD_0[i] - 1; CC_(32 + i, 127); ok(kn[k] == KN[k].max && fd_at == i, "a 16n's fader: its setting, and shown"); CC_(32 + i, 0); ok(!kn[k], "  down"); }
+      CC_(32, 90); CC_(33, 70); CC_(36, 64); ok(kn[K_CHOP] == 9, "a fader on a macro: its settings with it"); { const int b = kn[K_BPM]; CC_(32, 10); ok(kn[K_BPM] == b, "CC 32 leaves the tempo alone"); } CC_(32, 100); shot("faders");
+      turn(2, -20); turn(2, 2); ok(fd_at == 2, "FADR 3"); fm1_in.buttons |= 1u << BTN_SAVE; run(40); CC_(7, 50); fm1_in.buttons = 0; run(40); ok(fd[4] == 7 && fd[5] == K_PAD + 1, "SAVE held: it learns CC 7"); CC_(7, 127); ok(kn[K_PAD] == 20, "  which now moves it");
+      turn(4, 200); ok(fd[5] == 128 + MV_HALF, "SET: past the knobs, the moves"); CC_(7, 100); ok(RN.h_half, "  held from halfway up"); CC_(7, 3); ok(!RN.h_half, "  let go"); turn(4, -200); ok(!fd[5], "  OFF");
+      for (int i = 0; i < K_SOUNDS; i++) kn[i] = was[i]; mc_seen(); sc_im[FD_AT] = 0; fd_boot(); RN.play = 0; run(200); sc_dirty = 0; }
     /* the DRUMS out: a lane each, in all three ways; every on gets its off; with MIDI alone they are silent here, and the slices keep out of it */
     { static const uint8_t WANT[3][3][2] = {{{9, 36}, {9, 38}, {9, 42}}, {{4, 60}, {5, 60}, {6, 60}}, {{2, 36}, {7, 36}, {11, 36}}};
       for (int m = 0; m < 3; m++) {
@@ -134,7 +150,7 @@ enum { PINK_ = 0xD6FA, HOT_ = 0x9EF7, DIM_PINK_ = 0xCEA9 };    /* (as the canvas
     { int g, bad = 0, n = 0; char pl[8];
       for (g = 0; g < 9; g++) { rn_page = PGB[g].first; turn(0, -1); bad += rn_page != PGB[g].first; for (int i = 1; i < PGB[g].n; i++) { turn(0, 1); bad += rn_page != PGB[g].first + i; } turn(0, 1); bad += rn_page != PGB[g].first + PGB[g].n - 1; n += PGB[g].n; }
       ok(!bad && n == PAGES, "SELECT: each button's pages, stopping at both ends; every page has a button");
-      press(BTN_ARP); while (rn_page != PG_BASS3) press(BTN_ARP); page_place(pl); ok(!strcmp(pl, "3/4"), "TONE is 3/4"); shot("tone"); press(BTN_FX); page_place(pl); ok(!*pl, "SOUND, alone, has no number"); press(BTN_ARP); ok(rn_page == PG_BASS3, "ARP: back to TONE");
+      press(BTN_ARP); while (rn_page != PG_BASS3) press(BTN_ARP); page_place(pl); ok(!strcmp(pl, "3/4"), "TONE is 3/4"); shot("tone"); press(BTN_SEQ); page_place(pl); ok(!*pl, "TIME, alone, has no number"); press(BTN_ARP); ok(rn_page == PG_BASS3, "ARP: back to TONE");
       press(BTN_HOME); press(BTN_HOME); ok(rn_page == PG_MIX, "HOME twice: MIX"); press(BTN_FX); press(BTN_HOME); ok(rn_page == PG_CHOP, "HOME: always CHOP");
       press(BTN_GLO); while (rn_page != PG_CROW3) press(BTN_GLO); shot("crow3"); press(BTN_GLO); ok(rn_page == PG_ABOUT, "past CROW 3: ABOUT"); press(BTN_FX); press(BTN_GLO); ok(rn_page == PG_CROW3, "GLO comes back to CROW 3, not ABOUT"); }
     /* help: OCT+ held. Every card fits; what is touched does nothing; a tap is still a tap */

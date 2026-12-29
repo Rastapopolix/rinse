@@ -37,7 +37,7 @@ static void kit_init(RnKit *k)
 RN_HOT void kit_kick(Rinse *r, float vel)
 {
     RnKit *k = &r->kit;
-    if (!r->kit_level || !r->k_kick) return;
+    if (!r->kit_level || !r->k_kick || r->mute3 & 8u) return;
     ev_drum(0, vel);
     if (!r->kit_own) { r->b.duck_to = 1.0f; r->ksc = 1.0f; return; }   /* (elsewhere: the bass and the pad still make room) */
     k->k_vel = vel; k->k_ph = 0.0f; k->k_amp = 1.0f; k->k_p1 = 1.0f; k->k_p2 = 1.0f; k->k_n = 1.0f; k->k_hold = 220u + 26u * r->k_dec; k->k_in = 0.0f;
@@ -47,7 +47,7 @@ RN_HOT void kit_kick(Rinse *r, float vel)
 RN_HOT void kit_snare(Rinse *r, float vel)
 {
     RnKit *k = &r->kit;
-    if (!r->kit_level || !r->k_snare) return;
+    if (!r->kit_level || !r->k_snare || r->mute3 & 8u) return;
     ev_drum(1, vel);
     if (!r->kit_own) return;
     k->s_vel = vel; k->s_ph = k->s_ph2 = 0.0f; k->s_amp = 1.0f; k->s_n = 1.0f; k->s_p = 1.0f; k->s_on = 1;
@@ -55,7 +55,7 @@ RN_HOT void kit_snare(Rinse *r, float vel)
 RN_HOT void kit_hat(Rinse *r, float vel)
 {
     RnKit *k = &r->kit;
-    if (!r->kit_level || !r->k_hats) return;
+    if (!r->kit_level || !r->k_hats || r->mute3 & 8u) return;
     ev_drum(2, vel);
     if (!r->kit_own) return;
     k->h_vel = vel; k->h_amp = 1.0f; k->h_on = 1;

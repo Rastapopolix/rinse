@@ -65,12 +65,15 @@ code, kbd { font: 14px var(--body); color: var(--hot); border: 1px solid var(--l
 :root.day img[src$="/screen-crow.png"] { content: url("img/screen-crow-day.png"); }
 :root.day img[src$="/screen-crow2.png"] { content: url("img/screen-crow2-day.png"); }
 :root.day img[src$="/screen-drums.png"] { content: url("img/screen-drums-day.png"); }
+:root.day img[src$="/screen-faders.png"] { content: url("img/screen-faders-day.png"); }
 :root.day img[src$="/screen-help.png"] { content: url("img/screen-help-day.png"); }
 :root.day img[src$="/screen-lanes.png"] { content: url("img/screen-lanes-day.png"); }
+:root.day img[src$="/screen-macros.png"] { content: url("img/screen-macros-day.png"); }
 :root.day img[src$="/screen-midi.png"] { content: url("img/screen-midi-day.png"); }
 :root.day img[src$="/screen-mix.png"] { content: url("img/screen-mix-day.png"); }
 :root.day img[src$="/screen-pad.png"] { content: url("img/screen-pad-day.png"); }
 :root.day img[src$="/screen-parts.png"] { content: url("img/screen-parts-day.png"); }
+:root.day img[src$="/screen-perform.png"] { content: url("img/screen-perform-day.png"); }
 :root.day img[src$="/screen-roll.png"] { content: url("img/screen-roll-day.png"); }
 :root.day img[src$="/screen-scenes.png"] { content: url("img/screen-scenes-day.png"); }
 :root.day img[src$="/screen-song.png"] { content: url("img/screen-song-day.png"); }

@@ -97,6 +97,7 @@ typedef struct {
     volatile int8_t bend, st_bend;      /* semitones: a roll's last hit from its first; STUTTER, a beat held */
     volatile uint8_t bend_many, bend_flip;               /* 0 .. 20 */
     volatile uint8_t turn, build, bd_hit, bd_gap;        /* TURNS 0 .. 20; BUILD 0 .. 3 = none, 1, 2, 4 bars; snare, kick, both; the silence: 0 .. 3 = none, 1/8, 1/4, 1/2 */
+    volatile uint8_t solo, mute3, filt;                  /* PERFORM: 1 .. 3 only that break, 4 only the DRUMS (0: all); bits: A, B, C, the DRUMS muted; the break's filter, 0 .. 40: under 20 a low-pass, over it a high-pass */
     volatile int8_t tune;               /* semitones, apart from the tempo */
     volatile uint8_t half;              /* HALFTIME */
     volatile uint8_t stutter_div;       /* a stutter's length: 0 .. 4 = 1/8, 1/16, 1/16T, 1/32, 1/64 */
@@ -125,6 +126,7 @@ typedef struct {
     uint32_t key_q8[16], keys_was;
     uint32_t st_q8, st_slice, st_was;   /* the stutter's clock, slice, on */
     float st_held;                      /* STUTTER: beats held */
+    uint8_t struck_shut, shut_was; float fpos, df[2];    /* (the slice being struck is on a muted break); the mutes a block ago; the filter's place, -1 .. 1, and state */
     uint8_t struck_rev;                 /* (the slice being struck plays backwards) */
     uint8_t dropped, pat_now;           /* DROP: the break away until the next bar; pat_now: the slice sounding */
     float glide, lp, hp_f, hp[4], duck; /* PITCH's fall; the filters' states */
