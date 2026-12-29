@@ -192,6 +192,7 @@ jobs:
           f=$(find pkg -name 'rinse*.fwsc' | head -1)
           [ -n "$f" ] || { echo "no package in the artifact"; exit 1; }
           cp "$f" site/rinse.fwsc
+          python3 tools/stamp_site.py site "${GITHUB_SHA:0:7}"
           printf '{"build":"%s","commit":"%s","builtAt":"%s"}\n' "$NUMBER" "$GITHUB_SHA" "$(date -u '+%Y-%m-%d %H:%M UTC')" > site/build.json
       - if: steps.newest.outputs.go == '1'
         uses: actions/upload-pages-artifact@v3
