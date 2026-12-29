@@ -6,7 +6,7 @@
  *
  * CHOP and BSTEP are rings, their four knobs in the corners. CHOP: the break's 16 slices as they were recorded, each its
  * loudness (a kick solid, a snare striped, a hat dotted); the head jumps as the chop plays them; the chop inside, the
- * bass outside. BSTEP: a bar of the bass a turn, the place being edited under the head at the top, as Soft Wax's record;
+ * bass outside. BSTEP: a bar of the bass a turn, the place being edited under the head at the top, as Soft Wax's record (it turns clockwise, with STEP and playing, so what comes next is to the left);
  * the break's kicks and snares round the outside, to place notes by. Every other page is Tessera's: four dials over a
  * picture, here the two bars as they play: the chop, the bass, the pad. */
 #define C_N 120
@@ -299,7 +299,7 @@ static void draw_steps(void)
         const int32_t dy = y - R_Y;
         if (dy < -54 || dy > 54) continue;
         for (x = R_X - 54; x <= R_X + 54; x++) {
-            int32_t d, a = c_polar(x - R_X, dy, &d), u = (a + (int32_t)rot) & 1023, off = a > 512 ? 1024 - a : a;
+            int32_t d, a = c_polar(x - R_X, dy, &d), u = ((int32_t)rot - a) & 1023, off = a > 512 ? 1024 - a : a;
             if (d < 21 * 4 || d >= 53 * 4) continue;
             if (d >= 48 * 4) {                          /* the break as chopped, an eighth a piece */
                 const RnStep *s = &RN.plan[(bar & 1u) * 8u + ((uint32_t)u >> 7)];

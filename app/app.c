@@ -384,6 +384,7 @@ static void app_frame(uint32_t m)
     if (bass && (rn_page == PG_BSTEP || bt_arm))
         for (i = 0; i < 16u; i++) if (down & white & 1u << i) bt_key(i);
     if (!white) bt_key_up();
+    bt_rest();
     RN.bk_shift = bk_oct;
     RN.bkeys = bass && (rn_page != PG_BSTEP || bt_arm) ? white : 0u;
     RN.pkeys = rn_page == PG_PAD ? white : 0u;

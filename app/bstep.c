@@ -1,26 +1,40 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 Theo Dainis (after Soft Wax's BSTEP) */
 /* BSTEP: the bass a step at a time, as Soft Wax's. STEP: the place, a 16th a click (OCT- held: a 32nd); NOTE: the note
- * there, fully left none; LEN: 1 .. 16 16ths; FEEL: PLAIN, ACCENT, SLIDE, BOTH. A white key puts its note at STEP, the
- * same key again takes it off. Placing a note turns LINE to STEPS. Playing, the ring turns with the bass, and stops at
+ * there, fully left none; LEN: 1 .. 16 16ths; FEEL: PLAIN, ACCENT, SLIDE, BOTH. A white key puts its note at STEP; the
+ * same key again sounds it again (it took it off till Theo 2026-12-29: two presses in a row lost the note). NOTE fully
+ * left takes a note off, and SAVE + OCT- one just placed. Placing a note turns LINE to STEPS. Playing, the ring turns with the bass, and stops at
  * STEP for 2 s when a knob or a key edits. REC on any BASS page: the keys recorded as played, to the nearest 16th.
  * Notes are kept as intervals from the bass's root, so the line follows KEY and MOVE. */
 static uint32_t bt_pos, bt_edit_ms;                     /* STEP's place; the last edit */
 static uint8_t bt_l = 2, bt_f;                          /* LEN and FEEL for a new note */
 static uint8_t bt_arm, bt_undo_n;                       /* REC; there is something to undo */
-static uint8_t bt_was[3][BT_MAX];                       /* before CLEAR or REC */
+static uint8_t bt_was[3][BT_MAX];                       /* before CLEAR, REC, a key's note or NOTE's turn */
 static int8_t bk_oct;                                   /* the white keys on BASS: OCT- and OCT+, an octave each way */
 static uint8_t rk_v, rk_at; static uint32_t rk_t;       /* the key being recorded: its note, place + 1, and when (16ths Q8) */
 static uint32_t bt_n(void) { return (uint32_t)RN.phrase * BT_BAR; }
 static uint32_t bt_count(void) { uint32_t i, n = 0; for (i = 0; i < BT_MAX; i++) n += RN.bt_note[i] != 0; return n; }
 static int bt_still(void) { return !RN.play || (!bt_arm && bt_edit_ms && fm1_ms - bt_edit_ms < 2000u); }
 static void bt_keep(void) { memcpy(bt_was[0], (const void *)RN.bt_note, BT_MAX); memcpy(bt_was[1], (const void *)RN.bt_len, BT_MAX); memcpy(bt_was[2], (const void *)RN.bt_feel, BT_MAX); bt_undo_n = 1; }
-static void bt_undo(void) { if (!bt_undo_n) { say("NONE"); return; } memcpy((void *)RN.bt_note, bt_was[0], BT_MAX); memcpy((void *)RN.bt_len, bt_was[1], BT_MAX); memcpy((void *)RN.bt_feel, bt_was[2], BT_MAX); bt_undo_n = 0; say("UNDO"); }
+static void bt_undo(void)                               /* the steps as they were; again, back */
+{
+    uint8_t *const now[3] = {(uint8_t *)RN.bt_note, (uint8_t *)RN.bt_len, (uint8_t *)RN.bt_feel};
+    uint32_t i, k;
+    if (!bt_undo_n) { say("NONE"); return; }
+    for (k = 0; k < 3u; k++) for (i = 0; i < BT_MAX; i++) { const uint8_t v = now[k][i]; now[k][i] = bt_was[k][i]; bt_was[k][i] = v; }
+    say(bt_undo_n == 1u ? "UNDO" : "REDO"); bt_undo_n ^= 3u;
+}
 static void bt_steps_on(void) { if (kn[K_LINE] != LINE_STEPS) kn[K_LINE] = LINE_STEPS; }
 static void bt_hear(uint32_t at)                        /* stopped: the place's note, briefly (the needle drop) */
 {
     if (RN.play || !RN.bt_note[at]) return;
     RN.aud_len = RN.bt_len[at] > 4u ? 4u : RN.bt_len[at]; RN.aud_feel = RN.bt_feel[at]; RN.audition = RN.bt_note[at];
+}
+static uint32_t bt_drop;                                /* stopped, STEP turned: when, till the place is heard */
+static void bt_rest(void)                               /* a frame: STEP at rest 0.12 s, the place's note is heard, as Soft Wax's needle drop */
+{
+    if (rn_page != PG_BSTEP || RN.play) bt_drop = 0;
+    if (bt_drop && fm1_ms - bt_drop >= 120u) { bt_drop = 0; bt_hear(bt_pos); }
 }
 static void bt_put(uint32_t at, uint32_t v)
 {
@@ -31,7 +45,10 @@ static void bt_put(uint32_t at, uint32_t v)
 static void bt_turn(uint32_t i, int32_t t, uint32_t fine)   /* BSTEP's knob i */
 {
     const uint32_t at = bt_pos, v = RN.bt_note[at];
+    static uint32_t of;                                 /* (the place NOTE's turn is at, + 1: one turn, one UNDO) */
     int32_t n;
+    if (i == 1u && (of != at + 1u || fm1_ms - bt_edit_ms > 1500u)) { bt_keep(); of = at + 1u; }
+    if (i != 1u) of = 0;
     bt_edit_ms = fm1_ms ? fm1_ms : 1u;
     if (i == 0u) {
         n = (int32_t)bt_n();
@@ -39,7 +56,7 @@ static void bt_turn(uint32_t i, int32_t t, uint32_t fine)   /* BSTEP's knob i */
         t %= n; if (t < 0) t += n;
         bt_pos = (uint32_t)t;
         if (RN.bt_note[bt_pos]) { bt_l = RN.bt_len[bt_pos]; bt_f = RN.bt_feel[bt_pos]; }
-        bt_hear(bt_pos);
+        bt_drop = bt_edit_ms;
     } else if (i == 1u) {
         n = v ? (int32_t)v + t : t > 0 ? BT_ROOT + t - 1 : 0;   /* (from none: the root first) */
         bt_put(at, (uint32_t)(n < 0 ? 0 : n > BT_TOP ? BT_TOP : n));
@@ -85,7 +102,8 @@ static void bt_key(uint32_t key)                        /* a white key on BSTEP,
         return;
     }
     bt_edit_ms = fm1_ms ? fm1_ms : 1u;
-    if (RN.bt_note[bt_pos] == v) { RN.bt_note[bt_pos] = 0; return; }
+    bt_drop = 0;
+    if (RN.bt_note[bt_pos] != v) bt_keep();
     bt_put(bt_pos, v);
 }
 static void bt_key_up(void)                             /* the recorded key let go: its length */

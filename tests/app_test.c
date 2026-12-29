@@ -74,8 +74,19 @@ enum { PINK_ = 0xD6FA, HOT_ = 0x9EF7, DIM_PINK_ = 0xCEA9 };    /* (as the canvas
     static const uint8_t WK[16] = {0, 2, 4, 6, 7, 9, 11, 12, 14, 16, 18, 19, 21, 23, 24, 26};
     for (int i = 0; i < 7; i++) { turn(2, PL[i][0] - (int)bt_pos / 2); fm1_in.notes = 1u << WK[PL[i][1]]; run(40); fm1_in.notes = 0; run(40); RN.bt_len[bt_pos] = PL[i][2]; RN.bt_feel[bt_pos] = PL[i][3]; }
     ok(bt_count() == 7 && RN.bt_note[0] == BT_ROOT && RN.bt_note[16] == BT_ROOT + 7, "white keys place their notes"); run(1300); shot("bstep");
+    { int l = 0, r = 0, x, y; bt_pos = 0; for (int i = 0; i < 32; i++) if (i && i != 4) { RN.aud_len = RN.bt_note[i]; RN.bt_note[i] = 0; bt_was[0][i] = RN.aud_len; } else bt_was[0][i] = RN.bt_note[i]; { uint8_t k4 = RN.bt_note[4]; RN.bt_note[4] = BT_ROOT; RN.bt_len[4] = 2; uint8_t k0 = RN.bt_note[0]; RN.bt_note[0] = 0; run(80);
+      for (y = 40; y < 120; y++) for (x = 40; x < 200; x++) if (x < 100 || x > 140) { const int d = (x - 120) * (x - 120) + (y - 112) * (y - 112); if (d > 50 * 50 && d < 82 * 82 && scr[y * 240 + x]) { if (x < 120) l++; else r++; } }
+      ok(l > 3 * r + 20, "the ring: what comes next is to the left, so it turns clockwise"); RN.bt_note[4] = k4; RN.bt_note[0] = k0; } for (int i = 0; i < 32; i++) RN.bt_note[i] = bt_was[0][i]; RN.bt_len[4] = 2; bt_undo_n = 0; bt_pos = 28; run(80); }
     turn(2, -4); turn(3, 1); shot("bstep2"); ok(RN.bt_note[bt_pos] == BT_ROOT + 6, "KNOB 2: the note up a semitone"); turn(3, -1);
-    fm1_in.buttons = 1; run(40); turn(2, 1); fm1_in.buttons = 0; run(40); ok(bt_pos == 21 && bk_oct == 0, "OCT- held: a 32nd on"); fm1_in.notes = 1; run(40); fm1_in.notes = 0; run(40); ok(RN.bt_note[21] == BT_ROOT, "  a note on it"); fm1_in.notes = 1; run(40); fm1_in.notes = 0; run(40); ok(!RN.bt_note[21], "  the same key: off");
+    fm1_in.buttons = 1; run(40); turn(2, 1); fm1_in.buttons = 0; run(40); ok(bt_pos == 21 && bk_oct == 0, "OCT- held: a 32nd on"); fm1_in.notes = 1; run(40); fm1_in.notes = 0; run(40); ok(RN.bt_note[21] == BT_ROOT, "  a note on it"); 
+    /* the same key again (Theo 2026-12-29: two presses lost the note): it stays, and sounds again; UNDO, REDO; NOTE fully left */
+    { run(1500); peak = 0; run(100); ok(peak < 100, "  silent before"); fm1_in.notes = 1; run(60); ok(peak > 2000 && RN.bt_note[21] == BT_ROOT, "  the same key again: kept, and heard"); fm1_in.notes = 0; run(60);
+      const float e = RN.b.env; fm1_in.notes = 1; run(3); run(20); ok(RN.b.pe > 0.2f && RN.b.env > e && RN.bt_note[21] == BT_ROOT, "  and at once again: struck anew"); fm1_in.notes = 0; run(40); }
+    #define UNDO_() do { fm1_in.buttons |= 1u << BTN_SAVE; run(20); fm1_in.buttons |= 1u; fm1_in.pressed |= 1u; run(40); fm1_in.buttons = 0; run(40); } while (0)
+    UNDO_(); ok(!RN.bt_note[21], "  SAVE + OCT-: the note just placed off"); UNDO_(); ok(RN.bt_note[21] == BT_ROOT, "  again: back"); ok(rn_page == PG_BSTEP, "  still on BSTEP");
+    turn(3, -60); ok(!RN.bt_note[21], "  NOTE fully left: off");
+    /* STEP: the ring turns clockwise with it, as Soft Wax's record; and its note is heard where it rests, not on the way */
+    { int n0; run(1500); fm1_in.enc_steps[2] -= 1; run(20); bt_pos = 12; fm1_in.enc_steps[2] += 1; run(30); fm1_in.enc_steps[2] += 1; run(30); peak = 0; run(60); n0 = (int)peak; run(200); ok(bt_pos == 16 && n0 < 100 && peak > 2000, "STEP: heard at rest"); bt_pos = 20; run(1500); }
     fm1_in.buttons = 1; run(40); fm1_in.buttons = 0; run(40); ok(bk_oct == -1, "OCT- tapped: the keys an octave down"); fm1_in.buttons = 2; run(40); fm1_in.buttons = 0; run(40); ok(!bk_oct, "OCT+: back");
     turn(2, -10); press(BTN_PLAY); run(2500); shot("bstep_play"); peak = 0;
     /* REC: a key held an eighth, from the half bar */
