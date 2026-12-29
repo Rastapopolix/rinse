@@ -387,7 +387,8 @@ static uint8_t h_on, h_id; static uint32_t h_ms;        /* OCT+ held (help.c): d
 #define H_WAIT 400u
 static int h_show(void) { return h_on && (h_id || fm1_ms - h_ms >= H_WAIT); }
 
-static uint32_t page_knob(uint32_t i) { return i == 0u && RN.h_stutter ? (uint32_t)K_RATE : rn_page == PG_SCENE && i > 1u ? (i == 2u ? (uint32_t)K_BPM : (uint32_t)K_KEY) : PG_K[rn_page] + i; }   /* (STUTTER held: KNOB 1 its rate) */
+static uint32_t page_knob(uint32_t i) { return i == 0u && RN.h_stutter ? (uint32_t)K_RATE : rn_page == PG_SCENE && i > 1u ? (i == 2u ? (uint32_t)K_BPM : (uint32_t)K_KEY) : i == 3u && rn_page == PG_MIX ? (uint32_t)K_KIT : i == 3u && rn_page == PG_SOUND ? (uint32_t)K_ECHO : PG_K[rn_page] + i; }
+/* (STUTTER held: KNOB 1 its rate, its one place. MIX's fourth is the DRUMS' level, and the ECHO is on SOUND (Theo 2026-12-29): the knobs' order is the scenes', so only the pages move) */
 enum { LOOKS = 10 };
 static uint8_t rn_day, rn_look;                         /* the look (screen.c) */
 #include "bstep.c"

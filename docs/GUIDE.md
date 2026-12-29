@@ -62,7 +62,7 @@ choose the pad's chord: each key a degree of the key's scale.
 | Key | Printed | Move | What it does |
 | --- | --- | --- | --- |
 | 1 | OP1 | **THROW** | The next snare goes into the echo. The key is lit until it does |
-| 2 | OP2 | **STUTTER** | Held: the slice sounding repeats at STUT's rate. KNOB 1 sets the rate while you hold it |
+| 2 | OP2 | **STUTTER** | Held: the slice sounding repeats. KNOB 1 sets how fast while you hold it: **1/8**, **1/16**, **16T**, **1/32**, **1/64** |
 | 3 | OP3 | **REVERSE** | Held: every slice plays backwards |
 | 4 | OP4 | **DROP** | Everything but the bass drops out until the next bar |
 | 5 | OP5 | **CRUNCH** | Held: harder crunch, as CRSH turned well up |
@@ -75,7 +75,7 @@ choose the pad's chord: each key a degree of the key's scale.
 
 ## The pages
 
-<p align="center"><img src="img/screen-mix.png" width="240" alt="The MIX page: BRK, BASS, PAD and ECHO with the break's slices under them"></p>
+<p align="center"><img src="img/screen-mix.png" width="240" alt="The MIX page: BRK, BASS, PAD and DRUM with the break's slices under them"></p>
 
 Every page but CHOP and BSTEP shows its four settings in a row, with the break's sixteen slices under them as bars
 (the one sounding lit) and the bass line under those (on the DRUMS pages, the drums).
@@ -99,7 +99,7 @@ More CHOP adds edits to the ones there; turned back, it takes them away again.
 | 1 | BRK | The break's level |
 | 2 | BASS | The 808's level |
 | 3 | PAD | The pad's level. 0: no pad |
-| 4 | ECHO | How much comes back from the echo |
+| 4 | DRUM | The [drums'](#lfo-drums) level, the same knob as on their own page. 0: no drums but the break |
 
 ### HOME a third time: ROLL
 
@@ -215,7 +215,7 @@ With no rows there is no song, and PLAY is as before. The song is kept with the 
 | 1 | TUNE | The break's pitch, -12 to +12 semitones. A slice still lasts an eighth |
 | 2 | BITS | **8** or **4**: the break as 8-bit mu-law, or as 4-bit ADPCM (grittier) |
 | 3 | CRSH | Crunch: fewer bits and a lower rate |
-| 4 | STUT | STUTTER's rate: **1/8**, **1/16**, **16T**, **1/32**, **1/64** |
+| 4 | ECHO | How much comes back from the echo. THROW and SPACE send into it |
 
 ### SEQ: TIME
 
@@ -366,8 +366,8 @@ right again, a code that opens this manual on your phone. Left goes back.
 ## MIDI
 
 **In** (USB, and the TRS MIDI IN): the clock, Start and Stop. Notes on the bass's channel (PARTS) play the bass, on
-the pad's hold its chord, and on any other play the slices (12-27 or 36-51). CC 20 up move the sound's knobs in the
-pages' order (CHOP 20, ROLL 21, GAPS 22 .. PDCK 51, then the drums', DRUM 52 .. HDEC 63); 70-73 are BEND,
+the pad's hold its chord, and on any other play the slices (12-27 or 36-51). CC 20 up move the sound's knobs in
+order (CHOP 20, ROLL 21, GAPS 22 .. PDCK 51, with ECHO 27 and STUTTER's rate 31, then the drums', DRUM 52 .. HDEC 63); 70-73 are BEND,
 MANY, FLIP and SBND, 74-81 BRKA to KEYS; CC 102-110 hold the moves (THROW to HALF) from 64 up.
 Program changes 1-8 bring in the scenes.
 
