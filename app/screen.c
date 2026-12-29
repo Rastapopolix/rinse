@@ -119,7 +119,7 @@ static int32_t c_polar(int32_t dx, int32_t dy, int32_t *d4)   /* a cell's angle,
  * turning in ACCENT: the value inverted (a box filled), never the name ---- */
 static int kn_list(uint32_t k)                          /* a choice, not an amount */
 {
-    return k == K_EDIT || k == K_BITS || k == K_RATE || k == K_HALF || k == K_KEY || k == K_MOVE || k == K_LINE || k == K_PHRS || k == K_CHORD || k == K_KY || k == K_KFOL ||
+    return k == K_EDIT || k == K_BITS || k == K_RATE || k == K_HALF || k == K_KEY || k == K_MOVE || k == K_LINE || k == K_PHRS || k == K_CHORD || k == K_KY || k == K_KFOL || (k >= K_HOLD && k <= K_KEYB) ||
            (k >= K_MO_CLOCK && k <= K_CW_WS) || k == K_BT + 3u;
 }
 static uint32_t kn_ratio(uint32_t k)                    /* how far round its dial is, 0 .. 1000 */
@@ -223,18 +223,22 @@ static void draw_chop(void)
             int32_t d, a = c_polar(x - R_X, dy, &d);
             const uint32_t sl = (uint32_t)a >> 6, in = (uint32_t)a & 63u;
             if (d < 21 * 4 || d > 52 * 4) continue;
+            const int here = head < BRK_ALL && head % BRK_SLICES == sl;
+            const uint32_t bk = here ? head / BRK_SLICES : RN.plan[sl].slice / BRK_SLICES, at = bk * BRK_SLICES + sl;   /* (each place as the break that plays there has it) */
             if (d >= 28 * 4 && d < 49 * 4) {             /* the slices */
                 const uint32_t bar = in * BRK_BARS_A_SLICE >> 6;
-                const int32_t top = 32 * 4 + 16 * 4 * rinse_break()->ring[sl * BRK_BARS_A_SLICE + bar] / 255;
+                const int32_t top = 32 * 4 + 16 * 4 * rinse_ring(at)[bar] / 255;
                 if (in < 4u || in >= 60u) continue;      /* (a gap between slices) */
-                if (sl == head) { const int now = play && (hp >> 2) + 4u >= in && (hp >> 2) < in + 4u; if (d < top || now) c_px(x, y, now ? C_HOT : INK_BRK); }
-                else if (d < top && (d < 29 * 4 + 2 || d >= top - 4 || c_fill(RN.cls[sl], x, y))) c_px(x, y, RN.keys >> sl & 1u ? INK_BRK : DIM_BRK);
+                if (here) { const int now = play && (hp >> 2) + 4u >= in && (hp >> 2) < in + 4u; if (d < top || now) c_px(x, y, now ? C_HOT : INK_BRK); }
+                else if (d < top && (d < 29 * 4 + 2 || d >= top - 4 || c_fill(RN.cls[at], x, y))) c_px(x, y, RN.keys >> sl & 1u ? INK_BRK : DIM_BRK);
             } else if (d < 26 * 4 && d >= 22 * 4) {     /* the chop: a step as it was (thin), another slice (thick), a roll (cut up), left out (nothing) */
                 const RnStep *s = &RN.plan[sl];
                 const int now = play && sl == c_at.step;
                 if (s->gap || in < 6u || in >= 58u) continue;
                 if (s->rolls > 1u && ((in - 6u) * s->rolls * 2u / 52u & 1u)) continue;
-                if (now || s->slice != sl ? 1 : d < 23 * 4 + 2) c_px(x, y, now ? C_HOT : INK_BRK);
+                if (now || s->slice % BRK_SLICES != sl ? 1 : d < 23 * 4 + 2) c_px(x, y, now ? C_HOT : INK_BRK);
+            } else if (d >= 26 * 4 && d < 28 * 4) {     /* which break: A nothing, B a dot, C two */
+                if (bk == 1u ? in >= 27u && in < 37u : bk == 2u && ((in >= 16u && in < 26u) || (in >= 38u && in < 48u))) c_px(x, y, INK_BRK);
             } else if (d >= 50 * 4 && d < 52 * 4 && RN.line != LINE_STEPS && kn[K_BASS]) {   /* the bass: its notes, each to the next or fading */
                 uint32_t i = sl, n = 0;
                 while (RN.bline[i].deg == RN_REST && n < 15u) i = (i + 15u) % 16u, n++;
@@ -242,7 +246,7 @@ static void draw_chop(void)
             }
         }
     }
-    if (head < BRK_SLICES) num(b, (int32_t)head + 1); else str_cpy(b, "-", 2);
+    if (head < BRK_ALL) { b[0] = (char)('A' + head / BRK_SLICES); num(b + (head >= BRK_SLICES), (int32_t)(head % BRK_SLICES) + 1); } else str_cpy(b, "-", 2);
     num(f, (int32_t)(rn_cpu_q8 * 100u >> 8)); str_cpy(f + str_len(f), "%", 2);
     ring_middle("CHOP", b, f, INK_BRK, DIM_BRK);
     ring_corners();
@@ -363,12 +367,13 @@ static void draw_score(void)
         const int now = play && i == c_at.step && !RN.dropped && !RN.mute_brk;
         if (!(i & 7u)) for (y = 53; y < 108; y += 2) c_px(x0 - 1, y, DIM_BRK);
         if (s->gap) { c_px(x0 + 2, 74, DIM_BRK); continue; }
+        for (k = 0; k < s->slice / BRK_SLICES; k++) { c_px(x0 + 1 + 3 * (int32_t)k, 77, INK_BRK); c_px(x0 + 2 + 3 * (int32_t)k, 77, INK_BRK); }   /* (B a dash under it, C two) */
         for (k = 0; k < 6u; k++) {
             uint32_t q = s->rolls > 1u ? k * s->rolls % 6u : k;
             int32_t h;
             const int32_t by = s->rolls > 1u ? (int32_t)(k * s->rolls / 6u) : 0, up = rn_bend_of(&RN, s), b0 = 75 - (up > 0 ? by : up < 0 ? -by : 0);   /* (a roll that bends: its hits step up or down) */
             if (s->rev) q = 5u - q;
-            h = 2 + 19 * rinse_break()->ring[s->slice * BRK_BARS_A_SLICE + q] / 255;
+            h = 2 + 19 * rinse_ring(s->slice)[q] / 255;
             for (y = b0 - h; y < b0; y++) if (y == b0 - h || c_fill(RN.cls[s->slice], x0 + (int32_t)k, y) || now) c_px(x0 + (int32_t)k, y, now ? INK_BRK : DIM_BRK);
         }
     }
