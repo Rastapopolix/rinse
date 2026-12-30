@@ -45,6 +45,7 @@ enum { K_CHOP, K_ROLLS, K_GAPS, K_EDIT, K_BREAK, K_BASS, K_PAD, K_ECHO, K_TUNE, 
        K_PRESO, K_PSOUND, K_PNOTES, K_POCT, K_PSPREAD, K_PPLAY, K_PRATE, K_PGATE, K_PSWEEP, K_PSBARS,   /* the PAD's (Soft Wax's PAD to PAD 4) */
        K_FILT, K_MAC1, K_MAC2, K_MAC3, K_MAC4,          /* PERFORM's filter; the MACROS */
        K_PSEMI, K_PGLID, K_PEVOL, K_PEBAR,              /* the PAD's semitones and EVOLVE (Soft Wax's PAD 3) */
+       K_PFALL, K_PFBAR,                                /* the PAD's fall before a drop */
        K_SOUNDS,                                        /* (from here on: the FM-1's, not the sound's) */
        K_MO_CLOCK = K_SOUNDS, K_MP_SLICE, K_MO_SCH, K_MO_MAP, K_MP_BASS, K_MP_BCH, K_MP_PAD, K_MP_PCH,
        K_CW_OUT1, K_CW_OUT2, K_CW_OUT3, K_CW_OUT4, K_CW_IN1, K_CW_IN2, K_CW_JF, K_CW_WS, K_CW_JFOCT, K_CW_WSOCT, K_MP_KIT, K_LN_MODE, K_LN_NOTE, K_LN_KCH, K_LN_SCH, K_LN_HCH, K_WHEN, K_CLR, K_SGROW, K_SGSCN, K_SGBAR, K_SONG, K_BLND, K_MMAT, K_MMSET, K_MMFROM, K_MMTO, K_FDAT, K_FDCC, K_FDSET, K_FDIN, K_X1, K_X2, K_BT, K_COUNT = K_BT + 4 };
@@ -76,7 +77,7 @@ static const struct { const char *name; uint8_t max, def; } KN[K_COUNT] = {
     {"TURN", 20, 0}, {"BILD", 3, 0}, {"HIT", 2, 0}, {"GAP", 3, 2},
     {"RESO", 20, 0}, {"SND", PS_SOUNDS - 1, 0}, {"NOTE", 3, 3}, {"OCT", 4, 2}, {"SPRD", 20, 14}, {"PLAY", PP_N - 1, 0}, {"RATE", 5, 1}, {"GATE", 20, 10}, {"SWEP", 20, 0}, {"SBAR", 3, 1},
     {"FILT", 40, 20}, {"MAC1", 40, 0}, {"MAC2", 40, 0}, {"MAC3", 40, 0}, {"MAC4", 40, 0},
-    {"SEMI", 24, 12}, {"GLID", 20, 10}, {"EVOL", 20, 0}, {"EBAR", 2, 1},
+    {"SEMI", 24, 12}, {"GLID", 20, 10}, {"EVOL", 20, 0}, {"EBAR", 2, 1}, {"FALL", 24, 0}, {"FBAR", 3, 1},
     {"CLK", 1, 0}, {"SLCE", MP_N - 1, 0}, {"CH", 15, 0}, {"MAP", 1, 0},
     {"BASS", MP_N - 1, 0}, {"CH", 15, 1}, {"PAD", MP_N - 1, 0}, {"CH", 15, 2},
     {"OUT1", CW_N - 1, 0}, {"OUT2", CW_N - 1, 0}, {"OUT3", CW_N - 1, 0}, {"OUT4", CW_N - 1, 0},
@@ -166,6 +167,8 @@ static void kn_say(uint32_t k, int32_t v, char *b)      /* a knob's value v in w
     else if (k == K_PSEMI) { if (v > 12) *b++ = '+'; num(b, v - 12); }
     else if (k == K_PGLID) { const int32_t ms = (int32_t)(1000.0f * rinse_glide_s((uint32_t)v) + 0.5f); if (!v) str_cpy(b, "FAST", 5); else if (ms < 995) { num(b, (ms + 5) / 10 * 10); str_cpy(b + str_len(b), "MS", 3); } else { num(b, ms / 1000); b += str_len(b); *b++ = '.'; num(b, ms % 1000 / 100); str_cpy(b + str_len(b), "S", 2); } }
     else if (k == K_PEBAR) { num(b, 4 << v); str_cpy(b + str_len(b), "BAR", 4); }
+    else if (k == K_PFALL) { if (!v) str_cpy(b, "OFF", 4); else num(b, -v); }
+    else if (k == K_PFBAR) { static const char *const N[4] = {"1/2", "1BAR", "2BAR", "4BAR"}; str_cpy(b, N[v & 3], 8); }
     else if (k == K_LN_MODE) { if (v >= LN_OWN) str_cpy(b, "OWN", 4); else if (v < LN_ROW) { str_cpy(b, "GM", 4); num(b + 2, v + 1); } else { num(b, v - LN_ROW + 1); str_cpy(b + str_len(b), "-", 2); num(b + str_len(b), v - LN_ROW + 3); } }
     else if (k == K_LN_NOTE) { if (v >= LN_AUTO) str_cpy(b, "AUTO", 8); else num(b, v); }
     else if (k >= K_LN_KCH && k <= K_LN_HCH) num(b, v + 1);
@@ -206,7 +209,7 @@ static void kn_apply(void)
     RN.kit_level = kn[K_KIT]; RN.kit_x = kn[K_KX]; RN.kit_y = kn[K_KY]; RN.kit_fol = kn[K_KFOL]; RN.k_kick = kn[K_KKICK]; RN.k_tune = kn[K_KTUNE]; RN.k_dec = kn[K_KDEC]; RN.k_hard = kn[K_KHARD];
     RN.k_snare = kn[K_KSNR]; RN.k_stone = kn[K_KSTONE]; RN.k_hats = kn[K_KHATS]; RN.k_hdec = kn[K_KHDEC];
     RN.preso = kn[K_PRESO]; RN.psound = kn[K_PSOUND]; RN.pnotes = kn[K_PNOTES]; RN.poct = kn[K_POCT]; RN.pspread = kn[K_PSPREAD]; RN.pplay = kn[K_PPLAY]; RN.prate = kn[K_PRATE]; RN.pgate = kn[K_PGATE]; RN.psweep = kn[K_PSWEEP]; RN.psbars = kn[K_PSBARS];
-    RN.psemi = (int8_t)((int32_t)kn[K_PSEMI] - 12); RN.pglid = kn[K_PGLID]; RN.pevol = kn[K_PEVOL]; RN.pebar = kn[K_PEBAR];
+    RN.psemi = (int8_t)((int32_t)kn[K_PSEMI] - 12); RN.pglid = kn[K_PGLID]; RN.pevol = kn[K_PEVOL]; RN.pebar = kn[K_PEBAR]; RN.pfall = kn[K_PFALL]; RN.pfbar = kn[K_PFBAR];
     RN.kit_own = (uint8_t)mp_own(kn[K_MP_KIT]);
     RN.filt = kn[K_FILT];
     RN.turn = kn[K_TURN]; RN.build = kn[K_BUILD]; RN.bd_hit = kn[K_BHIT]; RN.bd_gap = kn[K_BGAP];
@@ -310,7 +313,7 @@ static int sv_card(void) { return sv_held() && rn_page != PG_SCENE && rn_page !=
 static uint32_t page_knob(uint32_t i)                   /* PG_K's four in a row, but for these */
 {
     static const struct { uint8_t page, at, k; } OWN[] = {{PG_SCENE, 2, K_BPM}, {PG_SCENE, 3, K_KEY}, {PG_MIX, 3, K_KIT}, {PG_SOUND, 3, K_ECHO}, {PG_PAD, 2, K_PRESO}, {PG_PAD, 3, K_SWELL},
-        {PG_PAD3, 3, K_PDUCK}, {PG_PAD4, 2, K_X1}, {PG_PAD4, 3, K_X1}, {PG_LANES, 3, K_X1}, {PG_LANE2, 3, K_X1}, {PG_PERF, 1, K_KEYB}, {PG_PERF, 2, K_FILT}, {PG_PERF, 3, K_ECHO}};
+        {PG_PAD3, 3, K_PDUCK}, {PG_PAD4, 2, K_PFALL}, {PG_PAD4, 3, K_PFBAR}, {PG_LANES, 3, K_X1}, {PG_LANE2, 3, K_X1}, {PG_PERF, 1, K_KEYB}, {PG_PERF, 2, K_FILT}, {PG_PERF, 3, K_ECHO}};
     uint32_t n;
     if (!i && RN.h_stutter) return K_RATE;
     for (n = 0; n < sizeof OWN / sizeof *OWN; n++) if (OWN[n].page == rn_page && OWN[n].at == i) return OWN[n].k;

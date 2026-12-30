@@ -123,6 +123,24 @@ int main(int argc, char **argv)
         while (rows < 5 && guard++ < 400000) { block(); if (RN.bars == was) continue; was = RN.bars; if (sg_now == 0) builds += RN.bd_len; if (sg_now == 0 && RN.bars == 8) { turns += RN.tn_len == 8; if (rows++) same &= !memcmp(a, RN.tn, sizeof a); memcpy(a, RN.tn, sizeof a); } }
         ok(!builds && turns == rows && rows == 5, "into a quieter scene: a turn, no build"); ok(same, "LOCK: the same turn each time"); press(BTN_PLAY); run(300); }
       kn[K_TURN] = 8; kn[K_BUILD] = 2; turn(0, 0); rn_page = PG_TURN; run(200); shot("turns"); kn[K_TURN] = 0; kn[K_BUILD] = 0; run(4000); }
+    /* FALL (Theo 2026-12-31): the pad down FALL semitones over FBAR before a fuller scene, back on the drop; not before a quieter one */
+    { static const float LN[4] = {0.5f, 1, 2, 4};
+      for (int fb = 0; fb < 4; fb++) for (int g = 0; g < 3; g += 2) for (int h = 0; h < 2; h++) {
+        for (int i = 0; i < K_SOUNDS; i++) if (!sc_tunes(i)) kn[i] = KN[i].def;
+        for (int i = 0; i < 16; i++) sg_row[i] = 0;
+        RN.mute_brk = RN.mute_bass = 0; kn[K_EDIT] = 4; kn[K_PAD] = 14; kn[K_PFALL] = 12; kn[K_PFBAR] = fb; kn[K_BUILD] = g ? 2 : 0; kn[K_BGAP] = g; kn[K_HALF] = h;
+        kn[K_BREAK] = 0; kn[K_BASS] = 4; kn[K_KIT] = 0; kn_apply(); sc_pack(sc_slot(0)); kn[K_BREAK] = 16; kn[K_BASS] = 14; kn[K_KIT] = 12; kn_apply(); sc_pack(sc_slot(1)); sc_q = 0;
+        sg_row[0] = 1 | 3 << 4; sg_row[1] = 2 | 2 << 4; kn[K_SONG] = 1; sg_from = 0; press(BTN_PLAY);
+        float low = 0, from = 0, was = 0, end = 0, jump = 0, start_ = 0; int up = 0, wrong = 0, seen = 0; long guard = 0;
+        while (sg_now == 0 && guard++ < 400000) { was = RN.pad.fall; from = RN.bars - 1 + (RN.step % 8 + RN.q8 / (float)(RN.f16 * 2u * (h ? 2 : 1))) / 8; block(); if (sg_now) break; const float f = RN.pad.fall;
+          if (f < 0 && !seen) { seen = 1; start_ = from; } if (f > was + 1e-4f) up++; if (was - f > jump) jump = was - f; if (f < low) low = f; end = f; }
+        while (sg_now == 1 && RN.bars < 4 && guard++ < 800000) { wrong += RN.pad.fall != 0; block(); }
+        press(BTN_PLAY); run(300);
+        const float gap = g ? (h ? 0.125f : 0.25f) : 0, want = 8 - LN[fb] - gap;
+        if (start_ - want > 0.05f || want - start_ > 0.05f || low > -11.7f || end > low + 0.01f || up || wrong || jump > 0.3f) { printf("  FBAR %d GAP %d HALF %d: from %.2f (%.2f), to %.2f, last %.2f, up %d, after %d, step %.2f\n", fb, g, h, start_, want, low, end, up, wrong, jump); ok(0, "a fall"); } else ok(1, ""); }
+      sg_row[0] = 2 | 2 << 4; sg_row[1] = 1 | 2 << 4; for (int i = 0; i < 2; i++) { sc_slot(i)[SC_KN + K_HALF] = 0; } sg_from = 0; int bad_ = 0; long guard = 0; press(BTN_PLAY); while (sg_now == 0 && guard++ < 300000) { bad_ += RN.pad.fall != 0; block(); } ok(!bad_ && sg_now == 1, "into a quieter scene: no fall"); press(BTN_PLAY); run(300);
+      /* by hand, late: a shorter fall, all of it */
+      kn[K_SONG] = 0; kn[K_WHEN] = 0; key(0); kn[K_PFBAR] = 3; press(BTN_PLAY); while (!(RN.bars == 2 && RN.step % 8 == 3)) block(); rn_page = PG_SCENE; key(1); float low = 0; while (sc_now == 1) { if (RN.pad.fall < low) low = RN.pad.fall; block(); } ok(low < -11.5f, "by hand, in the bar before: a shorter fall, all of it"); press(BTN_PLAY); run(300); rn_page = PG_PAD4; kn[K_PFALL] = 12; run(200); shot("fall"); kn[K_SONG] = 1; run(4000); }
     /* the MACROS and the mutes of a break go with the scene, FADERS with the FM-1; both kept at power-off; a scene from before them */
     { rn_page = PG_SCENE; key(0); mc[1][2].to = K_TUNE + 1; mc[1][2].a = 3; mc[1][2].b = 21; kn[K_MAC2] = 7; mc_seen(); RN.mute3 = 9; run(40); keep(0); run(1500); mc[1][2].to = 0; RN.mute3 = 0; key(1); ok(!RN.mute3 && kn[K_MAC2] == 0, "another scene: its own"); 
       const int tune = kn[K_TUNE]; key(0); ok(mc[1][2].to == K_TUNE + 1 && mc[1][2].b == 21 && RN.mute3 == 9 && kn[K_MAC2] == 7, "a scene's macros and mutes"); run(100); ok(kn[K_TUNE] == tune, "  and bringing it in turns nothing");

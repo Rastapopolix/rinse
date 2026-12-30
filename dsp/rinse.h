@@ -92,6 +92,7 @@ typedef struct {
     volatile uint8_t preso, psound, pnotes, poct, pspread, pplay, prate, pgate, psweep, psbars;   /* its resonance, 0 .. 20; PS_*; notes - 1; octaves + 2; 0 .. 20; PP_*; how often it opens (PP_16) and how long; the sweep's reach, 0 .. 20, and 1 << bars */
     volatile int8_t psemi;                              /* the whole pad this many semitones off, out of the key too */
     volatile uint8_t pglid, pevol, pebar;               /* how slowly it slides there, 0 .. 20 (0 at once); EVOLVE 0 .. 20; its phrase, 4 << 0 .. 2 bars */
+    volatile uint8_t pfall, pfbar;                      /* FALL: semitones down before a fuller scene, 0 .. 24 (0: none), over 1/2, 1, 2 or 4 bars */
     volatile uint8_t kit_own;                           /* 0: the drums play elsewhere */
     volatile uint8_t kit_level, kit_x, kit_y, kit_fol;  /* the drums: 0 .. 20 (FOLLOW: KIT_*) */
     volatile uint8_t k_kick, k_tune, k_dec, k_hard, k_snare, k_stone, k_hats, k_hdec;     /* 0 .. 20 */
@@ -123,6 +124,7 @@ typedef struct {
     uint8_t tn_len, bd_len, bd_at, bd_lvl, bd_sl[2];     /* a build: its bars (0: none), the one now, the break's level to come, its kick and its snare */
     uint8_t bd_left, bd_part, bd_last, bd_out, hush;     /* 32nds left; quarters, 8ths, 16ths; the silence's; begun; now */
     int32_t bd_tick; float bd_pat, bd_bass;              /* played last; the chop's and the bass's levels under it */
+    uint8_t fl_left; float fl_span;                     /* FALL: bars to the fuller scene, this one too (0: none known); how long this fall is, bars (0: not begun) */
     uint32_t seed, bars;                /* bars: counted since PLAY */
     uint32_t q8, step, hit, hits;       /* into the step (frames, Q8); the step; its roll hits played, and in all */
     uint32_t key_q8[16], keys_was;

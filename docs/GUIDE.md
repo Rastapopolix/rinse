@@ -420,6 +420,14 @@ A white key on any PAD page sets the chord's root: a degree of KEY's scale. The 
 | --- | --- | --- |
 | 1 | SWEP | How far the cutoff opens from where CUT is, and back. 0: still |
 | 2 | SBAR | How long one sweep takes: 1, 2, 4 or 8 bars |
+| 3 | FALL | How far the pad's pitch slides down just before a drop: **OFF**, or 1 to 24 semitones |
+| 4 | FBAR | How long the slide takes: **1/2** a bar, **1BAR**, **2BAR** or **4BAR** |
+
+**The fall** is for the end of a breakdown: the whole chord sinks, slowly at first, and on the drop the pad is back in key at
+once. As a [build](#edit-again-turns), it comes only before a scene that is **fuller** than the one playing: in a
+[song](#edit-again-song) it always knows, and by hand press the scene's key early enough. If BILD leaves a GAP, the pad is at
+the bottom as the silence starts. Set it in the scene that leads to the drop. It is Rinse's own pad that falls: its notes over
+MIDI, and on Just Friends and W/, stay where they are.
 
 ### ENV a fifth time: EVOLVE
 
@@ -532,7 +540,7 @@ sixteen slices. Left goes back.
 **In** (USB, and the TRS MIDI IN): the clock, Start and Stop. Notes on the bass's channel (PARTS) play the bass, on
 the pad's hold its chord, and on any other play the slices (12-27 or 36-51). A CC with a link on [FADERS](#glo-faders) moves that: 32-47 at power-on. The others from CC 20 up move the sound's knobs in
 order (CHOP 20, ROLL 21, GAPS 22 .. PDCK 51, with ECHO 27 and STUTTER's rate 31, then the drums', DRUM 52 .. HDEC 63); 70-73 are BEND,
-MANY, FLIP and SBND, 74-81 BRKA to KEYS, 82-85 TURN to GAP, 86-95 the pad's RESO, SND, NOTE, OCT, SPRD, PLAY, RATE, GATE, SWEP and SBAR, 96 FILT, 97-100 MAC1 to MAC4, 101 SEMI; CC 102-110 hold the moves (THROW to HALF) from 64 up; 111-113 are GLID, EVOL and EBAR.
+MANY, FLIP and SBND, 74-81 BRKA to KEYS, 82-85 TURN to GAP, 86-95 the pad's RESO, SND, NOTE, OCT, SPRD, PLAY, RATE, GATE, SWEP and SBAR, 96 FILT, 97-100 MAC1 to MAC4, 101 SEMI; CC 102-110 hold the moves (THROW to HALF) from 64 up; 111-115 are GLID, EVOL, EBAR, FALL and FBAR.
 Program changes 1-8 bring in the scenes.
 
 **Out**: the clock if CLK is on, and the slices, bass and pad each where MIDI and PARTS send them.

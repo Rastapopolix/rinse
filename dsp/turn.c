@@ -37,6 +37,8 @@ static void tn_bar(Rinse *r)                            /* a bar's top, after rn
     uint32_t lift = 0, i, n = 0;
     const uint32_t left = ev_ahead(r, &lift);           /* bars to the next scene, this one too (0: not known); lift: its break's level + 1 if it is fuller */
     r->tn_len = r->bd_len = r->hush = 0; r->bd_left = 0;
+    r->fl_left = (uint8_t)(lift ? left > 255u ? 255u : left : 0u);
+    if (!lift || b == 1u) r->fl_span = 0.0f;            /* (a scene has just come in: this fall is over) */
     if (left && lift && r->build) {
         uint32_t len = 1u << (r->build - 1u);
         while (len > b + left - 1u) len >>= 1;          /* (a row shorter than its build) */
@@ -119,5 +121,30 @@ static RN_HOT void bd_clock(Rinse *r)                   /* the clock's part of a
         if (r->dropped) return;
         if (snare) kit_snare(r, 0.45f + 0.5f * x); else kit_kick(r, 0.5f + 0.5f * x);
         ev_slice(r->bd_sl[snare], 0.5f + 0.5f * x);
+    }
+}
+/* FALL (Theo 2026-12-31: "a pitch-down glide option for a pad in the bar before a drop"): over the last 1/2 to 4 bars before
+ * a fuller scene (as a BUILD: ev_ahead) the pad slides down, slowly at first, and is at the bottom as the drop comes, or as
+ * GAP's silence does; on the drop it is back in key at once. A scene asked for late: a shorter fall, all of it */
+static void fl_ask(Rinse *r)                            /* a step inside a bar: a fuller scene just asked for by hand */
+{
+    uint32_t lift = 0;
+    const uint32_t left = r->pfall && !r->fl_left ? ev_ahead(r, &lift) : 0u;
+    if (lift) r->fl_left = (uint8_t)(left > 255u ? 255u : left);
+}
+static void fl_clock(Rinse *r)
+{
+    static const float LEN[4] = {0.5f, 1.0f, 2.0f, 4.0f};
+    if (!r->play) { if (!pad_n(&r->pad) || r->pkeys) { r->pad.fall = 0.0f; r->fl_span = 0.0f; } return; }   /* (stopped: it fades where it is) */
+    if (!r->pfall || !r->fl_left || !r->bars) { r->pad.fall = 0.0f; r->fl_span = 0.0f; return; }
+    {
+        const uint32_t len = rn_len(r), q = r->q8 < len ? r->q8 : len;
+        static const float GAP[4] = {0.0f, 0.125f, 0.25f, 0.5f};
+        const float gap = !r->build ? 0.0f : len > r->f16 * 2u ? 0.5f * GAP[r->bd_gap & 3u] : GAP[r->bd_gap & 3u];   /* (the silence to come, before its build has begun too) */
+        const float left = (float)r->fl_left - ((float)(r->step % 8u) + (float)q / (float)len) * 0.125f - gap;
+        float x;
+        if (r->fl_span <= 0.0f) { if (left > LEN[r->pfbar & 3u]) { r->pad.fall = 0.0f; return; } r->fl_span = left > 0.05f ? left : 0.05f; }
+        x = rn_clamp(1.0f - left / r->fl_span, 0.0f, 1.0f);
+        r->pad.fall = -(float)r->pfall * x * (0.4f + 0.6f * x);
     }
 }

@@ -314,7 +314,7 @@ void rinse_init(Rinse *r, const uint8_t *data, int16_t *echo_mem)
     kit_init(&r->kit);
     r->bend = 6; r->bend_many = 8;
     r->kit_x = 8; r->kit_y = 4;  r->k_kick = 16; r->k_tune = 8; r->k_dec = 9; r->k_hard = 9; r->k_stone = 10; r->k_hdec = 5;
-    r->pnotes = 3; r->poct = 2; r->pspread = 14; r->prate = 1; r->pgate = 10; r->psbars = 1; r->pp_at = -1; r->kit_own = 1; r->filt = 20;
+    r->pnotes = 3; r->poct = 2; r->pspread = 14; r->prate = 1; r->pgate = 10; r->psbars = 1; r->pp_at = -1; r->kit_own = 1; r->filt = 20; r->pfbar = 1;
     r->pad.send = 0.3f; r->pad.spread = 0.7f; r->pad.keep_len = 0x7FFFFFFF;
     r->brk_own = r->bass_own = r->pad_own = 1; r->bass_level = 12; r->line = LINE_LONG; r->decay = 13; r->slide = 8; r->punch = 8; r->drive = 6;
     r->btone = 8; r->wander = 10; r->density = 10; r->accent = 8; r->phrase = 1; r->bt_at = -1; r->b.vel = 1.0f;
@@ -450,7 +450,7 @@ static RN_HOT void rn_steps(Rinse *r)                   /* STEPS: the places the
 static RN_HOT void rn_step_on(Rinse *r)
 {
     r->step = (r->step + 1u) % RN_STEPS;
-    if (r->step % 8u == 0u) { const int e = ev_scene(r); if (e == 2) { r->play = 0; r->step = RN_STEPS - 1u; return; } if (e) r->step = 0; rn_bar(r); tn_bar(r); }
+    if (r->step % 8u == 0u) { const int e = ev_scene(r); if (e == 2) { r->play = 0; r->step = RN_STEPS - 1u; return; } if (e) r->step = 0; rn_bar(r); tn_bar(r); } else fl_ask(r);
     bd_where(r);
     r->hit = 0; r->hits = rinse_step(r, r->step)->rolls;
     rn_hit(r);
@@ -657,7 +657,7 @@ RN_HOT void rinse_block(Rinse *r, float *L, float *R)
     if (r->poct != r->oct_was) { r->oct_was = r->poct; r->oct_go = 1; }
     if (r->oct_go && fm_fabsf(r->pad.shift - r->pad.sh) < 0.01f) r->oct_go = 0;
     r->pad.glide = r->oct_go ? 0.0f : rinse_glide_s(r->pglid);                  /* (GLIDE is the semitones') */
-    rn_pad_clock(r);
+    fl_clock(r); rn_pad_clock(r);
     pad_block(&r->pad, pl, pr, ps, RN_BLOCK);
     r->pgain += ((r->dropped || r->hush ? 0.0f : 1.0f) - r->pgain) * 0.05f;
     float er = (float)r->echo * (1.0f / 16.0f), sp = r->h_space ? 0.7f : 0.0f;

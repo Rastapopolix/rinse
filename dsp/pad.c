@@ -191,7 +191,7 @@ SW_HOT void pad_block(Pad *p, float *L, float *R, float *rv, int n)
     for (k = 0; k < PAD_V; k++) {                         /* each saw's step this block (half rate) */
         PadVoice *v = &p->v[k];
         if (v->gate <= 0.0f && v->env <= 0.0f) continue;
-        float f = mtof(v->note + p->sh);
+        float f = mtof(v->note + p->sh + p->fall);
         v->inc[0] = f * fm_exp2f(dc * (1.0f / 12.0f)) * (1.0f / DR);
         v->inc[1] = f * fm_exp2f(-dc * (1.0f / 12.0f)) * (1.0f / DR);
         if (snd != PS_SAW) {                              /* (once a block: slow enough) */
