@@ -35,6 +35,7 @@ installs Rinse with it ([Your own breaks](#your-own-breaks)).
 | **KNOB 1-4** | The page's four settings, top left to bottom right |
 | **HOME, SEL, EDIT, FX, SEQ, ARP, LFO, ENV, GLO** | Their pages, where you left them; pressed again, the next of theirs. HOME always opens CHOP |
 | **REC** | On the BASS pages: record the white keys into the bass steps |
+| **SAVE** | Tapped: opens [SCENES](#edit-scenes), where SAVE + one of the first eight white keys keeps your sound. Held: what it does here. It blinks while a scene kept during PLAY waits for you to stop, when it is written |
 | **SAVE** + a white key | What that slice starts with: KICK, SNARE or HAT (the chopper swaps like for like). On SCENES: keeps a scene |
 | **SAVE + SEQ** | USB HOST on or off |
 | **SAVE + GLO** | NIGHT or DAY: black, or dark inks on paper for a bright room |

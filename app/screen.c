@@ -799,7 +799,7 @@ static void draw_half(int32_t oy)
     else { c_ink = INK_BRK; c_dim = DIM_BRK; }
     if (!boot_done && !c_oy) { boot_t = fm1_ms - boot_ms; boot_done = boot_t >= BOOT_END; }   /* (both halves the same moment) */
     if (!boot_done && boot_t < BOOT_TURN) draw_boot(boot_t);
-    else if (h_show()) draw_help();
+    else if (h_show() || sv_card()) draw_help();
 #if RN_STRIPS
     else if (rn_page == PG_ABOUT) draw_about(); else draw_page();   /* (CHOP and BSTEP too: strips) */
 #else
