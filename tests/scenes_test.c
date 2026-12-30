@@ -65,10 +65,10 @@ int main(int argc, char **argv)
       rn_page = PG_SCENE; keep(3); ok(!sc_has(3) && sc_asking(), "  it asks"); shot("scenes_ask"); run(5000); ok(erases == e && nor[0xF9000u] == 'R' && nor[0xF9001u] == 'L', "  no answer: untouched"); keep(3); keep(3); run(700); ok(sc_has(3) && erases == e + 1 && sc_there == SC_OURS, "  the same again: Rinse's now"); }
     /* SAVE by itself (Theo 2026-12-31): tapped, SCENES, from any page; held, what it does; used with a key, neither */
     { memset(nor + 0xF9000u, 0xFF, 4096); power(); int bad_ = 0;
-      for (int p = 0; p < PAGES; p++) { rn_page = p; press(BTN_SAVE); bad_ += rn_page != PG_SCENE; } ok(!bad_, "SAVE tapped: SCENES, from every page"); ok(!strcmp(rn_said, "SAVE + KEY 1-8"), "  and it says how"); shot("save_tap");
+      for (int p = 0; p < PAGES; p++) { rn_page = p; press(BTN_SAVE); bad_ += rn_page != PG_SCENE; } ok(!bad_, "SAVE tapped: SCENES, from every page"); ok(!strcmp(rn_said, "SAVE+1-8"), "  and it says how"); shot("save_tap");
       rn_page = PG_CHOP; fm1_in.buttons |= 1u << BTN_SAVE; fm1_in.pressed |= 1u << BTN_SAVE; run(700); ok(sv_card() && !strcmp(h_card(h_id).name, "SAVE"), "held: its card"); shot("save_held"); fm1_in.buttons = 0; run(60); ok(rn_page == PG_CHOP && !sv_card(), "  let go: the page as it was");
       fm1_in.buttons |= 1u << BTN_SAVE; run(40); key(0); fm1_in.buttons = 0; run(40); ok(rn_page == PG_CHOP, "with a key: not a tap");
-      rn_page = PG_SCENE; fm1_in.buttons |= 1u << BTN_SAVE; run(700); ok(!sv_card() && !strcmp(rn_said, "KEYS 1-8 KEEP"), "held on SCENES: the scenes stay in sight"); shot("save_scenes"); key(5); fm1_in.buttons = 0; run(60); ok(sc_has(5) && rn_page == PG_SCENE, "  a key keeps it"); run(1500); }
+      rn_page = PG_SCENE; fm1_in.buttons |= 1u << BTN_SAVE; run(700); ok(!sv_card() && !strcmp(rn_said, "KEY 1-8"), "held on SCENES: the scenes stay in sight"); shot("save_scenes"); key(5); fm1_in.buttons = 0; run(60); ok(sc_has(5) && rn_page == PG_SCENE, "  a key keeps it"); run(1500); }
     /* SONG */
     { static const int SQ[5] = {1, 2, 1, 5, 3}, LN[5] = {2, 1, 4, 1, 2};   /* (5 is empty: passed over) */
       memset(nor + 0xF9000u, 0xFF, 4096); power(); rn_page = PG_SCENE; kn[K_BPM] = 160;

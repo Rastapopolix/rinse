@@ -521,7 +521,7 @@ All OFF at power-on, so crow's own script plays on until you set one.
 
 ### GLO: ABOUT
 
-The last page: which build this is, the audio's load and the credits. KNOB 1 right shows a code that opens this manual on
+The last page: which build this is, the audio's load and the credits. KNOB 1 right, or SELECT turned on, shows a code that opens this manual on
 your phone; right again, the maker's mark, a herdboy riding an ox home and playing his flute, cut into the break's
 sixteen slices. Left goes back.
 
