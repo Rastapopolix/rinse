@@ -303,6 +303,10 @@ static uint8_t h_on, h_id; static uint32_t h_ms;        /* OCT+ held (help.c): d
 #define H_WAIT 400u
 static int h_show(void) { return h_on && (h_id || fm1_ms - h_ms >= H_WAIT); }
 
+static uint8_t sv_on, sv_used; static uint32_t sv_ms;   /* SAVE down; used with something; since when (as Soft Wax's: tapped, where sounds are kept; held, what it does) */
+static int sv_held(void) { return sv_on && !sv_used && fm1_ms - sv_ms >= H_WAIT; }
+static int sv_card(void) { return sv_held() && rn_page != PG_SCENE && rn_page != PG_PERF && rn_page != PG_FADERS; }   /* (those keep their page in sight: a word at the top) */
+
 static uint32_t page_knob(uint32_t i)                   /* PG_K's four in a row, but for these */
 {
     static const struct { uint8_t page, at, k; } OWN[] = {{PG_SCENE, 2, K_BPM}, {PG_SCENE, 3, K_KEY}, {PG_MIX, 3, K_KIT}, {PG_SOUND, 3, K_ECHO}, {PG_PAD, 2, K_PRESO}, {PG_PAD, 3, K_SWELL},
@@ -405,7 +409,8 @@ static void app_frame(uint32_t m)
     {
         const uint32_t g = page_group();
         int32_t t = pn_take(0, fm1_enc_take(0)), p = (int32_t)rn_page + t, a = PGB[g].first, z = a + PGB[g].n - 1;
-        if (t) page_to((uint32_t)(p < a ? a : p > z ? z : p));   /* SELECT: this button's pages, no further */
+        if (t && rn_page == PG_ABOUT && (t > 0 || ab_words)) ab_turn(0, t);   /* (on ABOUT, on through its screens and back, as KNOB 1: Theo 2026-12-31) */
+        else if (t) page_to((uint32_t)(p < a ? a : p > z ? z : p));   /* SELECT: this button's pages, no further */
         hand |= (uint32_t)t;
         t = pn_take(1, fm1_enc_take(1));                /* ALGORITHM: the next chop, the one before */
         hand |= (uint32_t)t;
@@ -430,9 +435,20 @@ static void app_frame(uint32_t m)
         }
     }
     for (k = 0; k < K_SOUNDS; k++) if (ctl_knob[k]) { uint32_t v = ctl_knob[k] - 1u; ctl_knob[k] = 0; kn[k] = (uint8_t)((v * KN[k].max + 63u) / 127u); }
+    if (save) {
+        if (!sv_on) { sv_on = 1; sv_used = 0; sv_ms = fm1_ms; }
+        if ((hand & ~(1u << BTN_SAVE)) || fm1_in.buttons & 3u || fd_new) sv_used = 1;   /* (fd_new: a fader learnt) */
+        if (sv_card()) h_id = (uint8_t)(H_OF_BTN + BTN_SAVE);
+        else if (sv_held()) say(rn_page == PG_SCENE ? "KEY 1-8" : rn_page == PG_PERF ? "KEY 9-16" : "MOVE ONE");
+    } else if (sv_on) {
+        const int tap = !sv_used && fm1_ms - sv_ms < H_WAIT;
+        sv_on = 0; h_id = 0;
+        if (tap) { page_to(PG_SCENE); say("SAVE+1-8"); }   /* (Theo 2026-12-31: SAVE alone did nothing) */
+    }
     mc_run(); fd_learn(save);
     kn_apply();
-    fm1_led_key(BTN_PLAY, RN.play); fm1_led_key(BTN_REC, bt_arm); lights_glow(1);
+    fm1_led_key(BTN_PLAY, RN.play); fm1_led_key(BTN_REC, bt_arm); fm1_led_key(BTN_SAVE, save || (sc_dirty & 1u && fm1_ms >> 8 & 1u));   /* (blinking: a scene kept while playing, not in the flash till the stop) */
+    lights_glow(1);
     for (i = 0; i < 9u; i++) fm1_led_key(PGB[i].btn, rn_page >= PGB[i].first && rn_page < (uint32_t)PGB[i].first + PGB[i].n);
     for (k = 0, w = 0, bk = 0; k < 27u; k++) {          /* the slice sounding lit; a held move, a mute */
         int on;

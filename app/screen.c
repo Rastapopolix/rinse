@@ -729,7 +729,7 @@ static void draw_about_usb(void)
 {
     char b[25];
     int32_t i, n = (int32_t)ab_usb_lines();
-    const char *f = n > AB_ROWS ? "KNOB 2 SCROLLS" : "KNOB 1 > MANUAL";
+    const char *f = n > AB_ROWS ? "KNOB 2 SCROLLS" : "SELECT > MANUAL";
     ab_usb_turn(0, AB_ROWS);
     c_text(1, 1, "USB HOST", 1, INK_BRK);
     for (i = 0; i < 120; i++) { c_px(i, 9, INK_BRK); c_px(i, 109, INK_BRK); }
@@ -743,9 +743,9 @@ static void draw_about(void)
     static const char *const BY[] = {"BY THEO DAINIS", "ON TESSERA'S", "PLATFORM, FROM", "MELODEE, FELUCCA", "AND FM1-BASE"};
     char b[16];
     int32_t x, y, i;
-    const char *next = "KNOB 1 > MANUAL";
+    const char *next = "SELECT > MANUAL";
 #if MELODEE_USB_HOST
-    if (uh.on) next = "KNOB 1 > USB HOST"; else if (ab_words == AB_USB) ab_words = AB_WORDS;
+    if (uh.on) next = "SELECT > USB HOST"; else if (ab_words == AB_USB) ab_words = AB_WORDS;
     if (ab_words == AB_USB) { draw_about_usb(); return; }
 #endif
     if (ab_words == AB_CODE) {                               /* dark on light, night or day: six pixels a module, four modules clear round it */
@@ -799,7 +799,7 @@ static void draw_half(int32_t oy)
     else { c_ink = INK_BRK; c_dim = DIM_BRK; }
     if (!boot_done && !c_oy) { boot_t = fm1_ms - boot_ms; boot_done = boot_t >= BOOT_END; }   /* (both halves the same moment) */
     if (!boot_done && boot_t < BOOT_TURN) draw_boot(boot_t);
-    else if (h_show()) draw_help();
+    else if (h_show() || sv_card()) draw_help();
 #if RN_STRIPS
     else if (rn_page == PG_ABOUT) draw_about(); else draw_page();   /* (CHOP and BSTEP too: strips) */
 #else

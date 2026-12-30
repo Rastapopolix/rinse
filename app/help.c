@@ -109,7 +109,7 @@ static const RnCard H_BTN[14] = {                       /* by its raw number */
     {"FX", "THE BREAK'S SOUND. AGAIN: PERFORM, THE MACROS, AND WHAT THEY TURN."}, {"SEL", "THE THREE BREAKS. AGAIN, WHICH THE KICKS, SNARES AND HATS COME FROM."}, {"ENV", "THE PAD. AGAIN: ITS VOICE, ITS PULSE, ITS SWEEP."}, {"LFO", "THE DRUMS. WITH SAVE HELD: HOW BRIGHT THE BUTTONS ARE THAT AREN'T LIT, AND THE KEYS TOO."}, {"EDIT", "THE SCENES: EIGHT PARTS OF A TUNE. AGAIN, THE SONG, THEN ITS TURNS AND BUILDS."},
     {"GLO", "MIDI, CROW, AND ABOUT. PRESS AGAIN FOR THE NEXT PAGE. WITH SAVE HELD: DAY OR NIGHT."},
     {"HOME", "THE CHOP. AGAIN, THE LEVELS, THEN THE ROLLS' PITCH."},
-    {"SAVE", "HELD, WITH A WHITE KEY: WHAT THAT SLICE IS. OCT-: UNDO. OCT+: COLOURS. GLO: DAY. LFO: LIGHTS. SEQ: USB HOST. ON SCENES, A KEY KEEPS ONE."},
+    {"SAVE", "TAPPED: SCENES. THERE, SAVE + A KEY KEEPS YOUR SOUND. HERE, + A KEY: WHAT ITS SLICE IS. OCT-: UNDO. OCT+: COLOURS. GLO: DAY. LFO: LIGHTS. SEQ: HOST."},
     {"ARP", "THE BASS. PRESS AGAIN FOR ITS NEXT PAGE: THE LINE, THE 808, ITS TONE, YOUR STEPS."},
     {"SEQ", "TEMPO AND KEY. WITH SAVE HELD: THE USB HOST, ON OR OFF."}, {"PLAY", "START AND STOP. IT STARTS FROM THE FIRST SLICE."},
     {"REC", "ON THE BASS PAGES: YOUR KEYS INTO THE BASS STEPS, IN TIME. ON SONG: ONE MORE ROW."}};
@@ -160,7 +160,7 @@ static void draw_help(void)
     uint32_t i, n;
     int over;
     n = h_wrap(c.says, w, &over);
-    c_tag(2, 1, c.name, c_ink); c_text(C_N - 1 - c_tw("OCT+"), 1, "OCT+", 1, c_dim);
+    c_tag(2, 1, c.name, c_ink); { const char *t = sv_on ? "HELD" : "OCT+"; c_text(C_N - 1 - c_tw(t), 1, t, 1, c_dim); }
     c_box(0, 9, C_N, 1, c_ink); c_box(0, 109, C_N, 1, c_ink);
     for (i = 0; i < n; i++) c_text(3, 14 + 10 * (int32_t)i, w[i], 1, c_ink);
     c_text(3, 112, h_id ? "LET GO TO GO BACK" : "TOUCH A CONTROL", 1, c_dim);

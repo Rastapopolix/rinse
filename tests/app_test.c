@@ -210,6 +210,8 @@ enum { PINK_ = 0xD6FA, HOT_ = 0x9EF7, DIM_PINK_ = 0xCEA9 };    /* (as the canvas
       ok(good, "LIGHTS: SAVE + LFO, the buttons, then the keys too; the page stays"); }
     ok(!writes, "nothing written to the flash");
     /* USB HOST on: its scan between the words and the code (Theo, 29 Dec: the port's state on every firmware) */
+    { page_to(PG_CROW3); turn(0, 1); ok(rn_page == PG_ABOUT && ab_words == AB_WORDS, "SELECT: from CROW 3 to ABOUT"); turn(0, 1); ok(ab_words == AB_CODE, "  on: the code"); turn(0, 1); turn(0, 1); ok(ab_words == AB_MARK, "  the mark, and no further");
+      turn(0, -1); turn(0, -1); ok(rn_page == PG_ABOUT && ab_words == AB_WORDS, "  back: the words"); turn(0, -1); ok(rn_page == PG_CROW3, "  then CROW 3"); }
     { char l[25]; rn_page = PG_ABOUT; ab_words = AB_WORDS; uh.on = 1; turn(2, 1); ok(ab_words == AB_USB, "ABOUT, the host on: KNOB 1 to USB HOST's scan");
       ok(ab_usb_line(0, l) && !strcmp(l, "NOTHING FOUND"), "  nothing plugged in");
       memcpy(uh_d[0].name, "EP-40 RIDDIM", 13); uh_d[0].addr = 1; uh_dg.root = UH_R_HUB; uh_dg.root_cls = 9; uh_dg.ports[0] = uh_dg.nbr[0] = 4; for (int i = 0; i < 4; i++) { uh_dg.res[0][i] = i ? UH_R_EMPTY : UH_R_MIDI; uh_dg.st[0][i] = 0x103; } uh_dg.ports[1] = uh_dg.nbr[1] = 4; for (int i = 0; i < 4; i++) uh_dg.res[1][i] = UH_R_EMPTY; run(120); ok(ab_usb_line(0, l) && !strcmp(l, "1 EP-40 RIDDIM"), "  a device: its name first"); shot("about-usb");
