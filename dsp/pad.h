@@ -32,6 +32,7 @@ typedef struct {
     float reso;                                           /* its resonance: 0 none .. 1 (Q 7) */
     float tn, rs;                                         /* both as they are now (no zipper) */
     float shift;                                          /* OCTAVE and PITCH, semitones: where it glides to */
+    float fall;                                           /* semitones on top, at once, its own voices only (Rinse's FALL: the notes that go out don't move) */
     float glide;                                          /* GLIDE: seconds to get there (0: ~50 ms, as before) */
     float spread;                                         /* SPREAD: 0 mono .. 1 wide (0.4: as before) */
     float swell;                                          /* the swell in, seconds (out: half as long again) */
