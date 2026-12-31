@@ -283,12 +283,22 @@ img.pix { display: block; width: 480px; max-width: 100%; height: auto; margin: 2
 <tr><th>Knob</th><th>Setting</th><th>What it does</th></tr>
 <tr><td>1</td><td>BSND</td><td><b>808</b> or <b>REESE</b></td></tr>
 <tr><td>2</td><td>DETN</td><td>How far apart the saws are. A little: slow and wide. A lot: fast and sour</td></tr>
-<tr><td>3</td><td>SWIM</td><td>How far its filter moves by itself, round where TONE is. 0: still</td></tr>
+<tr><td>3</td><td>SWIM</td><td>How far its filter moves by itself, round where TONE is. 0: still. The next page has how fast</td></tr>
 <tr><td>4</td><td>SUB</td><td>The clean low note under it, always in the middle. 0: the saws alone</td></tr></table></div>
 <p>DETN, SWIM and SUB do nothing on 808. The knobs on 808 and TONE shape the reese as well, a few of them differently:</p>
 <ul><li><b>DEC</b> goes from plucked to as good as endless, while the note is held.</li><li><b>PNCH</b> is a much smaller drop.</li><li><b>DRIV</b> drives the saws and leaves the low note clean.</li><li><b>TONE</b> is the cutoff of its low-pass.</li></ul>
 <p>Each scene keeps its own, so a breakdown can be on the 808 and the drop on the reese.</p>
-<h3 id="arp-a-fifth-time-bstep">ARP a fifth time: BSTEP</h3>
+<h3 id="arp-a-fifth-time-swim">ARP a fifth time: SWIM</h3>
+<p class="shot"><img class="pix" src="../img/screen-swim.png" alt="The SWIM page: SRAT on 1/4, SWIM, TONE and DRIV over the break's slices and the bass line"></p>
+<p>The reese's filter moving by itself, with all it takes on one page. SRAT and SWIM do nothing on 808.</p>
+<div class="tbl"><table>
+<tr><th>Knob</th><th>Setting</th><th>What it does</th></tr>
+<tr><td>1</td><td>SRAT</td><td>How fast. <b>FREE</b>: slowly, by itself, never quite the same twice. Or in time, a swing every <b>4BAR</b>, <b>2BAR</b>, <b>1BAR</b>, <b>1/2</b>, <b>1/4</b>, <b>3/16</b>, <b>1/8</b> or <b>1/16</b></td></tr>
+<tr><td>2</td><td>SWIM</td><td>How far, up to an octave and a half each way. 0: still. The same knob as on REESE</td></tr>
+<tr><td>3</td><td>TONE</td><td>The cutoff it swings round. The same knob as on TONE</td></tr>
+<tr><td>4</td><td>DRIV</td><td>The drive. The same knob as on 808</td></tr></table></div>
+<p>In time, each swing starts at its darkest, on the bar, so a locked chop sounds the same each time round. <b>3/16</b> starts over on each bar. <b>2BAR</b> and <b>4BAR</b> count from PLAY, or from where a scene came in. In halftime they all take twice as long. Stopped, a swing starts with the key you hold.</p>
+<h3 id="arp-a-sixth-time-bstep">ARP a sixth time: BSTEP</h3>
 <p class="shot"><img class="pix" src="../img/screen-bstep.png" alt="BSTEP: the bass steps as a ring, a bar a turn"></p>
 <p>The bass steps, as Soft Wax's: a ring, a bar a turn, a step a sixteenth (or a 32nd with OCT- held). It turns clockwise, with STEP and as it plays, so what comes next is to the left of the top. Stopped, a step's note sounds where STEP comes to rest. The made line shows dim in it until you write your own.</p>
 <div class="tbl"><table>
@@ -419,7 +429,7 @@ img.pix { display: block; width: 480px; max-width: 100%; height: auto; margin: 2
 <p>The last page: which build this is, the audio's load and the credits. KNOB 1 right, or SELECT turned on, shows a code that opens this manual on your phone; right again, the maker's mark, a herdboy riding an ox home and playing his flute, cut into the break's sixteen slices. Left goes back.</p>
 <p class="shot"><img class="pix" src="../img/screen-about.png" alt="ABOUT: the herdboy on his ox, chopped into sixteen slices"></p>
 <h2 id="midi">MIDI</h2>
-<p><b>In</b> (USB, and the TRS MIDI IN): the clock, Start and Stop. Notes on the bass's channel (PARTS) play the bass, on the pad's hold its chord, and on any other play the slices (12-27 or 36-51). A CC with a link on <a href="#glo-faders">FADERS</a> moves that: 32-47 at power-on. The others from CC 20 up move the sound's knobs in order (CHOP 20, ROLL 21, GAPS 22 .. PDCK 51, with ECHO 27 and STUTTER's rate 31, then the drums', DRUM 52 .. HDEC 63); 70-73 are BEND, MANY, FLIP and SBND, 74-81 BRKA to KEYS, 82-85 TURN to GAP, 86-95 the pad's RESO, SND, NOTE, OCT, SPRD, PLAY, RATE, GATE, SWEP and SBAR, 96 FILT, 97-100 MAC1 to MAC4, 101 SEMI; CC 102-110 hold the moves (THROW to HALF) from 64 up; 111-119 are GLID, EVOL, EBAR, FALL, FBAR, BSND, DETN, SWIM and SUB. PROG, CBAR and CBAS have no CC of their own; FADERS and the macros reach them. Program changes 1-8 bring in the scenes.</p>
+<p><b>In</b> (USB, and the TRS MIDI IN): the clock, Start and Stop. Notes on the bass's channel (PARTS) play the bass, on the pad's hold its chord, and on any other play the slices (12-27 or 36-51). A CC with a link on <a href="#glo-faders">FADERS</a> moves that: 32-47 at power-on. The others from CC 20 up move the sound's knobs in order (CHOP 20, ROLL 21, GAPS 22 .. PDCK 51, with ECHO 27 and STUTTER's rate 31, then the drums', DRUM 52 .. HDEC 63); 70-73 are BEND, MANY, FLIP and SBND, 74-81 BRKA to KEYS, 82-85 TURN to GAP, 86-95 the pad's RESO, SND, NOTE, OCT, SPRD, PLAY, RATE, GATE, SWEP and SBAR, 96 FILT, 97-100 MAC1 to MAC4, 101 SEMI; CC 102-110 hold the moves (THROW to HALF) from 64 up; 111-119 are GLID, EVOL, EBAR, FALL, FBAR, BSND, DETN, SWIM and SUB. PROG, CBAR, CBAS and SRAT have no CC of their own; FADERS and the macros reach them. Program changes 1-8 bring in the scenes.</p>
 <p><b>Out</b>: the clock if CLK is on, and the slices, bass and pad each where MIDI and PARTS send them.</p>
 <p><b>USB HOST</b> (SAVE + SEQ): the FM-1's USB-C port becomes a host for up to four USB MIDI devices on a powered hub, and for crow. Each device shows by its name on MIDI and PARTS. On ABOUT, KNOB 1 from the words goes to what the port found: the devices by name, then the hub port by port (KNOB 2 scrolls).</p>
 <h2 id="your-own-breaks">Your own breaks</h2>

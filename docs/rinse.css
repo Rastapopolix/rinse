@@ -82,6 +82,7 @@ code, kbd { font: 14px var(--body); color: var(--hot); border: 1px solid var(--l
 :root.day img[src$="/screen-song.png"] { content: url("img/screen-song-day.png"); }
 :root.day img[src$="/screen-start.png"] { content: url("img/screen-start-day.png"); }
 :root.day img[src$="/screen-straight.png"] { content: url("img/screen-straight-day.png"); }
+:root.day img[src$="/screen-swim.png"] { content: url("img/screen-swim-day.png"); }
 :root.day img[src$="/screen-time.png"] { content: url("img/screen-time-day.png"); }
 :root.day img[src$="/screen-turns.png"] { content: url("img/screen-turns-day.png"); }
 :root.day img[src$="/screen-voice.png"] { content: url("img/screen-voice-day.png"); }
