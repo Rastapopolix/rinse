@@ -241,6 +241,10 @@ enum { PINK_ = 0xD6FA, HOT_ = 0x9EF7, DIM_PINK_ = 0xCEA9 };    /* (as the canvas
       ok(!bad, "  every card fits, and every row"); st_row = ST_DARK; fm1_in.buttons |= 2; fm1_in.pressed |= 2; run(500); shot("help_settings"); fm1_in.buttons = 0; run(60); ok(st_on && rn_dark == 1, "  OCT+ held: help, the value as it was");
       press(0); ok(!st_on && rn_page == PG_MIX, "  OCT-: back to the page"); HOLD(BTN_HOME); ok(st_on, "  again"); HOLD(BTN_HOME); ok(!st_on, "  HOME held: out"); HOLD(BTN_HOME); press(BTN_HOME); ok(!st_on && rn_page == PG_MIX, "  HOME tapped: out, the page as it was");
       HOLD(BTN_HOME); st_row = ST_ABOUT; press(1); ok(!st_on && rn_page == PG_ABOUT, "  ABOUT: there"); HOLD(BTN_HOME); press(BTN_FX); ok(!st_on && rn_page != PG_ABOUT, "  another page's button: there"); page_to(PG_MIX);
+      /* MONITOR: what came and went last, never the clock; the list moves with the row */
+      HOLD(BTN_HOME); st_row = ST_MON; mon_min = mon_mout = 0; press(1); ok(st_on == 2, "MONITOR: OCT+ goes in"); shot("monitor0"); midi_enqueue(0xBu | 0xBFu << 8 | 119u << 16 | 127u << 24, 2); run(40); midi_enqueue(0xFu | 0xF8u << 8, 2); run(40); mo_send(0, 0x90, 61, 100); mo_rt(0xF8);
+      { char b[24]; ok(!strcmp(mon_says(b, mon_min), "CC 119 127 CH16") && !strcmp(mon_says(b, mon_mout), "C#4 ON 100 CH1"), "  the last each way, not the clock"); crow_in((const uint8_t *)"^^stream(1,2.5)\n\r", 17); mon_line(mon_out, "output[1].volts=0.5 output[2]()", 31); ok(!strcmp(mon_in, "stream(1,2.5)") && !strcmp(mon_out, "output[1].volts=0.5"), "  and crow's lines"); }
+      shot("monitor"); turn(2, 1); turn(3, 1); press(1); ok(st_on == 2 && st_row == ST_MON, "  the knobs turn nothing"); press(0); ok(st_on == 1 && st_row == ST_MON, "  OCT-: the list"); shot("settings3"); press(0); page_to(PG_MIX);
       st_row = 0;
       /* the screen off: dark after five minutes, the sound going on; a touch only wakes it */
 #define IDLE(min) for (int s = 0; s < (min) * 60; s++) { fm1_ms += 984; app_frame(fm1_ms); }

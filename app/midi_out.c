@@ -15,9 +15,10 @@ static uint32_t mo_bits(uint32_t dev)                   /* 0 all, 1 .. 4: DEV 1 
 }
 static void mo_send(uint32_t to, uint32_t st, uint32_t d1, uint32_t d2)
 {
+    mon_midi(&mon_mout, st, d1, d2);
     midi_out_event((st >> 4) | (to & 15u) << 4 | st << 8 | (d1 & 127u) << 16 | (d2 & 127u) << 24);
 }
-static void mo_rt(uint32_t b) { midi_out_event(0x0Fu | b << 8); }
+static void mo_rt(uint32_t b) { mon_midi(&mon_mout, b, 0, 0); midi_out_event(0x0Fu | b << 8); }
 typedef struct { uint8_t n, ch, to; } MoNote;           /* a note sounding out there: + 1 (0 none), where it went */
 static MoNote mo_sl, mo_bs;
 static int32_t mo_bs_left;

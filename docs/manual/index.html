@@ -456,7 +456,7 @@ img.pix { display: block; width: 480px; max-width: 100%; height: auto; margin: 2
 <tr><th>Control</th><th>What it does</th></tr>
 <tr><td>SELECT, PRESETS or KNOB 1</td><td>Up and down the list</td></tr>
 <tr><td>KNOB 2</td><td>The row's value</td></tr>
-<tr><td>OCT+</td><td>Tapped: the next value, or into MIDI, FADERS or ABOUT. Held: help</td></tr>
+<tr><td>OCT+</td><td>Tapped: the next value, or into MIDI, FADERS, MONITOR or ABOUT. Held: help</td></tr>
 <tr><td>OCT-</td><td>Back to the page</td></tr></table></div>
 <div class="tbl"><table>
 <tr><th>Row</th><th>What it is</th></tr>
@@ -465,8 +465,11 @@ img.pix { display: block; width: 480px; max-width: 100%; height: auto; margin: 2
 <tr><td>LIGHTS</td><td>The unlit buttons' glow, as SAVE + LFO</td></tr>
 <tr><td>SCREEN OFF</td><td><b>NEVER</b>, or after <b>5</b>, <b>15</b>, <b>30</b> or <b>60 MIN</b> untouched. The sound, MIDI and crow go on. The first touch only brings the screen back. It stays on while REC is on</td></tr>
 <tr><td>BATTERY</td><td><b>LOW</b>, <b>1</b> to <b>3 BARS</b>, or <b>USB</b>. BATTERY LOW comes up once when it is nearly empty</td></tr>
-<tr><td>USB HOST</td><td>As SAVE + SEQ. OFF at every power-on</td></tr></table></div>
+<tr><td>USB HOST</td><td>As SAVE + SEQ. OFF at every power-on</td></tr>
+<tr><td>MONITOR</td><td>The last MIDI message in and out, but the clock's pulses; what is on the USB port; the last line to crow and from it</td></tr></table></div>
 <p>COLOUR to SCREEN OFF are kept by themselves once you have a scene; until then the foot says KEEP A SCENE FIRST.</p>
+<p class="shot"><img class="pix" src="../img/screen-monitor.png" alt="MONITOR: a CC in, a note out, the USB port, and a line to and from crow"></p>
+<p><b>MONITOR</b> is the place to look when something is silent: a note shows with its velocity, a CC with its value, each with its channel.</p>
 <h3 id="glo-about">GLO: ABOUT</h3>
 <p>The last page: which build this is, the audio's load and the credits. KNOB 1 right, or SELECT turned on, shows a code that opens this manual on your phone; right again, the maker's mark, a herdboy riding an ox home and playing his flute, cut into the break's sixteen slices. Left goes back.</p>
 <p class="shot"><img class="pix" src="../img/screen-about.png" alt="ABOUT: the herdboy on his ox, chopped into sixteen slices"></p>
@@ -480,7 +483,7 @@ img.pix { display: block; width: 480px; max-width: 100%; height: auto; margin: 2
 <p>The break becomes 16 slices of 4,864 samples at 22.05 kHz: each slice is stretched or squeezed to fit, so it plays in time at any tempo and keeps its pitch at the break's own. To go back to a built-in break, press THE BUILT-IN ONE beside it on the install page and install again.</p>
 <p>Use recordings you're allowed to use: your own, or ones whose licence lets you.</p>
 <h2 id="something-wrong">Something wrong?</h2>
-<ul><li><b>No sound:</b> PLAY lit? MIX's BRK up? The BRK mute (POLY) off?</li><li><b>The install stops:</b> hold <b>OCT-</b> alone while you switch on (the update mode), then press Install again.</li><li><b>Back to Tessera:</b> Tessera's <a href="https://rastapopolix.github.io/tessera/webapp/installer/">web installer</a>, as usual.</li></ul>
+<ul><li><b>MIDI does nothing:</b> HOME held, MONITOR. If what you send shows under MIDI IN, it arrives: check its channel on PARTS.</li><li><b>No sound:</b> PLAY lit? MIX's BRK up? The BRK mute (POLY) off?</li><li><b>The install stops:</b> hold <b>OCT-</b> alone while you switch on (the update mode), then press Install again.</li><li><b>Back to Tessera:</b> Tessera's <a href="https://rastapopolix.github.io/tessera/webapp/installer/">web installer</a>, as usual.</li></ul>
 </main>
 </div>
 <footer>Rinse is by <a href="https://rastapopolix.github.io/about.html">Theo Dainis</a>, made with Claude. GPL-3.0, built on <a href="https://github.com/Rastapopolix/tessera">Tessera</a>'s FM-1 platform. This
