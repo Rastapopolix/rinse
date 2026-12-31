@@ -143,6 +143,8 @@ jobs:
         run: node web/sim_break_test.mjs build/sim/rinse.wasm
       - name: The install page's backup
         run: node tests/backup_test.mjs
+      - name: The install page's RECORD MIDI
+        run: node tests/midirec_test.mjs
       - name: The break editor finds the loop
         run: node web/loop_test.mjs
       - name: The break editor's MATCHED loudness
