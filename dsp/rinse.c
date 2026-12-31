@@ -558,17 +558,27 @@ static RN_HOT void rn_steps(Rinse *r)                   /* STEPS: the places the
 static RN_HOT void rn_step_on(Rinse *r)
 {
     r->step = (r->step + 1u) % RN_STEPS;
-    if (r->step % 8u == 0u) { const int e = ev_scene(r); if (e == 2) { r->play = 0; r->step = RN_STEPS - 1u; return; } if (e) r->step = 0; rn_bar(r); tn_bar(r); } else fl_ask(r);
+    if (r->step % 8u == 0u) { const int e = ev_scene(r); if (e == 2) { r->play = 0; r->step = RN_STEPS - 1u; return; } if (e) r->step = r->bars % 2u * 8u; rn_bar(r); tn_bar(r); } else fl_ask(r);
     bd_where(r);
     r->hit = 0; r->hits = rinse_step(r, r->step)->rolls;
     rn_hit(r);
     if (!r->bkeys && !r->hush && r->line != LINE_STEPS && r->bline[r->step].deg != RN_REST)
         rn_bass_note(r, rinse_note(r, rinse_bass_root(r) + r->bline[r->step].deg, 1), r->bline[r->step].slide, r->step % 8u ? rn_plain(r) : 1.0f, 0);
 }
+RN_INLINE uint32_t rn_pulses(const Rinse *r) { return rn_len(r) > r->f16 * 2u ? 24u : 12u; }   /* MIDI clocks a step */
+static RN_HOT void rn_next(Rinse *r)                    /* the next step; after a Song Position the bar's top, and on to the place */
+{
+    uint32_t p, n;
+    rn_step_on(r);
+    if (!(p = r->go_pulses)) return;
+    r->go_pulses = 0;
+    for (n = rn_pulses(r); r->play && p >= n && r->step % 8u != 7u; p -= n) rn_step_on(r);
+    r->pulse = p < n ? p : 0u; r->q8 = r->pulse * (rn_len(r) / n);
+}
 RN_HOT void rinse_pulse(Rinse *r)
 {
     if (!r->play) return;
-    if (++r->pulse >= (rn_len(r) > r->f16 * 2u ? 24u : 12u)) { r->pulse = 0; r->q8 = 0; rn_step_on(r); }
+    if (++r->pulse >= rn_pulses(r)) { r->pulse = 0; r->q8 = 0; rn_next(r); }
 }
 
 /* where the voices are after the last block's end: the clock's part of a block (hits fall on a block, 0.7 ms) */
@@ -580,11 +590,11 @@ static RN_HOT void rn_clock(Rinse *r)
         r->shut_was = (uint8_t)s;
         if (now) for (i = 0; i < RN_VOICES; i++) if (r->v[i].on && !r->v[i].key && now >> (uint32_t)r->v[i].slice / BRK_SLICES & 1u) r->v[i].denv = FADE_OUT;
     }
-    if (r->restart) { r->restart = 0; r->bt_at = -1; r->bt_skip = 0; r->step = RN_STEPS - 1u; r->q8 = len; r->bars = 0; r->dropped = 0; r->pulse = 23u; if (r->sync) r->q8 = 0; }
+    if (r->restart) { r->restart = 0; r->bt_at = -1; r->bt_skip = 0; r->bars = r->go_bars; r->go_bars = 0; r->step = r->bars % 2u ? 7u : RN_STEPS - 1u; r->q8 = len; r->dropped = 0; r->pulse = 23u; if (r->sync) r->q8 = 0; }
     if (r->play) {
         r->q8 += RN_BLOCK * 256u;
         if (r->sync) { if (r->q8 >= len) r->q8 = len - 1u; }
-        else if (r->q8 >= len) { r->q8 -= len; if (r->q8 >= len) r->q8 = 0; rn_step_on(r); }
+        else if (r->q8 >= len) { r->q8 -= len; if (r->q8 >= len) r->q8 = 0; rn_next(r); }
         if (r->hits > 1u && r->hit + 1u < r->hits && r->q8 >= len / r->hits * (r->hit + 1u)) { r->hit++; rn_hit(r); }
         if (r->bars && r->play) rn_steps(r);
         kit_clock(r);

@@ -45,6 +45,7 @@ ul { padding-left: 20px; margin: 0 0 16px; color: var(--soft); max-width: 62ch; 
 h2 { font: 18px/1.2 var(--px); color: var(--ink); margin: 32px 0 10px; padding-top: 12px; border-top: 2px solid var(--ink); }
 h2:nth-of-type(2) { color: var(--bass); border-color: var(--bass); } h2:nth-of-type(3) { color: var(--pad); border-color: var(--pad); }
 footer { margin: 40px 0 20px; color: var(--soft); font-size: 14px; }
+.recs { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; margin: 24px 0 8px; } .recs label { font: 16px/1 var(--px); text-transform: uppercase; color: var(--ink); cursor: pointer; padding: 12px 0; } .recs input { accent-color: var(--ink); width: 18px; height: 18px; vertical-align: -3px; margin: 0 8px 0 0; } .recs button { font: 16px/1 var(--px); text-transform: uppercase; min-height: 44px; padding: 8px 14px; background: none; border: 2px solid var(--ink); color: var(--ink); cursor: pointer; }
 </style>
 </head>
 <body>
@@ -55,6 +56,8 @@ footer { margin: 40px 0 20px; color: var(--soft); font-size: 14px; }
 <p>The firmware itself, running in the browser. Switch it on, press PLAY and turn KNOB 1 up. Press ARP four times for the step ring.</p>
 <div class="brk" id="brk" hidden><span>BREAKS: <b id="brk-name"></b></span><button id="brk-mine" hidden>YOURS</button><button id="brk-in">THE BUILT-IN ONES</button><a href="../editor/">EDIT</a></div>
 <div class="stage"><div id="fm"></div></div>
+<div class="recs"><button type="button" id="rec" aria-pressed="false">RECORD</button><label><input type="radio" name="what" value="screen" checked>THE SCREEN</label><label><input type="radio" name="what" value="fm1" id="whole">THE WHOLE FM-1</label></div>
+<p class="note" id="recsay" role="status">A video of it, with the sound, for your downloads.</p>
 <p class="note">Shift-click holds a button or a key down: SAVE and a white key, for one. No sound on an iPhone? Turn silent mode off.</p>
 <p id="err" role="alert"></p>
 <h2>WHAT IS WHERE</h2>
@@ -91,6 +94,7 @@ footer { margin: 40px 0 20px; color: var(--soft); font-size: 14px; }
 <span class="strip" aria-hidden="true"></span>
 <script type="module">
 @@SHELL@@
+@@RECORD@@
 {
 const $ = i => document.getElementById(i);
 let x, ctx, node, btn = 0, keys = 0;
@@ -108,6 +112,7 @@ const fm = fm1($("fm"), {
   start: () => start(), button: (b, on) => press("b", b, on), key: (k, on) => press("k", k, on),
   turn: (role, n) => { start(); x.web_enc(role, n); }, master: v => x.web_master(Math.round(v * 1024)),
 });
+recorder({ root: $("fm"), canvas: fm.canvas, button: $("rec"), say: (s) => { $("recsay").textContent = s; }, name: "rinse", whole: () => $("whole").checked, audio: () => (ctx && fm.isOn() ? { ac: ctx, node: node } : null) });
 const c2 = fm.canvas.getContext("2d"), img = c2.createImageData(240, 240);
 
 function start() {                              // the sound can only start from a press

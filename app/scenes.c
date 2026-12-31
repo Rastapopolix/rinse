@@ -19,7 +19,7 @@
  * SONG (EDIT again) plays them in an order, by itself.
  * FIXED from the first build that writes it: the sound's knobs keep their order (new ones only before K_SOUNDS), a list's
  * values keep their numbers. A scene from a build with fewer knobs gets the rest as at power-on.
- * One copy: a power cut in the 0.05 - 0.3 s of a save can lose them. Written only while stopped (the erase stops the
+ * One copy: a power cut in the 0.05 - 0.3 s of a save can lose them (the install page backs them up: backup.c). Written only while stopped (the erase stops the
  * sound); kept while playing, a scene is safe in RAM and goes to the flash at the next stop. */
 #define SC_AT 0xF9000u
 #define SC_LEN 3840u
@@ -105,6 +105,7 @@ enum { SG_ROWS = 16, SG_AT = 71, SG_HELD = 0xFF };
 static const uint8_t SG_BARS[7] = {1, 2, 4, 8, 16, 32, 64};
 static uint8_t *const sg_row = sc_im + SG_AT;
 static volatile uint8_t sg_now, sg_ask, sg_from;        /* the row playing (SG_HELD: none); one asked for (+ 1); PLAY's first */
+static uint32_t sg_off;                                 /* and the bar in it (a Song Position) */
 static uint8_t sg_was[SG_ROWS], sg_und;                 /* before the last edit, for UNDO */
 static uint32_t sg_at;                                  /* ROW */
 static uint32_t sg_len(void) { uint32_t n = 0; while (n < SG_ROWS && sg_row[n] & 15u) n++; return n; }
@@ -120,6 +121,7 @@ static uint32_t sg_find(uint32_t i, int32_t by, int round)   /* the first row fr
     }
     return SG_HELD;
 }
+static int sg_half(uint32_t i) { const uint8_t *s = sc_slot((sg_row[i] & 15u) - 1u); return K_HALF < s[1] && s[SC_KN + K_HALF]; }
 static int sg_on(void) { return kn[K_SONG] != 0 && sg_find(0, 1, 0) != SG_HELD; }
 static int sg_going(void) { return RN.play && sg_on(); }
 static void sg_in(uint32_t i) { const uint32_t s = sg_row[i] & 15u; sc_apply(sc_slot(s - 1u)); sc_now = (uint8_t)s; sc_came = 1; sg_now = (uint8_t)i; sg_ask = 0; }
@@ -140,13 +142,30 @@ static int ev_scene(Rinse *r)                           /* a bar's top, in the a
         }
     }
     if (!sg_on()) { sg_now = SG_HELD; sg_ask = 0; return 0; }
-    if (!r->bars && !q) { sg_in(sg_find(sg_from < sg_len() ? sg_from : 0u, 1, 1)); return 1; }   /* PLAY, or a MIDI Start */
+    if (!r->bars && !q) { sg_in(sg_find(sg_from < sg_len() ? sg_from : 0u, 1, 1)); r->bars = sg_off; sg_off = 0; return 1; }   /* PLAY, a MIDI Start or Continue */
     if (sg_ask && due) { i = sg_ask - 1u; sg_ask = 0; if (i < SG_ROWS && sg_plays(i)) { sg_in(i); return 1; } }
     if (sg_now == SG_HELD || q || sg_ask) return 0;     /* (held; or something asked for by hand is on its way) */
     if (sg_now < sg_len() && r->bars < sg_bars(sg_now)) return 0;
     i = sg_find(sg_now + 1u, 1, kn[K_SONG] == 1u);
     if (i == SG_HELD) return 2;
     sg_in(i);
+    return 1;
+}
+
+/* a MIDI Continue from a Song Position, in 16ths: the bar, and the clocks into it; with a SONG, its row too. A scene at HALF
+ * has bars of 32. 0: past the end of a song that plays once */
+static int sg_seek(uint32_t p16)
+{
+    uint32_t bar = kn[K_HALF] ? 32u : 16u, i, all = 0, n = sg_len();
+    sg_from = 0; sg_off = 0; RN.go_bars = 0;
+    if (sg_on()) {
+#define SG_16(i) (sg_bars(i) * (sg_half(i) ? 32u : 16u))
+        for (i = 0; i < n; i++) if (sg_plays(i)) all += SG_16(i);
+        if (p16 >= all) { if (kn[K_SONG] != 1u) return 0; p16 %= all; }
+        for (i = 0; i < n; i++) if (sg_plays(i)) { if (p16 < SG_16(i)) break; p16 -= SG_16(i); }
+        bar = sg_half(i) ? 32u : 16u; sg_from = (uint8_t)i; sg_off = p16 / bar;
+    } else RN.go_bars = p16 / bar;
+    RN.go_pulses = p16 % bar * 6u;
     return 1;
 }
 
@@ -264,7 +283,7 @@ static void sc_boot(void)                               /* after the settings' p
         for (i = 0; i < 64u && sc_im[i] == 0xFFu; i++) {}
         if (i < 64u && m != SC_MAGIC) {                 /* (its own damaged one reads as empty) */
             sc_there = SC_OTHERS;
-            sc_whose = m == 0x31504C52u ? "REEL" : m == 0x314D4E49u ? "INSULAR" : m == 0x31524143u ? "CARPINCHO" : m == 0x31484341u ? "ACHUMA" : m == 0x31524546u ? "FERRIC" : "ANOTHER";
+            sc_whose = m == 0x31504C52u ? "REEL" : m == 0x314D4E49u ? "INSULAR" : m == 0x31524143u ? "CARPINCHO" : m == 0x31484341u ? "ACHUMA" : m == 0x31524546u ? "FERRIC" : m == 0x31525453u ? "STROFA" : "ANOTHER";
         }
         memset(sc_im, 0, SC_LEN);
     }

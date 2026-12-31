@@ -71,7 +71,8 @@
 #include "usb.c"
 #include "midi_uart.c"
 
-static void app_sysex_byte(uint8_t b) { (void)b; }     /* (no SysEx of its own yet: the update and UBOOT are the platform's) */
+static void bk_byte(uint8_t b);                          /* the backup (backup.c) */
+static void app_sysex_byte(uint8_t b) { bk_byte(b); }
 static int app_sysex_short(const uint8_t *m, uint32_t n) { (void)m; (void)n; return 0; }
 
 static void hexs(char *b, uint32_t v)                  /* v as 8 hex digits (the platform's crash screen) */
@@ -150,7 +151,8 @@ static void app_usb_host(void)                          /* after uh_task: what t
     uh.msg = 0;
 }
 #endif
-static void app_service(uint32_t ms) { (void)ms; }
+static void bk_loop(void);
+static void app_service(uint32_t ms) { (void)ms; bk_loop(); }
 static void app_service_after(uint32_t ms) { (void)ms; }
 static void app_quiet(void) { RN.play = 0; RN.keys = 0; }
 static void app_redraw(void) { gfx_forget(); }
@@ -185,6 +187,19 @@ static int sc_erase(uint32_t off)                       /* as Tessera's st_erase
     return rc;
 }
 static int sc_prog(uint32_t off, const void *src, uint32_t n) { return FL_IN(off, n, SC_AT, SC_AT + SC_LEN) ? fl_write(off, src, n) : -8; }
+/* the backup of the scenes, the song and the FM-1's own: F0 7D 'R' 'N' */
+#define BK_1 'R'
+#define BK_2 'N'
+#define BK_AT SC_AT
+#define BK_LEN SC_LEN
+#define BK_MAGIC SC_MAGIC
+#define BK_CRC 8u
+#define BK_BUSY() (RN.play != 0)
+#define BK_ALIEN() (sc_there == SC_OTHERS)
+static int bk_put(const uint8_t *im) { memcpy(sc_im, im, SC_LEN); return sc_put(); }   /* (refused: the FM-1 may have neither, as at any save) */
+#define BK_PUT(im) bk_put(im)
+#define BK_LOAD() sc_boot()
+#include "backup.c"
 #include "ota.c"
 #include "ota_hw.c"
 

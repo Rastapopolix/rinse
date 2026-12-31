@@ -20,6 +20,15 @@ static void key(int i) { fm1_in.notes = 1u << WK[i]; run(40); fm1_in.notes = 0; 
 static void keep(int i) { fm1_in.buttons |= 1u << BTN_SAVE; run(40); key(i); fm1_in.buttons &= ~(1u << BTN_SAVE); run(40); }
 static void shot(const char *n) { char p[99]; run(80); sprintf(p, rn_day ? "build/%s-day.ppm" : "build/%s.ppm", n); FILE *f = fopen(p, "wb"); fprintf(f, "P6 240 240 255\n"); for (int i = 0; i < 57600; i++) { uint16_t v = scr[i] >> 8 | scr[i] << 8; fputc((v >> 11) * 255 / 31, f); fputc((v >> 5 & 63) * 255 / 63, f); fputc((v & 31) * 255 / 31, f); } fclose(f); }
 static void power(void) { fm1_ms += 5000; app_boot_settings(); app_boot_storage(); app_boot_state(); app_master(1024); boot_done = 1; run(100); }
+#define BK_OK(w, t) ok(t, w)
+#define BK_SECTOR (nor + 0xF9000u)
+#define BK_TURN() app_service(fm1_ms)
+#define BK_PLAY() do { press(BTN_PLAY); run(100); } while (0)
+#define BK_STOP() do { press(BTN_PLAY); run(100); } while (0)
+#define BK_SAME() (sc_has(3))
+#define BK_CHANGE() memset(sc_im, 0, SC_LEN)
+#define BK_AGAIN() power()
+#include "backup_check.h"
 int main(int argc, char **argv)
 {
     (void)argv;
@@ -88,6 +97,19 @@ int main(int argc, char **argv)
       sg_at = 2; kn[K_SONG] = 2; press(BTN_PLAY); run(60); ok(sg_now == 2, "PLAY on SONG: from ROW's"); { long k = 0; while (RN.play && k++ < 100000) block(); ok(!RN.play && sg_now == 4 && RN.bars == 2, "ONCE: stops at the end"); } { int32_t pk = 0; run(4000); for (int i = 0; i < 200; i++) { block(); for (int j = 0; j < 64; j++) if (o[j] > pk) pk = o[j]; } ok(pk < 40, "  and is quiet"); }
       /* a MIDI Start is the same as PLAY */
       sg_from = 0; RN.sync = 0; RN.restart = 1; RN.play = 1; run(60); ok(sg_now == 0 && sc_now == 1, "a Start: from the top"); press(BTN_PLAY); run(2500);
+      /* a Continue from a Song Position is where the same clocks after a Start are: the row, the bar, the step */
+#define IN_(st, a, b) do { midi_in_q[mi_w % 64u] = 0x0Fu | (uint32_t)(st) << 8 | (uint32_t)(a) << 16 | (uint32_t)(b) << 24; midi_in_time[mi_w % 64u] = midi_render_time; midi_in_source[mi_w % 64u] = 1; mi_w++; run(4); } while (0)
+      { static const int P[7] = {0, 8, 16, 21, 32, 37, 90}; const uint8_t h0 = sc_slot(1)[SC_KN + K_HALF]; int same = 0;
+        for (int song = 0; song < 2; song++) for (int h = 0; h < 2; h++) for (int i = 0; i < 7; i++) { uint32_t w[2][5];
+            kn[K_SONG] = (uint8_t)song; kn[K_HALF] = (uint8_t)h; sc_slot(1)[SC_KN + K_HALF] = (uint8_t)h; kn_apply();
+            for (int g = 0; g < 2; g++) { IN_(0xFC, 0, 0); run(2500); if (!song) { kn[K_HALF] = (uint8_t)h; kn_apply(); }
+                if (g) { IN_(0xF2, P[i] & 127, P[i] >> 7); IN_(0xFB, 0, 0); } else IN_(0xFA, 0, 0);
+                for (int k = 0; k < (g ? 0 : P[i] * 6) + 1; k++) IN_(0xF8, 0, 0);
+                w[g][0] = RN.bars; w[g][1] = RN.step; w[g][2] = RN.pulse; w[g][3] = sg_now; w[g][4] = sc_now; }
+            if (!memcmp(w[0], w[1], sizeof w[0])) same++; else printf("  song %d half %d at %d: bar %u step %u pulse %u row %u, for bar %u step %u pulse %u row %u\n", song, h, P[i], w[1][0], w[1][1], w[1][2], w[1][3], w[0][0], w[0][1], w[0][2], w[0][3]); }
+        ok(same == 28, "a Continue from a Song Position: the row, bar and step a Start would have reached");
+        IN_(0xFC, 0, 0); run(2500); kn[K_SONG] = 2; IN_(0xF2, 0, 100); IN_(0xFB, 0, 0); ok(!RN.play, "  past the end of a song played ONCE: it stays stopped");
+        kn[K_SONG] = 1; sc_slot(1)[SC_KN + K_HALF] = h0; IN_(0xFA, 0, 0); IN_(0xF8, 0, 0); ok(sg_now == 0 && RN.bars == 1 && RN.step == 0, "  and a Start is from the top"); IN_(0xFC, 0, 0); run(5000); RN.sync = 0; }
       /* OFF: the scene you're on */
       kn[K_SONG] = 0; rn_page = PG_SCENE; key(3); press(BTN_PLAY); run(6000); ok(sc_now == 4 && sg_now == SG_HELD, "OFF: the scene alone"); press(BTN_PLAY); run(2500); kn[K_SONG] = 1;
       /* rows in and out, the end, UNDO */
@@ -159,5 +181,7 @@ int main(int argc, char **argv)
       s[1] = K_SOUNDS; s[SC_KN + K_PROG] = PG_OWN; s[SC_PG] = 1; s[SC_PG + 1] = 0xA3; s[SC_PG + 2] = 9; s[SC_PG + 3] = 2; key(0); ok(RN.pg_own[0] == 3 && !RN.pg_own[1] && !RN.pg_own[2], "OWN: the high bits left alone, a degree past 7 the end"); }
     /* a scene of nonsense: every value checked */
     { uint8_t s[SC_ONE]; uint32_t x = 7; int w = 0; for (int r = 0; r < 300; r++) { for (int i = 0; i < SC_ONE; i++) { x = x * 1664525u + 1013904223u; s[i] = x >> 24; } sc_apply(s); for (int k = 0; k < K_SOUNDS; k++) w += kn[k] > KN[k].max; for (int k = 0; k < 128; k++) w += RN.bt_note[k] > BT_TOP || !RN.bt_len[k] || RN.bt_len[k] > 16; for (int k = 0; k < 8; k++) w += RN.pg_own[k] > 7 || (k && RN.pg_own[k] && !RN.pg_own[k - 1]); for (int k = 0; k < 16; k++) { const McSlot *m = &mc[0][0] + k; w += m->to && (!mc_can(m->to - 1u) || m->a > KN[m->to - 1].max || m->b > KN[m->to - 1].max); } run(20); } ok(!w, "a scene of nonsense stays in range"); }
+    /* the backup, by SysEx */
+    { memset(nor + 0xF9000u, 0xFF, 4096); power(); rn_page = PG_SCENE; kn[K_BASS] = 9; run(40); keep(3); run(4000); ok(sc_has(3) && !sc_dirty, "a scene to back up"); bk_checks(); }
     printf("scenes_test: %d checks, %d failed\n", checks, fails); return fails != 0;
 }

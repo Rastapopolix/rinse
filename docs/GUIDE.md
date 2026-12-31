@@ -180,6 +180,10 @@ scene. Scenes play whatever breaks are installed as A, B and C.
 > replaces them; they are gone then. Going back to one of those can replace Rinse's in the same way. There is one copy, so
 > don't switch off in the moment after a stop while it saves.
 
+**Back them up.** The FM-1 keeps one copy, and a power cut while it saves can lose them all. The
+[install page](https://rastapopolix.github.io/rinse/install/#backup)'s BACK UP puts the scenes, the song and your settings in a `.syx` file, and RESTORE
+puts it back. Stop PLAY first. Your own breaks aren't in it: they are part of the install.
+
 ### EDIT again: SONG
 
 <p align="center"><img src="img/screen-song.png" width="240" alt="The SONG page: ROW, SCN, BARS and SONG over the rows, each a scene over its bars; the third row, scene 3 for 32 bars, is playing"></p>
@@ -621,7 +625,8 @@ sixteen slices. Left goes back.
 
 ## MIDI
 
-**In** (USB, and the TRS MIDI IN): the clock, Start and Stop. Notes on the bass's channel (PARTS) play the bass, on
+**In** (USB, and the TRS MIDI IN): the clock, Start, Stop, and Continue from a Song Position: press play in the middle of a
+track in your DAW and Rinse joins at that bar and step, on the SONG's row there. Notes on the bass's channel (PARTS) play the bass, on
 the pad's hold its chord, and on any other play the slices (12-27 or 36-51). A CC with a link on [FADERS](#glo-faders) moves that: 32-47 at power-on. The others from CC 20 up move the sound's knobs in
 order (CHOP 20, ROLL 21, GAPS 22 .. PDCK 51, with ECHO 27 and STUTTER's rate 31, then the drums', DRUM 52 .. HDEC 63); 70-73 are BEND,
 MANY, FLIP and SBND, 74-81 BRKA to KEYS, 82-85 TURN to GAP, 86-95 the pad's RESO, SND, NOTE, OCT, SPRD, PLAY, RATE, GATE, SWEP and SBAR, 96 FILT, 97-100 MAC1 to MAC4, 101 SEMI; CC 102-110 hold the moves (THROW to HALF) from 64 up; 111-119 are GLID, EVOL, EBAR, FALL, FBAR, BSND, DETN, SWIM and SUB. PROG, CBAR, CBAS, SRAT, RVRB, TAIL and RBRK have no CC of their own; FADERS and the macros reach them.

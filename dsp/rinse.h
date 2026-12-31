@@ -144,6 +144,7 @@ typedef struct {
     int32_t bd_tick; float bd_pat, bd_bass;              /* played last; the chop's and the bass's levels under it */
     uint8_t fl_left; float fl_span;                     /* FALL: bars to the fuller scene, this one too (0: none known); how long this fall is, bars (0: not begun) */
     uint32_t seed, bars;                /* bars: counted since PLAY */
+    uint32_t go_bars, go_pulses;        /* restart: from this bar, this many clocks into it (a Song Position; both 0: the top) */
     uint32_t q8, step, hit, hits;       /* into the step (frames, Q8); the step; its roll hits played, and in all */
     uint32_t key_q8[16], keys_was;
     uint32_t st_q8, st_slice, st_was;   /* the stutter's clock, slice, on */
