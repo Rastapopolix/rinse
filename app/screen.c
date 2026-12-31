@@ -117,7 +117,7 @@ static int32_t c_polar(int32_t dx, int32_t dy, int32_t *d4)   /* a cell's angle,
  * turning in ACCENT: the value inverted (a box filled), never the name ---- */
 static int kn_list(uint32_t k)                          /* a choice, not an amount */
 {
-    return k == K_EDIT || k == K_BITS || k == K_RATE || k == K_HALF || k == K_KEY || k == K_MOVE || k == K_LINE || k == K_PHRS || k == K_CHORD || k == K_KY || k == K_KFOL || (k >= K_HOLD && k <= K_KEYB) || (k >= K_BUILD && k <= K_BGAP) || (k >= K_MMAT && k <= K_FDIN) || k == K_PSOUND || k == K_BSND || (k >= K_PROG && k <= K_RRATE) || k == K_PGAT || k == K_PNOTES || k == K_POCT || k == K_PPLAY || k == K_PRATE || k == K_PSBARS || k == K_PEBAR || k == K_PFBAR || (k >= K_MP_KIT && k <= K_LN_HCH) || (k >= K_WHEN && k <= K_SONG) ||
+    return k == K_SWBRK || k == K_EDIT || k == K_BITS || k == K_RATE || k == K_HALF || k == K_KEY || k == K_MOVE || k == K_LINE || k == K_PHRS || k == K_CHORD || k == K_KY || k == K_KFOL || (k >= K_HOLD && k <= K_KEYB) || (k >= K_BUILD && k <= K_BGAP) || (k >= K_MMAT && k <= K_FDIN) || k == K_PSOUND || k == K_BSND || (k >= K_PROG && k <= K_RRATE) || k == K_PGAT || k == K_PNOTES || k == K_POCT || k == K_PPLAY || k == K_PRATE || k == K_PSBARS || k == K_PEBAR || k == K_PFBAR || (k >= K_MP_KIT && k <= K_LN_HCH) || (k >= K_WHEN && k <= K_SONG) ||
            (k >= K_MO_CLOCK && k <= K_CW_WS) || k == K_BT + 3u;
 }
 static uint32_t kn_ratio(uint32_t k)                    /* how far round its dial is, 0 .. 1000 */
@@ -641,6 +641,21 @@ static void draw_chords(void)                           /* CHORDS: the progressi
         if (own && i == pg_slot) c_frame(x, y, 27, 26, C_HOT);
     }
 }
+static void draw_groove(void)                           /* GROOVE: a bar's 16ths where they fall, the DRUMS and the parts above, the break's slices below; the dots: straight */
+{
+    const int brk = kn[K_SWBRK] && !kn[K_HALF];
+    const uint32_t now = RN.play && RN.bars ? RN.step % 8u * 2u + (uint32_t)(rn_swung(&RN, RN.q8, rn_len(&RN)) * 2u >= rn_len(&RN)) : 99u;
+    uint32_t i, r;
+    for (r = 0; r < 2u; r++) {
+        const int32_t y = 76 + 26 * (int32_t)r;
+        c_text(2, y - 19, r ? "BREAK" : "DRUMS, BASS, PAD", 1, c_dim);
+        for (i = 0; i < 16u; i++) {
+            const int32_t at = 5 + 7 * (int32_t)i, x = at + (i & 1u && (!r || brk) ? (14 * (int32_t)kn[K_SWING] + 50) / 100 : 0), h = i & 3u ? i & 1u ? 5 : 7 : 9;
+            c_box(x, y - h, 2, h, i == now ? C_HOT : c_ink);
+            c_px(at, y + 2, c_dim);
+        }
+    }
+}
 static void c_knobs(void)                               /* the row of four: rows 12 .. 46 */
 {
     char v[4][16];
@@ -714,7 +729,7 @@ static void draw_page(void)
     if (rn_page == PG_CHOP) { strip_chop(); if (c_oy) c_foot(); return; }
     if (rn_page == PG_BSTEP) { draw_steps(); if (c_oy) c_foot(); return; }
 #endif
-    if (rn_page == PG_SCENE) draw_scenes(); else if (rn_page == PG_SONG) draw_song(); else if (rn_page == PG_CHORDS) draw_chords(); else if (rn_page == PG_PERF) draw_perf(); else if (rn_page == PG_MACRO || rn_page == PG_MMAP) draw_macros(); else if (rn_page == PG_FADERS) draw_faders(); else draw_score();
+    if (rn_page == PG_SCENE) draw_scenes(); else if (rn_page == PG_SONG) draw_song(); else if (rn_page == PG_CHORDS) draw_chords(); else if (rn_page == PG_GROOVE) draw_groove(); else if (rn_page == PG_PERF) draw_perf(); else if (rn_page == PG_MACRO || rn_page == PG_MMAP) draw_macros(); else if (rn_page == PG_FADERS) draw_faders(); else draw_score();
     if (rn_page == PG_PAD5 && RN.pad.keep > 0) {        /* over the pad's own row: its chord, and whether it is home */
         char b[20]; pad_name(b); str_cpy(b + str_len(b), RN.ev ? " MOVED" : " HOME", 7);
         c_box(60 - c_tw(b) / 2 - 2, 98, c_tw(b) + 4, 10, c_ground); c_text(60 - c_tw(b) / 2, 99, b, 1, INK_PAD);

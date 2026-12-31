@@ -177,6 +177,7 @@ int main(int argc, char **argv)
       for (int i = 0; i < 16; i++) sg_row[i] = 0; sg_row[0] = 1 | 1 << 4; sg_row[1] = 2 | 2 << 4; kn[K_SONG] = 1; sg_from = 0; static const int8_t W[12] = {-2, -1, 0, 0, 0, 0, -2, -1, 0, 0, 0, 0}; int wrong = 0, n = 0; uint32_t was = 0; long g = 0; press(BTN_PLAY); 
       while (n < 12 && g++ < 400000) { if (RN.bars != was || (RN.bars == 1 && RN.step == 0 && !was)) { was = RN.bars; const int d = RN.root; if (sg_now == 0) wrong += d != (int[]){-2, -1}[(RN.bars - 1) % 2]; else wrong += d != (int[]){0, 0, 0, 0}[(RN.bars - 1) % 4]; n++; } block(); } (void)W;
       ok(!wrong && n == 12, "a song: each scene from its first chord"); press(BTN_PLAY); run(2500);
+      kn[K_SWING] = 9; kn[K_SWBRK] = 0; keep(0); kn[K_SWING] = 0; kn[K_SWBRK] = 1; key(0); ok(kn[K_SWING] == 9 && !kn[K_SWBRK] && RN.swing == 9, "a scene keeps its SWING"); sc_slot(0)[1] = 92; key(0); ok(!kn[K_SWING] && kn[K_SWBRK] == 1, "  one kept by the build before: straight");
       uint8_t *s = sc_slot(0); s[1] = 81; memset(s + SC_PG, 0, SC_ONE - SC_PG); key(0); ok(!kn[K_PROG] && !kn[K_BSND] && kn[K_RDET] == 8 && kn[K_RSUB] == 12 && !kn[K_PGBAS] && !kn[K_RRATE] && !kn[K_VERB] && kn[K_TAIL] == 12 && !RN.pg_own[0], "a scene from build 50: the 808, no progression");
       s[1] = K_SOUNDS; s[SC_KN + K_PROG] = PG_OWN; s[SC_PG] = 1; s[SC_PG + 1] = 0xA3; s[SC_PG + 2] = 9; s[SC_PG + 3] = 2; key(0); ok(RN.pg_own[0] == 3 && !RN.pg_own[1] && !RN.pg_own[2], "OWN: the high bits left alone, a degree past 7 the end"); }
     /* a scene of nonsense: every value checked */

@@ -41,6 +41,7 @@ installs Rinse with it ([Your own breaks](#your-own-breaks)).
 | **SAVE + GLO** | NIGHT or DAY: black, or dark inks on paper for a bright room |
 | **SAVE + LFO** | LIGHTS: how bright the buttons are that aren't lit. OFF, LOW, MID, HIGH, then the same with the keys glowing too. Kept once you have a scene |
 | **SAVE + OCT+** | The next colours: MOSAIC, SUNSET, OCEAN, NEON, or one ink, YELLOW, WHITE, GREEN, BLUE, PINK, LILAC |
+| **SAVE + REC** | Tap the tempo ([GROOVE](#seq-again-groove)). On SONG and CHORDS: takes one out |
 | **SAVE + OCT-** | Undo the last change to the bass steps; again, redo it. On SCENES: the last scene kept over, back |
 | **OCT- / OCT+** | Tapped on the BASS pages: the keys' bass an octave down or up. OCT- held: STEP moves in 32nds |
 | **OCT+** held | Help. What the page is; then turn a knob, or press a button or key, for what that does. Nothing changes until you let go |
@@ -347,6 +348,23 @@ OWN. Stopped, you hear it as you press. **SAVE + REC** takes SLOT's chord out, *
 You hear the chords with PAD up on MIX, and the bass moves with them even without. A white key on the PAD pages still sets a
 chord by hand, until the next one is due. EVOL works on top.
 
+### SEQ again: GROOVE
+
+<p align="center"><img src="img/screen-groove.png" width="240" alt="The GROOVE page: SWNG at 66%, SBRK on, the tempo and HALF, over a bar's sixteenths, every other one late"></p>
+
+| Knob | Setting | What it does |
+| --- | --- | --- |
+| 1 | SWNG | How late every other 16th comes, from **50%** (straight) to **75%**. 66% is a triplet feel |
+| 2 | SBRK | **ON**: the hits inside the break's slices come late too. **OFF**: the break keeps its own feel |
+| 3 | BPM | The tempo, as on TIME |
+| 4 | HALF | Halftime, as on TIME |
+
+SWNG moves the drums, your bass steps, the pad's pulses and the rolls together. A break has a feel of its own already, so
+try SBRK both ways. At HALF, or with TUNE well down, the break keeps its own feel either way. Scenes keep both knobs.
+
+**Tap the tempo:** hold **SAVE** and tap **REC** in time, on any page but SONG and CHORDS. It takes over from the second tap, and more
+taps make it steadier. While a MIDI clock comes in, the clock sets the tempo.
+
 ### ARP: BASS
 
 | Knob | Setting | What it does |
@@ -629,7 +647,7 @@ sixteen slices. Left goes back.
 track in your DAW and Rinse joins at that bar and step, on the SONG's row there. Notes on the bass's channel (PARTS) play the bass, on
 the pad's hold its chord, and on any other play the slices (12-27 or 36-51). A CC with a link on [FADERS](#glo-faders) moves that: 32-47 at power-on. The others from CC 20 up move the sound's knobs in
 order (CHOP 20, ROLL 21, GAPS 22 .. PDCK 51, with ECHO 27 and STUTTER's rate 31, then the drums', DRUM 52 .. HDEC 63); 70-73 are BEND,
-MANY, FLIP and SBND, 74-81 BRKA to KEYS, 82-85 TURN to GAP, 86-95 the pad's RESO, SND, NOTE, OCT, SPRD, PLAY, RATE, GATE, SWEP and SBAR, 96 FILT, 97-100 MAC1 to MAC4, 101 SEMI; CC 102-110 hold the moves (THROW to HALF) from 64 up; 111-119 are GLID, EVOL, EBAR, FALL, FBAR, BSND, DETN, SWIM and SUB. PROG, CBAR, CBAS, SRAT, RVRB, TAIL and RBRK have no CC of their own; FADERS and the macros reach them.
+MANY, FLIP and SBND, 74-81 BRKA to KEYS, 82-85 TURN to GAP, 86-95 the pad's RESO, SND, NOTE, OCT, SPRD, PLAY, RATE, GATE, SWEP and SBAR, 96 FILT, 97-100 MAC1 to MAC4, 101 SEMI; CC 102-110 hold the moves (THROW to HALF) from 64 up; 111-119 are GLID, EVOL, EBAR, FALL, FBAR, BSND, DETN, SWIM and SUB. PROG, CBAR, CBAS, SRAT, RVRB, TAIL, RBRK, SWNG and SBRK have no CC of their own; FADERS and the macros reach them.
 Program changes 1-8 bring in the scenes.
 
 **Out**: the clock if CLK is on, and the slices, bass and pad each where MIDI and PARTS send them.

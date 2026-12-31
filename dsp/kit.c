@@ -67,7 +67,7 @@ static RN_HOT void kit_clock(Rinse *r)
     int32_t s;
     uint32_t v;
     if (!r->play || !r->bars) { k->at = -1; return; }
-    s = (int32_t)(r->step * 2u + (r->q8 * 2u >= rn_len(r)));
+    s = (int32_t)(r->step * 2u + (rn_swung(r, r->q8, rn_len(r)) * 2u >= rn_len(r)));
     if (s == k->at) return;
     k->at = s;
     if (r->dropped || r->h_stutter || r->hush) return;

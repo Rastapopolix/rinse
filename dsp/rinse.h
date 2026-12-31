@@ -79,6 +79,7 @@ typedef struct {
     uint32_t fr, rate;                  /* Q16: between samples; source samples an output sample */
     float gain, env, denv;              /* denv: the fade each sample, <0 going, >0 coming, 0 there */
     uint8_t on, rev, send, key;         /* on: 2, ringing on in halftime; key: 0 the pattern's, 1 + slice a white key's */
+    uint8_t sw, half;                   /* SWING: 1, its second half is to come late; 1: ringing on from its first half */
 } RnVoice;
 #define RN_VOICES 8
 
@@ -143,6 +144,7 @@ typedef struct {
     uint8_t bd_left, bd_part, bd_last, bd_out, hush;     /* 32nds left; quarters, 8ths, 16ths; the silence's; begun; now */
     int32_t bd_tick; float bd_pat, bd_bass;              /* played last; the chop's and the bass's levels under it */
     uint8_t fl_left; float fl_span;                     /* FALL: bars to the fuller scene, this one too (0: none known); how long this fall is, bars (0: not begun) */
+    volatile uint8_t swing, sw_brk;     /* SWING: the second 16th of each eighth this many percent of it later, 0 .. 25 (50 to 75 %); 1: the break's own too */
     uint32_t seed, bars;                /* bars: counted since PLAY */
     uint32_t go_bars, go_pulses;        /* restart: from this bar, this many clocks into it (a Song Position; both 0: the top) */
     uint32_t q8, step, hit, hits;       /* into the step (frames, Q8); the step; its roll hits played, and in all */
