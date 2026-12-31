@@ -61,8 +61,19 @@
 <div class="bar" id="bar" hidden><i></i></div>
 <details><summary>DETAILS</summary><pre id="log"></pre></details>
 
+<section aria-labelledby="backup">
+  <h2 id="backup"><span class="no">03</span>YOUR SCENES</h2>
+  <p>The FM-1 keeps one copy of your scenes, the song and your settings, and a power cut while it saves can lose them. BACK UP puts them in a
+  <code>.syx</code> file here. RESTORE puts a file back over what is on the FM-1, which checks it first and changes nothing if it isn't whole.
+  Your own breaks aren't in it: they are part of the install.</p>
+  <button class="btn" id="bk-go" type="button">BACK UP</button>
+  <p><input id="bk-file" type="file" accept=".syx" aria-label="Rinse scenes (.syx)"></p>
+  <button class="btn" id="rs-go" type="button" disabled>RESTORE THIS FILE</button>
+  <div class="status" id="pr-status" role="status" aria-live="polite"></div>
+  <div class="bar" id="pr-bar" hidden><i></i></div>
+</section>
 <section aria-labelledby="help">
-  <h2 id="help"><span class="no">03</span>IF SOMETHING GOES WRONG</h2>
+  <h2 id="help"><span class="no">04</span>IF SOMETHING GOES WRONG</h2>
   <ol>
     <li>Close other apps that use MIDI (a DAW, the Tessera editor, another tab): on Windows a MIDI port has one owner at a time.</li>
     <li>Don't unplug the FM-1 while it writes. If the install is cut off, press Install again: the FM-1 waits in update mode until it is finished.</li>
@@ -82,6 +93,7 @@ setTimeout(() => { if (!window.rinseUp) document.getElementById("build").textCon
 <script type="module">
 import { Updater, TESSERA_LOADER, STOCK_LOADER } from "./fm1ota.js";
 import { Package, productOf, logicalImage } from "./fm1pkg.js";
+import { backups } from "./backup.js";
 import { SLOTS, bakeIn, boots, breaksIn, keep, kept, readBlock } from "../rinsebreak.js";
 import { logo, paint, OUT } from "../logo.js";
 window.rinseUp = 1;
@@ -237,6 +249,7 @@ async function flash() {
   lock(false);
 }
 $("go").addEventListener("click", flash);
+backups({ name: "Rinse", id: RINSE, mark: "RN", file: "rinse-scenes", what: "scenes, song and settings", Updater, log, idle: () => !writing });
 </script>
 </body>
 </html>

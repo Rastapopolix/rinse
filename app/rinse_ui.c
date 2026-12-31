@@ -343,6 +343,7 @@ static uint8_t rn_day, rn_look;                         /* the look (screen.c) *
 #include "perform.c"
 #include "chords.c"
 #include "scenes.c"
+static int32_t mf_pos = -1;                             /* a Song Position not used yet */
 #include "faders.c"
 #include "screen.c"
 
@@ -423,7 +424,7 @@ static void app_frame(uint32_t m)
         if (!now) oct_used = 0;
         was = now;
     }
-    if (press >> BTN_PLAY & 1u) { if (!RN.play) { sg_from = rn_page == PG_SONG ? (uint8_t)sg_at : 0u; RN.restart = 1; rn_cpu_top = 0; } RN.play ^= 1u; }
+    if (press >> BTN_PLAY & 1u) { if (!RN.play) { sg_from = rn_page == PG_SONG ? (uint8_t)sg_at : 0u; sg_off = RN.go_bars = RN.go_pulses = 0; mf_pos = -1; RN.restart = 1; rn_cpu_top = 0; } RN.play ^= 1u; }
 #if MELODEE_USB_HOST
     if (save && press >> BTN_SEQ & 1u) { uh.want = !uh.want; press &= ~(1u << BTN_SEQ); }   /* SAVE + SEQ: USB HOST on or off */
 #endif
@@ -544,8 +545,13 @@ static void rn_midi(void)
         if (midi_render_timed && (int32_t)(t - midi_render_time) > 0) break;    /* (a later block's) */
         mi_r++;
         if (st == 0xF8u) mf_pulse(t, src);
-        else if (st == 0xFAu) { RN.sync = 1; mf.src = src; mf.last = t; RN.restart = 1; RN.play = 1; mo_n = 0; }
-        else if (st == 0xFBu) RN.play = 1;
+        else if (st == 0xFAu) { RN.sync = 1; mf.src = src; mf.last = t; mf_pos = -1; sg_from = 0; sg_off = RN.go_bars = RN.go_pulses = 0; RN.restart = 1; RN.play = 1; mo_n = 0; }
+        else if (st == 0xF2u) { if (!RN.play) mf_pos = (int32_t)(d1 | d2 << 7); }   /* Song Position, in 16ths: for the Continue after it */
+        else if (st == 0xFBu) {
+            if (mf_pos < 0) RN.play = 1;
+            else if (!RN.play && sg_seek((uint32_t)mf_pos)) { RN.sync = 1; mf.src = src; mf.last = t; RN.restart = 1; RN.play = 1; mo_n = 0; }
+            mf_pos = -1;
+        }
         else if (st == 0xFCu) RN.play = 0;
         else if ((st & 0xF0u) == 0xC0u) { if (d1 < SC_N) sc_pc = (uint8_t)(d1 + 1u); }   /* a program change: scenes 1 .. 8 */
         else if ((st & 0xE0u) == 0x80u) in_note(st & 15u, d1, st & 0x10u ? d2 : 0u);
