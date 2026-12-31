@@ -644,7 +644,7 @@ What you set once and leave alone, in one list. HOME held again, HOME tapped, OC
 | --- | --- |
 | SELECT, PRESETS or KNOB 1 | Up and down the list |
 | KNOB 2 | The row's value |
-| OCT+ | Tapped: the next value, or into MIDI, FADERS or ABOUT. Held: help |
+| OCT+ | Tapped: the next value, or into MIDI, FADERS, MONITOR or ABOUT. Held: help |
 | OCT- | Back to the page |
 
 | Row | What it is |
@@ -655,8 +655,13 @@ What you set once and leave alone, in one list. HOME held again, HOME tapped, OC
 | SCREEN OFF | **NEVER**, or after **5**, **15**, **30** or **60 MIN** untouched. The sound, MIDI and crow go on. The first touch only brings the screen back. It stays on while REC is on |
 | BATTERY | **LOW**, **1** to **3 BARS**, or **USB**. BATTERY LOW comes up once when it is nearly empty |
 | USB HOST | As SAVE + SEQ. OFF at every power-on |
+| MONITOR | The last MIDI message in and out, but the clock's pulses; what is on the USB port; the last line to crow and from it |
 
 COLOUR to SCREEN OFF are kept by themselves once you have a scene; until then the foot says KEEP A SCENE FIRST.
+
+<p align="center"><img src="img/screen-monitor.png" width="240" alt="MONITOR: a CC in, a note out, the USB port, and a line to and from crow"></p>
+
+**MONITOR** is the place to look when something is silent: a note shows with its velocity, a CC with its value, each with its channel.
 
 ### GLO: ABOUT
 
@@ -708,6 +713,7 @@ Use recordings you're allowed to use: your own, or ones whose licence lets you.
 
 ## Something wrong?
 
+- **MIDI does nothing:** HOME held, MONITOR. If what you send shows under MIDI IN, it arrives: check its channel on PARTS.
 - **No sound:** PLAY lit? MIX's BRK up? The BRK mute (POLY) off?
 - **The install stops:** hold **OCT-** alone while you switch on (the update mode), then press Install again.
 - **Back to Tessera:** Tessera's [web installer](https://rastapopolix.github.io/tessera/webapp/installer/), as usual.

@@ -329,7 +329,7 @@ static void page_to(uint32_t p)
 #define UI_SHOWN() ((void)0)
 enum { ui_shut };
 #endif
-static uint8_t st_on, st_row;                           /* the settings (settings.c): shown; the row */
+static uint8_t st_on, st_row;                           /* the settings (settings.c): 0 shut, 1 the list, 2 MONITOR; the row */
 static int8_t rn_batt = -1;                             /* 0 to 3 bars, 4 on USB, -1 not known */
 #define DARK_N 5u
 static uint8_t rn_dark;                                 /* SCREEN OFF: never, 5, 15, 30, 60 minutes */
@@ -359,6 +359,7 @@ static uint8_t rn_day, rn_look;                         /* the look (screen.c) *
 #include "scenes.c"
 static int32_t mf_pos = -1;                             /* a Song Position not used yet */
 #include "faders.c"
+#include "mon.c"
 #include "screen.c"
 
 /* SAVE + REC: TAP, as in Reel and Soft Wax. From the second tap the tempo is the mean of the run; two seconds without one, or one far off the beat so far, starts another */
@@ -399,7 +400,7 @@ static void app_frame(uint32_t m)
     latched_b &= black; black &= ~latched_b;
     if (press >> BTN_HOME & 1u && !save) { press &= ~(1u << BTN_HOME); home_ms = fm1_ms ? fm1_ms : 1u; }   /* HOME: its page as it is let go; held, the settings, or out of them */
     else if (home_ms && !(UI_BTNS >> BTN_HOME & 1u)) { home_ms = 0; if (!ui_shut) { if (st_on) st_on = 0; else page_to(page_group() ? PGB[0].first : PGB[0].first + (rn_page - PGB[0].first + 1u) % PGB[0].n); } }
-    else if (home_ms && fm1_ms - home_ms >= H_WAIT) { home_ms = 0; st_on ^= 1u; }
+    else if (home_ms && fm1_ms - home_ms >= H_WAIT) { home_ms = 0; st_on = !st_on; }
     const uint32_t bass = rn_page >= PG_BASS && rn_page <= PG_BSTEP;
     down = white & ~white_was; white_was = white;
     if (save) {                                         /* SAVE + a white key: what that slice starts with (your own break on a sampler) */
@@ -450,7 +451,7 @@ static void app_frame(uint32_t m)
         fine = now & 1u;
         if (save && press & 1u) { if (rn_page == PG_SCENE) sc_undo(); else if (rn_page == PG_SONG) sg_undo(); else if (rn_page == PG_CHORDS) pg_undo(); else bt_undo(); oct_used = 1; }
         else if (save && press & 2u) { rn_look = (uint8_t)((rn_look + 1u) % (uint32_t)LOOKS); look_set(); say(LOOK_NAME[rn_day][rn_look]); }   /* SAVE + OCT+: the inks */
-        else if (st_on && was != 3u && !save) { if (up & 1u && !oct_used) st_on = 0; else if (up & 2u && !oct_used) st_set(0); }
+        else if (st_on && was != 3u && !save) { if (up & 1u && !oct_used) st_on--; else if (up & 2u && !oct_used) st_set(0); }
         else if (bass && was != 3u && !save) {
             if (up & 1u && !oct_used && bk_oct > -1) { bk_oct--; say(bk_oct ? "OCT -1" : "OCT 0"); }
             if (up & 2u && !oct_used && bk_oct < 1) { bk_oct++; say(bk_oct ? "OCT +1" : "OCT 0"); }
@@ -585,7 +586,7 @@ static void rn_midi(void)
         uint32_t at = mi_r % MQ, pkt = midi_in_q[at], st = pkt >> 8 & 0xFFu, t = midi_in_time[at], src = midi_in_source[at];
         uint32_t d1 = pkt >> 16 & 0x7Fu, d2 = pkt >> 24 & 0x7Fu;
         if (midi_render_timed && (int32_t)(t - midi_render_time) > 0) break;    /* (a later block's) */
-        mi_r++;
+        mi_r++; mon_midi(&mon_min, st, d1, d2);
         if (st == 0xF8u) mf_pulse(t, src);
         else if (st == 0xFAu) { RN.sync = 1; mf.src = src; mf.last = t; mf_pos = -1; sg_from = 0; sg_off = RN.go_bars = RN.go_pulses = 0; RN.restart = 1; RN.play = 1; mo_n = 0; }
         else if (st == 0xF2u) { if (!RN.play) mf_pos = (int32_t)(d1 | d2 << 7); }   /* Song Position, in 16ths: for the Continue after it */
