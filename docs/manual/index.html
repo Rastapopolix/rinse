@@ -93,6 +93,7 @@ img.pix { display: block; width: 480px; max-width: 100%; height: auto; margin: 2
 <tr><td><b>SAVE + GLO</b></td><td>NIGHT or DAY: black, or dark inks on paper for a bright room</td></tr>
 <tr><td><b>SAVE + LFO</b></td><td>LIGHTS: how bright the buttons are that aren't lit. OFF, LOW, MID, HIGH, then the same with the keys glowing too. Kept once you have a scene</td></tr>
 <tr><td><b>SAVE + OCT+</b></td><td>The next colours: MOSAIC, SUNSET, OCEAN, NEON, or one ink, YELLOW, WHITE, GREEN, BLUE, PINK, LILAC</td></tr>
+<tr><td><b>SAVE + REC</b></td><td>Tap the tempo (<a href="#seq-again-groove">GROOVE</a>). On SONG and CHORDS: takes one out</td></tr>
 <tr><td><b>SAVE + OCT-</b></td><td>Undo the last change to the bass steps; again, redo it. On SCENES: the last scene kept over, back</td></tr>
 <tr><td><b>OCT- / OCT+</b></td><td>Tapped on the BASS pages: the keys' bass an octave down or up. OCT- held: STEP moves in 32nds</td></tr>
 <tr><td><b>OCT+</b> held</td><td>Help. What the page is; then turn a knob, or press a button or key, for what that does. Nothing changes until you let go</td></tr></table></div>
@@ -266,6 +267,16 @@ img.pix { display: block; width: 480px; max-width: 100%; height: auto; margin: 2
 <p>The numbers are the chords' places in the key: 1 is home, and in F minor 1637 is F minor, C sharp, G sharp, D sharp. CHRD on <a href="#env-pad">PAD</a> says what kind they are, and the boxes name them. The one playing is solid.</p>
 <p><b>Your own</b>, up to eight: each white key puts in the chord on that note of the key and goes on to the next, and PROG turns to OWN. Stopped, you hear it as you press. <b>SAVE + REC</b> takes SLOT's chord out, <b>SAVE + OCT-</b> undoes.</p>
 <p>You hear the chords with PAD up on MIX, and the bass moves with them even without. A white key on the PAD pages still sets a chord by hand, until the next one is due. EVOL works on top.</p>
+<h3 id="seq-again-groove">SEQ again: GROOVE</h3>
+<p class="shot"><img class="pix" src="../img/screen-groove.png" alt="The GROOVE page: SWNG at 66%, SBRK on, the tempo and HALF, over a bar's sixteenths, every other one late"></p>
+<div class="tbl"><table>
+<tr><th>Knob</th><th>Setting</th><th>What it does</th></tr>
+<tr><td>1</td><td>SWNG</td><td>How late every other 16th comes, from <b>50%</b> (straight) to <b>75%</b>. 66% is a triplet feel</td></tr>
+<tr><td>2</td><td>SBRK</td><td><b>ON</b>: the hits inside the break's slices come late too. <b>OFF</b>: the break keeps its own feel</td></tr>
+<tr><td>3</td><td>BPM</td><td>The tempo, as on TIME</td></tr>
+<tr><td>4</td><td>HALF</td><td>Halftime, as on TIME</td></tr></table></div>
+<p>SWNG moves the drums, your bass steps, the pad's pulses and the rolls together. A break has a feel of its own already, so try SBRK both ways. At HALF, or with TUNE well down, the break keeps its own feel either way. Scenes keep both knobs.</p>
+<p><b>Tap the tempo:</b> hold <b>SAVE</b> and tap <b>REC</b> in time, on any page but SONG and CHORDS. It takes over from the second tap, and more taps make it steadier. While a MIDI clock comes in, the clock sets the tempo.</p>
 <h3 id="arp-bass">ARP: BASS</h3>
 <div class="tbl"><table>
 <tr><th>Knob</th><th>Setting</th><th>What it does</th></tr>
@@ -441,7 +452,7 @@ img.pix { display: block; width: 480px; max-width: 100%; height: auto; margin: 2
 <p>The last page: which build this is, the audio's load and the credits. KNOB 1 right, or SELECT turned on, shows a code that opens this manual on your phone; right again, the maker's mark, a herdboy riding an ox home and playing his flute, cut into the break's sixteen slices. Left goes back.</p>
 <p class="shot"><img class="pix" src="../img/screen-about.png" alt="ABOUT: the herdboy on his ox, chopped into sixteen slices"></p>
 <h2 id="midi">MIDI</h2>
-<p><b>In</b> (USB, and the TRS MIDI IN): the clock, Start, Stop, and Continue from a Song Position: press play in the middle of a track in your DAW and Rinse joins at that bar and step, on the SONG's row there. Notes on the bass's channel (PARTS) play the bass, on the pad's hold its chord, and on any other play the slices (12-27 or 36-51). A CC with a link on <a href="#glo-faders">FADERS</a> moves that: 32-47 at power-on. The others from CC 20 up move the sound's knobs in order (CHOP 20, ROLL 21, GAPS 22 .. PDCK 51, with ECHO 27 and STUTTER's rate 31, then the drums', DRUM 52 .. HDEC 63); 70-73 are BEND, MANY, FLIP and SBND, 74-81 BRKA to KEYS, 82-85 TURN to GAP, 86-95 the pad's RESO, SND, NOTE, OCT, SPRD, PLAY, RATE, GATE, SWEP and SBAR, 96 FILT, 97-100 MAC1 to MAC4, 101 SEMI; CC 102-110 hold the moves (THROW to HALF) from 64 up; 111-119 are GLID, EVOL, EBAR, FALL, FBAR, BSND, DETN, SWIM and SUB. PROG, CBAR, CBAS, SRAT, RVRB, TAIL and RBRK have no CC of their own; FADERS and the macros reach them. Program changes 1-8 bring in the scenes.</p>
+<p><b>In</b> (USB, and the TRS MIDI IN): the clock, Start, Stop, and Continue from a Song Position: press play in the middle of a track in your DAW and Rinse joins at that bar and step, on the SONG's row there. Notes on the bass's channel (PARTS) play the bass, on the pad's hold its chord, and on any other play the slices (12-27 or 36-51). A CC with a link on <a href="#glo-faders">FADERS</a> moves that: 32-47 at power-on. The others from CC 20 up move the sound's knobs in order (CHOP 20, ROLL 21, GAPS 22 .. PDCK 51, with ECHO 27 and STUTTER's rate 31, then the drums', DRUM 52 .. HDEC 63); 70-73 are BEND, MANY, FLIP and SBND, 74-81 BRKA to KEYS, 82-85 TURN to GAP, 86-95 the pad's RESO, SND, NOTE, OCT, SPRD, PLAY, RATE, GATE, SWEP and SBAR, 96 FILT, 97-100 MAC1 to MAC4, 101 SEMI; CC 102-110 hold the moves (THROW to HALF) from 64 up; 111-119 are GLID, EVOL, EBAR, FALL, FBAR, BSND, DETN, SWIM and SUB. PROG, CBAR, CBAS, SRAT, RVRB, TAIL, RBRK, SWNG and SBRK have no CC of their own; FADERS and the macros reach them. Program changes 1-8 bring in the scenes.</p>
 <p><b>Out</b>: the clock if CLK is on, and the slices, bass and pad each where MIDI and PARTS send them.</p>
 <p><b>USB HOST</b> (SAVE + SEQ): the FM-1's USB-C port becomes a host for up to four USB MIDI devices on a powered hub, and for crow. Each device shows by its name on MIDI and PARTS. On ABOUT, KNOB 1 from the words goes to what the port found: the devices by name, then the hub port by port (KNOB 2 scrolls).</p>
 <h2 id="your-own-breaks">Your own breaks</h2>

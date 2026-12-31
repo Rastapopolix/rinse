@@ -223,5 +223,28 @@ int main(int c, char **v)
         printf("demo: %.1f s, peak %.2f, rms %.3f\n", wn / 44100.0, pk, sqrt(sum / wn)); w_close();
         for (int q = 0; q < 2; q++) { fresh(q, 170); R.play = 1; R.restart = 1; w_open(v[1], q ? "straight_4bit" : "straight_8bit"); run(4 * B); w_close(); }
     }
+    {   /* SWING: every other 16th of the drums, the bass steps, the pad and a two-hit roll late by the same; the eighths where they were; the break's own only if asked */
+        for (int sy = 0; sy < 2; sy++) for (int sw = 0; sw <= 25; sw += 5) for (int half = 0; half < 2; half++) {
+            const float len = (half ? 4.0f : 2.0f) * (float)f16(170) / 256.0f; int on = 0, off = 0, bad = 0, was = -1, bt = -1, pd = -1; long at0 = 0, t = 0; uint32_t st = 99, pls = 0;
+            fresh(0, 170); R.kit_level = 12; R.line = LINE_STEPS; R.phrase = 1; for (int i = 0; i < 32; i++) { R.bt_note[i] = 13; R.bt_len[i] = 1; } R.pad_level = 8; R.pplay = 1; R.prate = 0; R.swing = sw; R.half = half; R.sync = sy; R.play = R.restart = 1;
+            const float pulse = len / (half ? 24.0f : 12.0f); double next = 0;
+            for (int b = 0; b < (int)bars(170, half ? 8 : 4); b++, t += RN_BLOCK) {
+                if (sy) while (next <= t) { rinse_pulse(&R); next += pulse; }
+                run(1); if (!R.bars) continue; if (R.step != st) { st = R.step; at0 = t; }
+                const float want = len * (50 + sw) / 100.0f, now = (float)(t - at0);
+                if (R.kit.at != was) { was = R.kit.at; if (was & 1) { off++; bad += fabsf(now - want) > 2.5f * RN_BLOCK; } else { on++; bad += now > RN_BLOCK; } }
+                if (R.pp_at != pd) { pd = R.pp_at; bad += fabsf(now - (pd & 1 ? want : 0)) > 2.5f * RN_BLOCK; }
+                if (R.bt_at != bt) { bt = R.bt_at; const int k = bt & 3; bad += fabsf(now - (k == 0 ? 0 : k == 1 ? want * .5f : k == 2 ? want : (want + len) * .5f)) > 2.5f * RN_BLOCK; }
+            }
+            if (bad || off < 28 || on < 28) printf("  %s %d%%%s: %d wrong of %d and %d\n", sy ? "a clock," : "alone,", 50 + sw, half ? " half" : "", bad, on, off); ok(!bad && off >= 28 && on >= 28, "SWING: drums, bass steps and pad together");
+        }
+        for (int own = 0; own < 2; own++) for (int tune = -12; tune <= 12; tune += 6) { int late = 0, steps = 0, early = 0, most = 0; long at0 = 0, t = 0; uint32_t st = 99; int mid = 0;
+            fresh(0, 170); R.swing = 16; R.sw_brk = own; R.tune = tune; R.play = R.restart = 1; const float len = 2.0f * (float)f16(170) / 256.0f; pk = 0;
+            for (int b = 0; b < (int)bars(170, 8); b++, t += RN_BLOCK) { run(1); if (R.step != st) { st = R.step; at0 = t; steps++; mid = 0; }
+                int n = 0; for (int i = 0; i < RN_VOICES; i++) { const RnVoice *x = &R.v[i]; n += x->on; if (x->on == 1 && !x->key && x->denv >= 0 && x->at >= BRK_SLICE / 2 + 8 && !mid) { mid = 1; const float now = (float)(t - at0) / len; late += now > .655f && now < .69f; early += now < .64f; } } if (n > most) most = n; }
+            printf("  the break %s, TUNE %d: %d steps, the second half late in %d, early in %d; %d voices, peak %.2f\n", own ? "swings" : "keeps its feel", tune, steps, late, early, most, pk);
+            ok(own ? tune < 0 || (late >= steps - 2 && !early) : !late || tune, "  the break's own 16ths"); ok(pk < 1.0f && pk > 0.05f && most <= 4, "  and clean"); }
+        for (int q = 0; q < 3; q++) { fresh(0, 170); R.kit_level = 10; R.kit_x = 14; R.k_hats = 14; R.swing = q ? 14 : 0; R.sw_brk = q == 2; R.play = R.restart = 1; w_open(v[1], q == 0 ? "swing_none" : q == 1 ? "swing_drums" : "swing_all"); run(bars(170, 4)); w_close(); }
+    }
     printf("%d checks, %d failed\n", checks, fails); return fails != 0;
 }

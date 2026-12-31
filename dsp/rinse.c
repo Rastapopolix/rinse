@@ -448,7 +448,7 @@ static RN_HOT void rn_fade(Rinse *r, uint32_t key)      /* the voices of a key (
     uint32_t i;
     for (i = 0; i < RN_VOICES; i++) if (r->v[i].on && r->v[i].key == key) r->v[i].denv = FADE_OUT;
 }
-static RN_HOT void rn_start(Rinse *r, uint32_t slice, uint32_t rate, uint32_t rev, uint32_t key, uint32_t send, float gain)
+static RN_HOT RnVoice *rn_start(Rinse *r, uint32_t slice, uint32_t rate, uint32_t rev, uint32_t key, uint32_t send, float gain)
 {
     uint32_t i, at = 0;
     float low = 9.0f;
@@ -459,9 +459,20 @@ static RN_HOT void rn_start(Rinse *r, uint32_t slice, uint32_t rate, uint32_t re
     }
     RnVoice *v = &r->v[at];
     v->slice = (int32_t)slice; v->at = 0; v->len = BRK_SLICE; v->fr = 0; v->rate = rate; v->rev = (uint8_t)rev;
-    v->gain = gain; v->env = 0.0f; v->denv = FADE_IN; v->key = (uint8_t)key; v->send = (uint8_t)send; v->on = 1;
+    v->gain = gain; v->env = 0.0f; v->denv = FADE_IN; v->key = (uint8_t)key; v->send = (uint8_t)send; v->on = 1; v->sw = v->half = 0;
+    return v;
 }
 static RN_HOT int tn_full(const Rinse *r);
+/* SWING: q8 of a step as the 16ths inside it count: its second begins 50 to 75 % of the way through. 50: as it is */
+static RN_HOT uint32_t rn_swung(const Rinse *r, uint32_t q, uint32_t len)
+{
+    const uint32_t at = len / 100u * (50u + r->swing), h = len >> 1;
+    if (!r->swing) return q;
+    if (q >= len) q = len - 1u;
+    if (q < at) return (uint32_t)((float)q * (float)h / (float)at);
+    q = h + (uint32_t)((float)(q - at) * (float)(len - h) / (float)(len - at));
+    return q < len ? q : len - 1u;
+}
 #include "kit.c"
 static RN_HOT void rn_struck(Rinse *r, uint32_t slice, float vel)   /* a slice sounds: the ducks, the drums that follow it, and who listens */
 {
@@ -473,6 +484,21 @@ static RN_HOT void rn_struck(Rinse *r, uint32_t slice, float vel)   /* a slice s
     if (r->mute_brk || r->dropped || r->struck_shut) return;
     if (r->cls[slice] == 0u) { r->b.duck_to = 1.0f; r->ksc = 1.0f; }
     ev_slice(slice, vel);
+}
+/* the break's own SWING. A slice is an eighth with two 16ths in it: the first half plays, rings on, and the second half starts late. Not in halftime (a step is
+ * two eighths there), in a roll or backwards; tuned down, a slice that isn't at its middle yet plays on as it is */
+RN_INLINE int rn_sw_brk(const Rinse *r) { return r->swing && r->sw_brk && r->hits == 1u && rn_len(r) <= r->f16 * 2u; }
+static RN_HOT void rn_swing(Rinse *r, uint32_t len)
+{
+    uint32_t i;
+    if (r->q8 < len / 100u * (50u + r->swing)) return;
+    for (i = 0; i < RN_VOICES; i++) {
+        RnVoice *v = &r->v[i];
+        if (!v->on || !v->sw || v->key) continue;
+        v->sw = 0;
+        if (v->on == 2u && v->denv >= 0.0f) { const uint32_t sl = (uint32_t)v->slice, send = v->send, rate = v->rate; rn_start(r, sl, rate, 0, 0, send, 1.0f)->at = BRK_SLICE / 2; }
+        return;
+    }
 }
 RN_HOT int rn_bend_of(const Rinse *r, const RnStep *s)
 {
@@ -505,9 +531,9 @@ static RN_HOT void rn_hit(Rinse *r)                     /* the pattern's step, o
             RnVoice *v = &r->v[i];
             int32_t off = v->at - BRK_SLICE;
             if (v->on == 1u && !v->key && !v->rev && !v->send && v->denv >= 0.0f && v->rate == rate && off > -64 && off < 64 &&
-                (((uint32_t)v->slice + 1u) % BRK_SLICES | ((uint32_t)v->slice & ~15u)) == slice) { v->slice = (int32_t)slice; v->at = off; return; }
+                (((uint32_t)v->slice + 1u) % BRK_SLICES | ((uint32_t)v->slice & ~15u)) == slice) { v->slice = (int32_t)slice; v->at = off; v->sw = (uint8_t)rn_sw_brk(r); return; }
         }
-    rn_start(r, slice, rate, rev, 0, send, 1.0f);
+    rn_start(r, slice, rate, rev, 0, send, 1.0f)->sw = (uint8_t)(!rev && rn_sw_brk(r));
 }
 static RN_HOT void rn_bar(Rinse *r)                     /* a bar's top: DROP ends, EDIT EVERY */
 {
@@ -538,7 +564,7 @@ static RN_HOT void rn_bt_play(Rinse *r, uint32_t v, uint32_t len, uint32_t feel)
 }
 RN_HOT uint32_t rinse_place(const Rinse *r, uint32_t *q8)
 {
-    uint32_t len = rn_len(r), w = len >> 2, q = r->q8 < len ? r->q8 : len - 1u, k = q / w, ph = r->phrase ? r->phrase : 1u;
+    uint32_t len = rn_len(r), w = len >> 2, q = rn_swung(r, r->q8 < len ? r->q8 : len - 1u, len), k = q / w, ph = r->phrase ? r->phrase : 1u;
     if (k > 3u) k = 3u;
     if (q8) *q8 = ((q - k * w) << 8) / w;
     return (r->bars ? (r->bars - 1u) % ph : 0u) * BT_BAR + r->step % 8u * 4u + k;
@@ -595,9 +621,10 @@ static RN_HOT void rn_clock(Rinse *r)
         r->q8 += RN_BLOCK * 256u;
         if (r->sync) { if (r->q8 >= len) r->q8 = len - 1u; }
         else if (r->q8 >= len) { r->q8 -= len; if (r->q8 >= len) r->q8 = 0; rn_next(r); }
-        if (r->hits > 1u && r->hit + 1u < r->hits && r->q8 >= len / r->hits * (r->hit + 1u)) { r->hit++; rn_hit(r); }
+        if (r->hits > 1u && r->hit + 1u < r->hits && (r->hits == 3u ? r->q8 : rn_swung(r, r->q8, len)) >= len / r->hits * (r->hit + 1u)) { r->hit++; rn_hit(r); }
         if (r->bars && r->play) rn_steps(r);
         kit_clock(r);
+        rn_swing(r, len);
         bd_clock(r);
     } else if (r->tn_len = r->bd_len = r->hush = 0, r->kit.at = -1, r->hits) { rn_fade(r, 0); rn_fade(r, BD_KEY); r->hits = 0; if (!keys) r->head = 255; ev_slice_off(); rinse_bass_off(r); if (!r->pkeys) pad_off(&r->pad); }
     /* STUTTER: the slice sounding, again and again, on its own grid; let go, the pattern is where it would have been */
@@ -648,16 +675,16 @@ static const uint8_t PP_16[6] = {1, 2, 3, 4, 8, 16};
 static void rn_pad_clock(Rinse *r)
 {
     const uint32_t len = rn_len(r) >> 1, l = PP_16[r->prate > 5u ? 1u : r->prate];      /* (a 16th of the pattern: halftime's is twice as long) */
-    uint32_t bar, in, q;
-    if (r->play && r->bars) { q = r->q8 < 2u * len ? r->q8 : 2u * len - 1u; bar = r->bars - 1u; in = r->step % 8u * 2u + q / len; q = (q % len << 8) / len; r->pp_free = 0; }
+    uint32_t bar, in, q, at16;                          /* (at16: the 16th its notes are at, swung; the sweep goes on evenly) */
+    if (r->play && r->bars) { q = r->q8 < 2u * len ? r->q8 : 2u * len - 1u; bar = r->bars - 1u; in = r->step % 8u * 2u + q / len; at16 = r->step % 8u * 2u + rn_swung(r, q, 2u * len) / len; q = (q % len << 8) / len; r->pp_free = 0; }
     else {
         if (!pad_n(&r->pad)) { r->pp_free = 0; r->pp_at = -1; }
         else r->pp_free += (RN_BLOCK * 65536u) / r->f16;
-        bar = r->pp_free >> 12; in = r->pp_free >> 8 & 15u; q = r->pp_free & 255u;
+        bar = r->pp_free >> 12; at16 = in = r->pp_free >> 8 & 15u; q = r->pp_free & 255u;
     }
-    if (r->pp_at != (int32_t)in) {
-        r->pp_at = (int32_t)in;
-        if (in % l == 0u) { const float w = (float)l * (float)(len >> 8), h = (0.05f + 0.045f * (float)r->pgate) * w; pad_step(&r->pad, bar * ((15u + l) / l) + in / l, (int)h); }
+    if (r->pp_at != (int32_t)at16) {
+        r->pp_at = (int32_t)at16;
+        if (at16 % l == 0u) { const float w = (float)l * (float)(len >> 8), h = (0.05f + 0.045f * (float)r->pgate) * w; pad_step(&r->pad, bar * ((15u + l) / l) + at16 / l, (int)h); }
     }
     r->pad.mv = 0.0f;
     if (r->psweep) {
@@ -678,15 +705,17 @@ static RN_HOT void rn_voice(Rinse *r, RnVoice *v, float *mix, float *send, float
         const uint32_t step = rn_len(r), left = step > r->q8 ? (step - r->q8) >> 8 : 0u;
         if ((float)left * (float)rate * (1.0f / 65536.0f) > 240.0f) v->on = 2;     /* (at TUNE -12 it fills the step, and may run on) */
     }
+    const int32_t end = v->sw || (v->on == 2u && v->half) ? TAIL_END - BRK_SLICE / 2 : TAIL_END, span = end < TAIL_END ? TAIL_SPAN / 2 : TAIL_SPAN;
+    if (v->sw && v->on == 1u && at < end && at + (int32_t)(RN_BLOCK * rate >> 16) + 1 >= end) { v->on = 2; v->half = 1; }   /* (SWING: its first half done, it rings till the second) */
     const int tail = v->on == 2u;
     const float die = 1.0f - TAIL_DIE * (float)rate * (1.0f / 65536.0f);
     for (i = 0; i < RN_BLOCK; i++) {
         /* its own end: it runs on into the next slice only if the next step takes it over (a block's grace) */
         if (at >= len + 80 - fade && denv >= 0.0f && !tail) denv = FADE_OUT;
         int32_t p = v->rev ? base + len - 1 - at : base + at, q = v->rev ? p - 1 : p + 1;
-        if (tail && at >= TAIL_END) {
-            const int32_t in = (at - TAIL_END) % (2 * TAIL_SPAN), back = in < TAIL_SPAN;
-            p = base + TAIL_END - (back ? in : 2 * TAIL_SPAN - in); q = back ? p - 1 : p + 1;
+        if (tail && at >= end) {
+            const int32_t in = (at - end) % (2 * span), back = in < span;
+            p = base + end - (back ? in : 2 * span - in); q = back ? p - 1 : p + 1;
             env *= die;
         }
         if (p < 0) p += BRK_N; else if (p >= BRK_N) p -= BRK_N;
