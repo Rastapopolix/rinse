@@ -25,7 +25,7 @@ static int32_t mo_bs_left;
 static uint8_t mo_pn[PAD_NOTES], mo_pn_n, mo_pn_ch, mo_pn_to;
 static uint32_t mo_acc, mo_n;                           /* the clock's phase; pulses since PLAY */
 static uint8_t mo_run;                                  /* Start sent, no Stop since */
-static uint8_t mo_was;
+static uint8_t mo_was, mo_rw;
 static void mo_off(MoNote *m) { if (m->n) mo_send(m->to, 0x80u | m->ch, m->n - 1u, 0); m->n = 0; }
 static void mo_on(MoNote *m, uint32_t part, uint32_t ch, uint32_t note, float vel)
 {
@@ -81,13 +81,18 @@ static void mo_clock(void)                              /* before the engine's b
         mo_acc = f;                                     /* a pulse on the first beat */
         if (kn[K_MO_CLOCK] && !RN.sync) { mo_rt(0xFAu); mo_run = 1; }
     } else if (!RN.play && mo_was) mo_off(&mo_sl);
-    if (mo_run && (!RN.play || !kn[K_MO_CLOCK] || RN.sync)) { mo_rt(0xFCu); mo_run = 0; }
+    if (RN.play && mo_was && mo_rw && !RN.rw && !RN.sync) {      /* a REWIND is over: what follows Rinse goes from the top with it */
+        mo_n = 0; mo_acc = f;
+        if (kn[K_MO_CLOCK]) { mo_rt(0xFAu); mo_run = 1; }
+    }
+    mo_rw = RN.rw;
+    if (mo_run && (!RN.play || RN.rw || !kn[K_MO_CLOCK] || RN.sync)) { mo_rt(0xFCu); mo_run = 0; }
     mo_was = RN.play;
     if (RN.sync) return;                                /* (following: none of its own goes out; mf_pulse counts) */
     while (mo_acc >= f) {
         mo_acc -= f;
         if (kn[K_MO_CLOCK]) mo_rt(0xF8u);
-        if (RN.play) mo_pulse();
+        if (RN.play && !RN.rw) mo_pulse();
     }
     mo_acc += RN_BLOCK * 256u * 6u;
 }

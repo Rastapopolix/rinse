@@ -122,13 +122,15 @@ static uint32_t sg_find(uint32_t i, int32_t by, int round)   /* the first row fr
     return SG_HELD;
 }
 static int sg_half(uint32_t i) { const uint8_t *s = sc_slot((sg_row[i] & 15u) - 1u); return K_HALF < s[1] && s[SC_KN + K_HALF]; }
-static int sg_on(void) { return kn[K_SONG] != 0 && sg_find(0, 1, 0) != SG_HELD; }
+static int sg_on(void) { return !kn[K_RADIO] && kn[K_SONG] != 0 && sg_find(0, 1, 0) != SG_HELD; }
 static int sg_going(void) { return RN.play && sg_on(); }
 static void sg_in(uint32_t i) { const uint32_t s = sg_row[i] & 15u; sc_apply(sc_slot(s - 1u)); sc_now = (uint8_t)s; sc_came = 1; sg_now = (uint8_t)i; sg_ask = 0; }
+#include "radio.c"
 static int ev_scene(Rinse *r)                           /* a bar's top, in the audio (rinse.c rn_step_on): 1, a scene came in: from its first step */
 {
     const uint32_t due = !(r->bars & ((1u << kn[K_WHEN]) - 1u)), q = sc_q;
-    uint32_t i;
+    uint32_t i, from = sg_from;
+    if (r->rw_again) { r->rw_again = 0; if (sg_now == SG_HELD && !q && sg_on()) return 0; from = sg_now == SG_HELD ? from : sg_now; }   /* (a REWIND, rewind.c: the row it was in, or the scene held, again) */
     if (q && due) {                                     /* by hand */
         sc_q = 0;
         if (sc_has(q - 1u)) {
@@ -141,8 +143,8 @@ static int ev_scene(Rinse *r)                           /* a bar's top, in the a
             return 1;
         }
     }
-    if (!sg_on()) { sg_now = SG_HELD; sg_ask = 0; return 0; }
-    if (!r->bars && !q) { sg_in(sg_find(sg_from < sg_len() ? sg_from : 0u, 1, 1)); r->bars = sg_off; sg_off = 0; return 1; }   /* PLAY, a MIDI Start or Continue */
+    if (!sg_on()) { sg_now = SG_HELD; sg_ask = 0; return rd_on() ? rd_scene(r) : 0; }
+    if (!r->bars && !q) { sg_in(sg_find(from < sg_len() ? from : 0u, 1, 1)); r->bars = sg_off; sg_off = 0; return 1; }   /* PLAY, a MIDI Start or Continue */
     if (sg_ask && due) { i = sg_ask - 1u; sg_ask = 0; if (i < SG_ROWS && sg_plays(i)) { sg_in(i); return 1; } }
     if (sg_now == SG_HELD || q || sg_ask) return 0;     /* (held; or something asked for by hand is on its way) */
     if (sg_now < sg_len() && r->bars < sg_bars(sg_now)) return 0;
@@ -182,6 +184,7 @@ static uint32_t ev_ahead(Rinse *r, uint32_t *lift)
     const uint8_t *s;
     *lift = 0;
     if (sc_q && sc_has(sc_q - 1u)) { left = ask; to = sc_q; }                         /* one asked for by hand */
+    else if (rd_on()) { left = rd_len() > gone ? rd_len() - gone : 1u; to = rd_next; if (!to || !sc_has(to - 1u)) return 0; }
     else if (!sg_on()) return 0;
     else if (sg_ask && sg_plays(sg_ask - 1u)) { left = ask; to = sg_row[sg_ask - 1u] & 15u; }
     else if (sg_now == SG_HELD) return 0;
@@ -299,6 +302,7 @@ static void sc_go(uint32_t i)                           /* a scene: on the bar, 
 {
     uint32_t f;
     if (!sc_has(i)) { sc_tell("", i, " EMPTY"); return; }
+    rd_off();                                           /* (by hand: yours again) */
     if (RN.play) { sc_q = (uint8_t)(i + 1u); sc_tell("NEXT: ", i, ""); return; }
     f = irq_save(); sc_apply(sc_slot(i)); sc_q = 0; sc_now = (uint8_t)(i + 1u); sc_came = 1; irq_restore(f);
     sc_tell("SCENE ", i, "");

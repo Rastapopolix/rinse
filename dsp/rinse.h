@@ -125,6 +125,7 @@ typedef struct {
     volatile uint8_t stutter_div;       /* a stutter's length: 0 .. 4 = 1/8, 1/16, 1/16T, 1/32, 1/64 */
     /* the moves: held (1) or not */
     volatile uint8_t h_stutter, h_rev, h_drop, h_crunch, h_pitch, h_filter, h_space, h_half;
+    volatile uint8_t h_rew;             /* REWIND (rewind.c) */
     volatile uint8_t mute_brk, mute_bass;
     volatile uint8_t throw_next;        /* THROW: the next snare into the echo */
     volatile uint8_t throw_was;         /* (thrown: the screen says so) */
@@ -169,6 +170,10 @@ typedef struct {
     volatile int16_t bass_note;         /* the last bass note, MIDI (0: none yet), for the screen and crow */
     float crush_h; uint32_t crush_n;
     uint32_t ew; float e_lp, e_hp, e_up, e_fb;
+    volatile uint8_t rw, rw_again;      /* REWIND: 0 none, 1 spinning, 2 the beat of nothing; it has just gone back to the top (the app's to clear) */
+    uint8_t rw_next, rw_going, rw_seed_on, rw_wait; uint32_t rw_slice, rw_pos, rw_seed; float rw_t, rw_out;   /* its slice done; begun; the chop the scene came in with; clocks to wait at least; its slice; clocks into the bar; seconds */
+    volatile uint8_t rd_on, rd_static, rd_drift, rd_slip, rd_rew;       /* the RADIO (radio.c): on; the hiss and the sway, 0 .. 20; a slip now; it pulls the tune up itself */
+    float rd_mix, rd_loss, rd_want, rd_left, rd_ph[2], rd_at, rd_lp, rd_hp; uint32_t rd_w, rd_rng;
     uint32_t sync, pulse;               /* following a MIDI clock: pulses move the steps */
     /* for the screen */
     volatile uint8_t head, head_rev, head_roll, voices;

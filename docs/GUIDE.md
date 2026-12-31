@@ -40,6 +40,7 @@ installs Rinse with it ([Your own breaks](#your-own-breaks)).
 | **REC** | On the BASS pages: record the white keys into the bass steps |
 | **SAVE** | Tapped: opens [SCENES](#edit-scenes), where SAVE + one of the first eight white keys keeps your sound. Held: what it does here. It blinks while a scene kept during PLAY waits for you to stop, when it is written |
 | **SAVE** + a white key | What that slice starts with: KICK, SNARE or HAT (the chopper swaps like for like). On SCENES: keeps a scene |
+| **SAVE + PLAY**, held while it plays | [REWIND](#rewind) |
 | **SAVE + SEQ** | USB HOST on or off |
 | **SAVE + GLO** | NIGHT or DAY: black, or dark inks on paper for a bright room |
 | **SAVE + LFO** | LIGHTS: how bright the buttons are that aren't lit. OFF, LOW, MID, HIGH, then the same with the keys glowing too. Kept once you have a scene |
@@ -77,6 +78,20 @@ choose the pad's chord: each key a degree of the key's scale.
 | 9 | MONO | **HALF** | Held: halftime, the slices twice as long |
 | 10 | POLY | **BRK** | The break muted, or back |
 | 11 | (none) | **BASS** | The bass muted, or back |
+
+### Rewind
+
+The pull-up: the crowd wants that drop again. While Rinse plays, hold **SAVE** and press **PLAY**, and keep PLAY down.
+
+- **The record spins back**, faster and higher the longer you hold. The bass, the pad and the drums are out. You hear it even
+  where the break is at 0 or muted.
+- **Let go**: a beat of silence, then the scene starts again from its first step, with the chop it came in with. In a
+  [song](#edit-again-song) it is the same row again.
+- **Press another scene's key** on SCENES or PERFORM while it spins, and that one drops instead.
+- **MIDI**: with CLK on, Rinse sends Stop as it spins and Start on the drop, so what follows it goes back with it. If Rinse
+  follows a clock, it drops on the top of one of that clock's bars, at least a beat after you let go.
+
+A quick tap still spins for a moment. REC on the BASS pages goes off.
 
 ## The pages
 
@@ -241,6 +256,26 @@ even where the break is at 0 or muted, as loud as the scene to come has it.
 It comes only before a scene that is **fuller** than the one playing: more break, bass and drums. Going into a quieter one
 you get a turn. Rinse has to know what is coming: in a [song](#edit-again-song) it always does; by hand, press the scene's
 key early enough, with WHEN on 4 or 8 bars.
+
+### EDIT again: RADIO
+
+<p align="center"><img src="img/screen-radio.png" width="240" alt="The RADIO page: AIR on, LONG 8, STAT and DRFT, over a mast on a roof, ON AIR, the scene playing and the next"></p>
+
+Rinse by itself, a pirate station heard from a few streets away. It goes from scene to scene, for as long as you leave it.
+
+| Knob | Setting | What it does |
+| --- | --- | --- |
+| 1 | AIR | **ON**: it plays. It needs two scenes kept, or it says KEEP TWO. **OFF**: the scene playing plays on |
+| 2 | LONG | How many bars it stays with a scene: 8, 16, 32 or 64 |
+| 3 | STAT | The hiss, and how deep the music sinks into it when the signal slips. 0: a clean signal |
+| 4 | DRFT | How far the pitch of it all sways, up to about 20 cents. 0: steady |
+
+- **The next scene** is any you have kept but the one playing, on the bar, with its build or fills if it has them. The chop
+  changes now and then, even with EDIT on LOCK.
+- **About one scene in six** gets a [rewind](#rewind).
+- **To take it back**, press a scene's key, or turn PRESETS: that scene comes in and the RADIO is off.
+- It changes none of your scenes and writes nothing. The SONG rests while it is on. It is off at every power-on.
+- Over MIDI and to crow go the notes alone: the hiss and the drift are the FM-1's sound only.
 
 ### FX: SOUND
 

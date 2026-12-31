@@ -10,6 +10,9 @@ test:
 	python3 tests/app_host.py tests/scenes_test.c build/scenes_test
 	./build/scenes_test
 	./build/scenes_test day > /dev/null
+	python3 tests/app_host.py tests/live_test.c build/live_test
+	./build/live_test
+	./build/live_test day > /dev/null
 	python3 tests/about_qr_test.py
 sim:
 	web/sim/build.sh
