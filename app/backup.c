@@ -7,8 +7,13 @@
  *                  it; 3 no flash; 4 another firmware's data is there: 03 01 writes over it; 5 playing: stop first, nothing written)
  * A chunk: 56 bytes, packed 7 bits a byte, the lowest first: 64 bytes. A backup file is the restore's own messages.
  * The same file in Rinse, Carpincho and Ferric. The app has, before it: BK_1, BK_2; BK_AT, BK_LEN, BK_MAGIC, BK_CRC (where the image's CRC-32 is, itself counted as 0);
+ * if that CRC covers less than BK_LEN, BK_BODY, how much, and BK_MORE(im), is the rest of it sound too: a file that ends with BK_BODY is taken as well, the rest left empty;
  * BK_BUSY(), BK_ALIEN(), BK_PUT(im) (1: written and read back), BK_LOAD() (what was written, taken into use). It calls bk_loop() each turn of the main loop. */
 #define BK_C 56u
+#ifndef BK_BODY
+#define BK_BODY BK_LEN
+#define BK_MORE(im) 1
+#endif
 #define BK_N ((BK_LEN + BK_C - 1u) / BK_C)
 static uint8_t bk_sx[80], bk_sx_at, bk_sx_on;
 static volatile uint8_t bk_sx_n;                        /* a whole message waits: its length (0: none) */
@@ -39,14 +44,19 @@ static int bk_sound(void)                               /* is what is in bk_im o
 {
     uint32_t c = 0xFFFFFFFFu, i, k;
     if (bk_r32(bk_im) != BK_MAGIC) return 0;
-    for (i = 0; i < BK_LEN; i++) { c ^= i >= BK_CRC && i < BK_CRC + 4u ? 0u : bk_im[i]; for (k = 0; k < 8u; k++) c = c >> 1 ^ (c & 1u ? 0xEDB88320u : 0u); }
-    return bk_r32(bk_im + BK_CRC) == ~c;
+    for (i = 0; i < BK_BODY; i++) { c ^= i >= BK_CRC && i < BK_CRC + 4u ? 0u : bk_im[i]; for (k = 0; k < 8u; k++) c = c >> 1 ^ (c & 1u ? 0xEDB88320u : 0u); }
+    return bk_r32(bk_im + BK_CRC) == ~c && BK_MORE(bk_im);
 }
 static uint32_t bk_restore(int over)
 {
-    uint32_t i, f;
+    uint32_t i, f, n = 0;
     if (!flash_ok) return 3;
-    for (i = 0; i < BK_N; i++) if (!(bk_got[i >> 3] >> (i & 7u) & 1u)) return 1;
+    while (n < BK_N && bk_got[n >> 3] >> (n & 7u) & 1u) n++;
+    if (n < BK_N) {
+        for (i = n; i < BK_N; i++) if (bk_got[i >> 3] >> (i & 7u) & 1u) return 1;
+        if (n != (BK_BODY + BK_C - 1u) / BK_C) return 1;
+        memset(bk_im + BK_BODY, 0xFF, sizeof bk_im - BK_BODY);
+    }
     if (!bk_sound()) return 1;
     if (BK_BUSY()) return 5;
     if (BK_ALIEN() && !over) return 4;

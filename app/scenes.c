@@ -285,7 +285,7 @@ static void sc_boot(void)                               /* after the settings' p
         for (i = 0; i < 64u && sc_im[i] == 0xFFu; i++) {}
         if (i < 64u && m != SC_MAGIC) {                 /* (its own damaged one reads as empty) */
             sc_there = SC_OTHERS;
-            sc_whose = m == 0x31504C52u ? "REEL" : m == 0x314D4E49u ? "INSULAR" : m == 0x31524143u ? "CARPINCHO" : m == 0x31484341u ? "ACHUMA" : m == 0x31524546u ? "FERRIC" : m == 0x31525453u ? "STROFA" : "ANOTHER";
+            sc_whose = m == 0x31504C52u ? "REEL" : m == 0x314D4E49u ? "INSULAR" : m == 0x31524143u ? "CARPINCHO" : m == 0x31484341u ? "ACHUMA" : m == 0x31524546u ? "FERRIC" : m == 0x31525453u ? "STROFA" : m == 0x31414E55u ? "UNARI" : "ANOTHER";
         }
         memset(sc_im, 0, SC_LEN);
     }
