@@ -178,7 +178,7 @@ enum { PINK_ = 0xD6FA, HOT_ = 0x9EF7, DIM_PINK_ = 0xCEA9 };    /* (as the canvas
       ok(!bad && n == PAGES, "SELECT: each button's pages, stopping at both ends; every page has a button");
       press(BTN_ARP); while (rn_page != PG_BASS3) press(BTN_ARP); page_place(pl); ok(!strcmp(pl, "3/6"), "TONE is 3/6"); shot("tone"); press(BTN_SEQ); if (rn_page != PG_TIME) press(BTN_SEQ); page_place(pl); ok(!strcmp(pl, "1/3"), "TIME is 1/3"); press(BTN_ARP); ok(rn_page == PG_BASS3, "ARP: back to TONE");
       press(BTN_HOME); press(BTN_HOME); ok(rn_page == PG_MIX, "HOME twice: MIX"); press(BTN_FX); press(BTN_HOME); ok(rn_page == PG_CHOP, "HOME: always CHOP");
-      press(BTN_GLO); while (rn_page != PG_CROW3) press(BTN_GLO); shot("crow3"); press(BTN_GLO); ok(rn_page == PG_ABOUT, "past CROW 3: ABOUT"); press(BTN_FX); press(BTN_GLO); ok(rn_page == PG_CROW3, "GLO comes back to CROW 3, not ABOUT"); }
+      press(BTN_GLO); while (rn_page != PG_CROW3) press(BTN_GLO); shot("crow3"); { const int o_ = kn[K_MP_KIT], l_ = kn[K_LN_MODE]; turn(4, 1); turn(5, 1); ok(kn[K_MP_KIT] == o_ && kn[K_LN_MODE] == l_, "CROW 3: KNOB 3 and 4 turn nothing (they were LANES' first two)"); } press(BTN_GLO); ok(rn_page == PG_ABOUT, "past CROW 3: ABOUT"); press(BTN_FX); press(BTN_GLO); ok(rn_page == PG_CROW3, "GLO comes back to CROW 3, not ABOUT"); }
     /* help: OCT+ held. Every card fits; what is touched does nothing; a tap is still a tap */
     { int bad = 0, cards = 0, page = PG_BASS2, over; char w[H_LINES][H_WIDE + 1];
       for (rn_page = 0; rn_page < PAGES; rn_page++) for (int id = 0; id < 41; id++) { if (id == 9 || (id > 23 && id < 30)) continue; RnCard c = h_card(id); h_wrap(c.says, w, &over); cards++;

@@ -9,6 +9,8 @@ Soft Wax and Reel, on Tessera's FM-1 platform.
 This guide is for the first test builds. What you want to keep, keep in a [scene](#edit-scenes): the sound, the chop and
 your bass steps come back at power-on, with the tempo, the key, the MIDI and crow set-up and the colours.
 
+All of it on two pages to print: the [cheat sheet](https://rastapopolix.github.io/rinse/cheatsheet/).
+
 <p align="center"><img src="img/screen-chopped.png" width="240" alt="Rinse's CHOP page: sixteen slices round a ring, the chop inside them"></p>
 
 ## Getting started

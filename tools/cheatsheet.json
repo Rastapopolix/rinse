@@ -1,0 +1,257 @@
+{
+ "name": "RINSE",
+ "url": "rastapopolix.github.io/rinse/",
+ "ink": "#643c08",
+ "icon": "icon.svg",
+ "tag": "BREAKS, CHOPPED · CHEAT SHEET",
+ "columns": [
+  [
+   {
+    "title": "START",
+    "rows": [
+     [
+      "PLAY",
+      "The break from its first slice, or stop"
+     ],
+     [
+      "ALGORITHM",
+      "The next chop; left, the one before"
+     ],
+     [
+      "HOME, KNOB 1",
+      "CHOP: how many steps play another slice"
+     ],
+     [
+      "HOME twice",
+      "MIX: break, bass, pad, drums"
+     ],
+     [
+      "PRESETS",
+      "The next scene you kept"
+     ]
+    ]
+   },
+   {
+    "title": "THE KEYS",
+    "text": "White keys: the 16 slices; held, one repeats every eighth. On the BASS pages they play the bass, on the PAD pages they set the chord's root. Black keys, from the left:",
+    "rows": [
+     [
+      "1 THROW",
+      "The next snare into the echo"
+     ],
+     [
+      "2 STUTTER",
+      "Held: the slice repeats; KNOB 1 is how fast"
+     ],
+     [
+      "3 REVERSE",
+      "Held: every slice backwards"
+     ],
+     [
+      "4 DROP",
+      "Only the bass, until the next bar"
+     ],
+     [
+      "5 CRUNCH",
+      "Held: much more crush"
+     ],
+     [
+      "6 PITCH",
+      "Held: the break sinks"
+     ],
+     [
+      "7 FILTER",
+      "Held: the low end sweeps out"
+     ],
+     [
+      "8 SPACE",
+      "Held: more of everything into the echo"
+     ],
+     [
+      "9 HALF",
+      "Held: halftime"
+     ],
+     [
+      "10, 11",
+      "Mute the break, mute the bass"
+     ]
+    ]
+   },
+   {
+    "title": "PERFORM (FX, three times)",
+    "rows": [
+     [
+      "Keys 1-4",
+      "Held: only A, B, C or the drums"
+     ],
+     [
+      "Keys 5-8",
+      "Each of those off, or back"
+     ],
+     [
+      "Keys 9-16",
+      "The scenes"
+     ]
+    ]
+   }
+  ],
+  [
+   {
+    "title": "SAVE HELD +",
+    "rows": [
+     [
+      "White key",
+      "What its slice is: kick, snare or hat. On SCENES: keeps a scene there"
+     ],
+     [
+      "REC",
+      "Tap the tempo. On SONG and CHORDS: takes one out"
+     ],
+     [
+      "OCT-",
+      "Undo for the bass steps, then redo. On SCENES: the scene kept over, back"
+     ],
+     [
+      "OCT+",
+      "The next colours"
+     ],
+     [
+      "GLO",
+      "Night or day"
+     ],
+     [
+      "LFO",
+      "How bright the unlit buttons are"
+     ],
+     [
+      "SEQ",
+      "USB host on or off"
+     ],
+     [
+      "A fader moved",
+      "On FADERS: its CC goes to the link shown"
+     ]
+    ]
+   },
+   {
+    "title": "BUTTONS",
+    "rows": [
+     [
+      "Page button",
+      "Its pages; pressed again, the next. SELECT turns them too"
+     ],
+     [
+      "SAVE tapped",
+      "SCENES"
+     ],
+     [
+      "REC",
+      "On BASS: the keys go into the bass steps. On SONG: one more row"
+     ],
+     [
+      "OCT-, OCT+",
+      "On BASS: the keys an octave down or up. OCT- held: STEP in 32nds"
+     ],
+     [
+      "OCT+ held",
+      "Help: what the page is. Then turn a knob, or press a button or key, for what that does. Nothing changes until you let go"
+     ]
+    ]
+   },
+   {
+    "title": "SCENES AND SONG",
+    "text": "Tap SAVE, then hold SAVE and press one of the first eight white keys: the scene is kept. The key alone brings it in on the bar. SONG puts them in order: a white key puts its scene on the row and goes to the next. TURNS adds fills, and a build before a fuller scene."
+   },
+   {
+    "title": "SETTINGS",
+    "text": "Hold HOME. KNOB 1 picks a row, KNOB 2 changes it, OCT+ is the next value or goes in, OCT- goes back: @SETTINGS@. They are kept by themselves once you have a scene."
+   }
+  ]
+ ],
+ "groups": [
+  [
+   "HOME",
+   [
+    "CHOP",
+    "MIX",
+    "ROLL"
+   ]
+  ],
+  [
+   "SEL",
+   [
+    "BREAKS",
+    "BY DRUM"
+   ]
+  ],
+  [
+   "EDIT",
+   [
+    "SCENES",
+    "SONG",
+    "TURNS"
+   ]
+  ],
+  [
+   "FX",
+   [
+    "SOUND",
+    "REVERB",
+    "PERFORM",
+    "MACROS",
+    "MAP"
+   ]
+  ],
+  [
+   "SEQ",
+   [
+    "TIME",
+    "CHORDS",
+    "GROOVE"
+   ]
+  ],
+  [
+   "ARP",
+   [
+    "BASS",
+    "808",
+    "TONE",
+    "REESE",
+    "SWIM",
+    "BSTEP"
+   ]
+  ],
+  [
+   "LFO",
+   [
+    "DRUMS",
+    "KICK",
+    "TOPS"
+   ]
+  ],
+  [
+   "ENV",
+   [
+    "PAD",
+    "VOICE",
+    "PULSE",
+    "SWEEP",
+    "EVOLVE"
+   ]
+  ],
+  [
+   "GLO",
+   [
+    "MIDI",
+    "PARTS",
+    "LANES",
+    "LANE 2",
+    "FADERS",
+    "CROW",
+    "CROW 2",
+    "CROW 3",
+    "ABOUT"
+   ]
+  ]
+ ]
+}
