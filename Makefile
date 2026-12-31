@@ -5,6 +5,7 @@ test:
 	./build/render build
 	python3 tests/app_host.py tests/app_test.c build/app_test
 	./build/app_test
+	python3 tools/cheatsheet.py --check
 	./build/app_test day > /dev/null || true              # (for its pictures: the checks that start by night fail by day)
 	python3 tests/app_host.py tests/scenes_test.c build/scenes_test
 	./build/scenes_test

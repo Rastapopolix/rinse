@@ -344,7 +344,7 @@ static int sv_card(void) { return sv_held() && rn_page != PG_SCENE && rn_page !=
 static uint32_t page_knob(uint32_t i)                   /* PG_K's four in a row, but for these */
 {
     static const struct { uint8_t page, at, k; } OWN[] = {{PG_SCENE, 2, K_BPM}, {PG_SCENE, 3, K_KEY}, {PG_MIX, 3, K_KIT}, {PG_SOUND, 3, K_ECHO}, {PG_VERB, 3, K_ECHO}, {PG_CHORDS, 3, K_PGAT}, {PG_GROOVE, 2, K_BPM}, {PG_GROOVE, 3, K_HALF}, {PG_BASS5, 1, K_RSWIM}, {PG_BASS5, 2, K_BTONE}, {PG_BASS5, 3, K_DRIVE}, {PG_PAD, 2, K_PRESO}, {PG_PAD, 3, K_SWELL},
-        {PG_PAD3, 3, K_PDUCK}, {PG_PAD4, 2, K_PFALL}, {PG_PAD4, 3, K_PFBAR}, {PG_LANES, 3, K_X1}, {PG_LANE2, 3, K_X1}, {PG_PERF, 1, K_KEYB}, {PG_PERF, 2, K_FILT}, {PG_PERF, 3, K_ECHO}};
+        {PG_PAD3, 3, K_PDUCK}, {PG_PAD4, 2, K_PFALL}, {PG_PAD4, 3, K_PFBAR}, {PG_LANES, 3, K_X1}, {PG_LANE2, 3, K_X1}, {PG_CROW3, 2, K_X1}, {PG_CROW3, 3, K_X1}, {PG_PERF, 1, K_KEYB}, {PG_PERF, 2, K_FILT}, {PG_PERF, 3, K_ECHO}};
     uint32_t n;
     if (!i && RN.h_stutter) return K_RATE;
     for (n = 0; n < sizeof OWN / sizeof *OWN; n++) if (OWN[n].page == rn_page && OWN[n].at == i) return OWN[n].k;

@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RINSE cheat sheet</title>
+<meta name="description" content="RINSE on two printed pages: the buttons, the keys, what SAVE and the held buttons do, and every page's four knobs.">
+<link rel="icon" href="../img/icon.svg">
+<!-- Made by tools/cheatsheet.py from the firmware's tables and tools/cheatsheet.json: change those, then run it. -->
+<style>
+@font-face { font-family: "Tessera Mono"; font-display: block; src: url("../tessera-mono.woff") format("woff"); }
+:root { --bg: #ece4d0; --ink: #643c08; --text: #1c1a14; --px: "Tessera Mono", ui-monospace, monospace; --body: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace; color-scheme: light; }
+* { box-sizing: border-box; }
+html { background: #b9b2a0; }
+body { margin: 0; color: var(--text); font: 10px/1.35 var(--body); -webkit-font-smoothing: antialiased; }
+a, h1, h2, h3, th, .bar button { color: var(--ink); }
+.bar { max-width: 210mm; margin: 16px auto; display: flex; justify-content: space-between; gap: 16px; font: 14px/1 var(--px); }
+.bar a, .bar button { font: inherit; border: 0; background: none; text-decoration: none; padding: 2px 3px; cursor: pointer; }
+.bar a:hover, .bar button:hover { background: var(--ink); color: var(--bg); }
+.sheet { width: 210mm; min-height: 287mm; margin: 0 auto 16px; padding: 11mm 12mm; background: var(--bg); display: flex; flex-direction: column; gap: 4mm; }
+header { display: flex; justify-content: space-between; align-items: baseline; gap: 6mm; border-bottom: 2px solid var(--ink); padding-bottom: 2mm; }
+h1 { font: 26px/1 var(--px); margin: 0; letter-spacing: 1px; }
+header span { font: 11px/1.2 var(--px); text-align: right; }
+h2 { font: 13px/1 var(--px); margin: 0 0 1.5mm; letter-spacing: 1px; }
+h3 { font: 11px/1 var(--px); margin: 0 0 1mm; }
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 7mm; }
+.col { display: flex; flex-direction: column; gap: 4mm; min-width: 0; }
+.box { border-top: 2px dotted var(--ink); padding-top: 2mm; }
+table { border-collapse: collapse; width: 100%; }
+th { font: 10px/1.35 var(--px); font-weight: 400; text-align: left; vertical-align: top; width: 27mm; padding: 0.6mm 3mm 0.6mm 0; }
+td { padding: 0.6mm 0; vertical-align: top; }
+tr + tr th, tr + tr td { border-top: 1px dotted rgba(28, 26, 20, 0.35); }
+p { margin: 0 0 1.5mm; }
+.btn { border-top: 2px dotted var(--ink); padding-top: 1.8mm; display: grid; grid-template-columns: 14mm 1fr; gap: 2mm; }
+.pgs { display: grid; grid-template-columns: repeat(6, 1fr); gap: 3mm 2.5mm; }
+.pg ol { margin: 0; padding: 0 0 0 3.6mm; font-size: 9px; }
+.pg p { font-size: 9px; margin: 0; }
+.says { columns: 2; column-gap: 7mm; }
+.says .pg { break-inside: avoid; border-top: 2px dotted var(--ink); padding: 1.8mm 0 3mm; }
+.says h3 { font-size: 13px; margin-bottom: 1.2mm; }
+.says h3 i { font-style: normal; color: var(--text); margin-right: 2mm; }
+.says b { font: 10px/1.2 var(--px); color: var(--ink); }
+.says .pg li { font-size: 9px; line-height: 1.3; margin-bottom: 0.4mm; }
+.btn > h2 { font-size: 11px; }
+.pg li::marker { font: 9px var(--px); }
+.foot { margin-top: auto; font-size: 9px; display: flex; justify-content: space-between; }
+@page { size: A4; margin: 0; }
+@media print {
+  html, .sheet { background: #fff; }
+  .bar { display: none; }
+  .sheet { margin: 0; break-after: page; height: 279mm; min-height: 0; padding: 9mm 12mm; }
+  .sheet:last-child { break-after: auto; }
+}
+@media screen and (max-width: 840px) {
+  .sheet { width: auto; min-height: 0; margin: 0 8px 16px; padding: 16px; }
+  body { font-size: 13px; }
+  th, .pg ol, .pg p { font-size: 12px; }
+  .cols { grid-template-columns: 1fr; }
+  .pgs { grid-template-columns: repeat(2, 1fr); }
+  .says { columns: 1; }
+  .says .pg li { font-size: 11px; }
+  .bar { margin: 16px 8px; }
+}
+</style>
+</head>
+<body>
+<nav class="bar" aria-label="Pages"><a href="../">RINSE</a><span><button type="button" onclick="print()">PRINT</button> <a href="../manual/">MANUAL</a></span></nav>
+<div class="sheet">
+<header><h1>RINSE</h1><span>BREAKS, CHOPPED · CHEAT SHEET</span></header>
+<div class="cols">
+<div class="col"><div class="box"><h2>START</h2>
+<table>
+<tr><th>PLAY</th><td>The break from its first slice, or stop</td></tr>
+<tr><th>ALGORITHM</th><td>The next chop; left, the one before</td></tr>
+<tr><th>HOME, KNOB 1</th><td>CHOP: how many steps play another slice</td></tr>
+<tr><th>HOME twice</th><td>MIX: break, bass, pad, drums</td></tr>
+<tr><th>PRESETS</th><td>The next scene you kept</td></tr>
+</table></div>
+<div class="box"><h2>THE KEYS</h2>
+<p>White keys: the 16 slices; held, one repeats every eighth. On the BASS pages they play the bass, on the PAD pages they set the chord&#x27;s root. Black keys, from the left:</p>
+<table>
+<tr><th>1 THROW</th><td>The next snare into the echo</td></tr>
+<tr><th>2 STUTTER</th><td>Held: the slice repeats; KNOB 1 is how fast</td></tr>
+<tr><th>3 REVERSE</th><td>Held: every slice backwards</td></tr>
+<tr><th>4 DROP</th><td>Only the bass, until the next bar</td></tr>
+<tr><th>5 CRUNCH</th><td>Held: much more crush</td></tr>
+<tr><th>6 PITCH</th><td>Held: the break sinks</td></tr>
+<tr><th>7 FILTER</th><td>Held: the low end sweeps out</td></tr>
+<tr><th>8 SPACE</th><td>Held: more of everything into the echo</td></tr>
+<tr><th>9 HALF</th><td>Held: halftime</td></tr>
+<tr><th>10, 11</th><td>Mute the break, mute the bass</td></tr>
+</table></div>
+<div class="box"><h2>PERFORM (FX, three times)</h2>
+<table>
+<tr><th>Keys 1-4</th><td>Held: only A, B, C or the drums</td></tr>
+<tr><th>Keys 5-8</th><td>Each of those off, or back</td></tr>
+<tr><th>Keys 9-16</th><td>The scenes</td></tr>
+</table></div></div>
+<div class="col"><div class="box"><h2>SAVE HELD +</h2>
+<table>
+<tr><th>White key</th><td>What its slice is: kick, snare or hat. On SCENES: keeps a scene there</td></tr>
+<tr><th>REC</th><td>Tap the tempo. On SONG and CHORDS: takes one out</td></tr>
+<tr><th>OCT-</th><td>Undo for the bass steps, then redo. On SCENES: the scene kept over, back</td></tr>
+<tr><th>OCT+</th><td>The next colours</td></tr>
+<tr><th>GLO</th><td>Night or day</td></tr>
+<tr><th>LFO</th><td>How bright the unlit buttons are</td></tr>
+<tr><th>SEQ</th><td>USB host on or off</td></tr>
+<tr><th>A fader moved</th><td>On FADERS: its CC goes to the link shown</td></tr>
+</table></div>
+<div class="box"><h2>BUTTONS</h2>
+<table>
+<tr><th>Page button</th><td>Its pages; pressed again, the next. SELECT turns them too</td></tr>
+<tr><th>SAVE tapped</th><td>SCENES</td></tr>
+<tr><th>REC</th><td>On BASS: the keys go into the bass steps. On SONG: one more row</td></tr>
+<tr><th>OCT-, OCT+</th><td>On BASS: the keys an octave down or up. OCT- held: STEP in 32nds</td></tr>
+<tr><th>OCT+ held</th><td>Help: what the page is. Then turn a knob, or press a button or key, for what that does. Nothing changes until you let go</td></tr>
+</table></div>
+<div class="box"><h2>SCENES AND SONG</h2>
+<p>Tap SAVE, then hold SAVE and press one of the first eight white keys: the scene is kept. The key alone brings it in on the bar. SONG puts them in order: a white key puts its scene on the row and goes to the next. TURNS adds fills, and a build before a fuller scene.</p>
+</div>
+<div class="box"><h2>SETTINGS</h2>
+<p>Hold HOME. KNOB 1 picks a row, KNOB 2 changes it, OCT+ is the next value or goes in, OCT- goes back: COLOUR · DAY OR NIGHT · LIGHTS · SCREEN OFF · BATTERY · USB HOST · MIDI + CROW · FADERS · MONITOR · ABOUT. They are kept by themselves once you have a scene.</p>
+</div></div>
+</div>
+<div class="foot"><span>rastapopolix.github.io/rinse/</span><span>GPL-3.0 · built on Tessera · 1/2</span></div>
+</div>
+<div class="sheet">
+<header><h1>THE PAGES</h1><span>KNOB 1 · 2 · 3 · 4</span></header>
+<section class="btn"><h2>HOME</h2><div class="pgs"><div class="pg"><h3>CHOP</h3><ol><li>CHOP</li><li>ROLL</li><li>GAPS</li><li>EDIT</li></ol></div><div class="pg"><h3>MIX</h3><ol><li>BREAK</li><li>BASS</li><li>PAD</li><li>DRUMS</li></ol></div><div class="pg"><h3>ROLL</h3><ol><li>BEND</li><li>HOW MANY</li><li>FLIP</li><li>STUTTER BEND</li></ol></div></div></section>
+<section class="btn"><h2>SEL</h2><div class="pgs"><div class="pg"><h3>BREAKS</h3><ol><li>BREAK A</li><li>BREAK B</li><li>BREAK C</li><li>HOLD</li></ol></div><div class="pg"><h3>BY DRUM</h3><ol><li>KICKS FROM</li><li>SNARES FROM</li><li>HATS FROM</li><li>KEYS</li></ol></div></div></section>
+<section class="btn"><h2>EDIT</h2><div class="pgs"><div class="pg"><h3>SCENES</h3><ol><li>WHEN</li><li>CLEAR</li><li>BPM</li><li>KEY</li></ol></div><div class="pg"><h3>SONG</h3><ol><li>ROW</li><li>SCENE</li><li>BARS</li><li>SONG</li></ol></div><div class="pg"><h3>TURNS</h3><ol><li>TURN</li><li>BUILD</li><li>HIT</li><li>GAP</li></ol></div></div></section>
+<section class="btn"><h2>FX</h2><div class="pgs"><div class="pg"><h3>SOUND</h3><ol><li>TUNE</li><li>BITS</li><li>CRUSH</li><li>ECHO</li></ol></div><div class="pg"><h3>REVERB</h3><ol><li>REVERB</li><li>TAIL</li><li>BREAK IN REVERB</li><li>ECHO</li></ol></div><div class="pg"><h3>PERFORM</h3><ol><li>BLEND</li><li>KEYS</li><li>FILTER</li><li>ECHO</li></ol></div><div class="pg"><h3>MACROS</h3><ol><li>MACRO 1</li><li>MACRO 2</li><li>MACRO 3</li><li>MACRO 4</li></ol></div><div class="pg"><h3>MAP</h3><ol><li>SLOT</li><li>SETTING</li><li>FROM</li><li>TO</li></ol></div></div></section>
+<section class="btn"><h2>SEQ</h2><div class="pgs"><div class="pg"><h3>TIME</h3><ol><li>BPM</li><li>HALF</li><li>KEY</li><li>MOVE</li></ol></div><div class="pg"><h3>CHORDS</h3><ol><li>PROGRESSION</li><li>CHORD BARS</li><li>CHORD BASS</li><li>SLOT</li></ol></div><div class="pg"><h3>GROOVE</h3><ol><li>SWING</li><li>BREAK SWINGS</li><li>BPM</li><li>HALF</li></ol></div></div></section>
+<section class="btn"><h2>ARP</h2><div class="pgs"><div class="pg"><h3>BASS</h3><ol><li>LINE</li><li>PHRASE</li><li>WANDER</li><li>DENSITY</li></ol></div><div class="pg"><h3>808</h3><ol><li>DECAY</li><li>SLIDE</li><li>PUNCH</li><li>DRIVE</li></ol></div><div class="pg"><h3>TONE</h3><ol><li>TONE</li><li>DUCK</li><li>ACCENT</li><li>OCTAVE</li></ol></div><div class="pg"><h3>REESE</h3><ol><li>BASS SOUND</li><li>DETUNE</li><li>SWIM</li><li>SUB</li></ol></div><div class="pg"><h3>SWIM</h3><ol><li>SWIM RATE</li><li>SWIM</li><li>TONE</li><li>DRIVE</li></ol></div><div class="pg"><h3>BSTEP</h3><ol><li>STEP</li><li>NOTE</li><li>LENGTH</li><li>FEEL</li></ol></div></div></section>
+<section class="btn"><h2>LFO</h2><div class="pgs"><div class="pg"><h3>DRUMS</h3><ol><li>DRUMS</li><li>FILL</li><li>FEEL</li><li>FOLLOW</li></ol></div><div class="pg"><h3>KICK</h3><ol><li>KICK</li><li>KICK TUNE</li><li>KICK DECAY</li><li>HARD</li></ol></div><div class="pg"><h3>TOPS</h3><ol><li>SNARE</li><li>SNARE TONE</li><li>HATS</li><li>HAT DECAY</li></ol></div></div></section>
+<section class="btn"><h2>ENV</h2><div class="pgs"><div class="pg"><h3>PAD</h3><ol><li>CHORD</li><li>CUTOFF</li><li>RESONANCE</li><li>SWELL</li></ol></div><div class="pg"><h3>VOICE</h3><ol><li>SOUND</li><li>NOTES</li><li>PAD OCTAVE</li><li>SPREAD</li></ol></div><div class="pg"><h3>PULSE</h3><ol><li>PLAY</li><li>RATE</li><li>GATE</li><li>PAD DUCK</li></ol></div><div class="pg"><h3>SWEEP</h3><ol><li>SWEEP</li><li>SWEEP BARS</li><li>FALL</li><li>FALL BARS</li></ol></div><div class="pg"><h3>EVOLVE</h3><ol><li>SEMITONES</li><li>GLIDE</li><li>EVOLVE</li><li>EVOLVE BARS</li></ol></div></div></section>
+<section class="btn"><h2>GLO</h2><div class="pgs"><div class="pg"><h3>MIDI</h3><ol><li>CLOCK</li><li>SLICES TO</li><li>SLICES&#x27; CHANNEL</li><li>MAP</li></ol></div><div class="pg"><h3>PARTS</h3><ol><li>BASS TO</li><li>BASS CHANNEL</li><li>PAD TO</li><li>PAD CHANNEL</li></ol></div><div class="pg"><h3>LANES</h3><ol><li>DRUMS TO</li><li>LANES</li><li>LANE NOTE</li><li>&nbsp;</li></ol></div><div class="pg"><h3>LANE 2</h3><ol><li>KICK CHANNEL</li><li>SNARE CHANNEL</li><li>HATS CHANNEL</li><li>&nbsp;</li></ol></div><div class="pg"><h3>FADERS</h3><ol><li>FADER</li><li>CC</li><li>MOVES</li><li>IN</li></ol></div><div class="pg"><h3>CROW</h3><ol><li>CROW OUT 1</li><li>CROW OUT 2</li><li>CROW OUT 3</li><li>CROW OUT 4</li></ol></div><div class="pg"><h3>CROW 2</h3><ol><li>CROW IN 1</li><li>CROW IN 2</li><li>JUST FRIENDS</li><li>W/</li></ol></div><div class="pg"><h3>CROW 3</h3><ol><li>JF OCTAVE</li><li>W/ OCTAVE</li><li>&nbsp;</li><li>&nbsp;</li></ol></div><div class="pg"><h3>ABOUT</h3><p>no knobs</p></div></div></section>
+<div class="foot"><span>OCT+ held, then turn a knob: its card on the FM-1. </span><span>2/2</span></div>
+</div>
+</body>
+</html>
