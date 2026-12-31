@@ -263,10 +263,34 @@ void rinse_chord(Rinse *r)
     r->pad.max = r->pnotes > 3u ? 4 : r->pnotes + 1;
     pad_chord(&r->pad, n, c);
 }
+RN_INLINE uint32_t rn_len(const Rinse *r)               /* a step: frames, Q8 */
+{
+    return r->f16 * ((r->half != 0) != (r->h_half != 0) ? 4u : 2u);
+}
+/* SWIM in time (SRAT, Theo 2026-12-31): one swing every RS_16 16ths of the pattern, from its lowest on the bar (the longer
+ * ones from PLAY, or from the bar a scene comes in on; 3/16 starting over on each bar, as the pad's RATE), so a locked chop
+ * sounds the same each time round. Stopped, under a held key, from the key */
+static const uint8_t RS_16[RS_N] = {0, 64, 32, 16, 8, 4, 3, 2, 1};
+static float rn_swim(Rinse *r)                          /* a block: where the filter should be, -1 .. 1 */
+{
+    RnBass *b = &r->b;
+    const uint32_t l = RS_16[r->rrate < RS_N ? r->rrate : 0u];
+    float at;
+    b->sl[0] += (0.19f * (float)RN_BLOCK) / (float)RN_SR; if (b->sl[0] >= 1.0f) b->sl[0] -= 1.0f;
+    b->sl[1] += (0.47f * (float)RN_BLOCK) / (float)RN_SR; if (b->sl[1] >= 1.0f) b->sl[1] -= 1.0f;
+    if (!l) return 0.65f * pad_sin(b->sl[0]) + 0.35f * pad_sin(b->sl[1]);
+    if (r->play && r->bars) {
+        const uint32_t len = rn_len(r) >> 1, q = r->q8 < 2u * len ? r->q8 : 2u * len - 1u, bars = l > 16u ? l / 16u : 1u;
+        at = (float)((r->bars - 1u) % bars * 16u + r->step % 8u * 2u) + (float)q / (float)len;
+        b->st = 0.0f;
+    } else { at = b->st; b->st += (float)(RN_BLOCK * 256u) / (float)r->f16; if (b->st >= 192.0f) b->st -= 192.0f; }     /* (192: every rate comes out even) */
+    at *= 1.0f / (float)l; at -= (float)(uint32_t)at;
+    return -fm_cosf(TWO_PI * at);
+}
 /* the REESE's block (Theo 2026-12-31: "more reese-style bass"). Three saws, one on the note and one each side of it (DETN), so
  * they beat, the high end faster than the low; their own low end
  * out before the drive and after it, as beating down there is a bass that comes and goes; a two-pole low-pass, TONE its cutoff,
- * swung slowly by two sines that never line up (SWIM). Under them the
+ * swung slowly by two sines that never line up (SWIM), or in time (SRAT). Under them the
  * 808's sine, clean and in the middle (SUB). The outer two lean left and right. It holds while the note is held: DEC from
  * plucked to as good as endless. SLID, ACNT, DUCK, OCT and the notes as the 808's; PNCH a much smaller drop */
 static RN_HOT void rn_reese_block(Rinse *r, float *L, float *R, float sw)
@@ -281,9 +305,8 @@ static RN_HOT void rn_reese_block(Rinse *r, float *L, float *R, float sw)
     const float dt = (float)r->rdet * (1.2f + 0.065f * (float)r->rdet) * (1.0f / 1200.0f), up = fm_exp2f(dt), dn = 1.0f / up;   /* (0 .. 50 cents each way) */
     const float kh = 1.0f - fm_expf(-6.2831853f * 110.0f / (float)RN_SR);
     float g = b->sw;
-    b->sl[0] += (0.19f * (float)RN_BLOCK) / (float)RN_SR; if (b->sl[0] >= 1.0f) b->sl[0] -= 1.0f;
-    b->sl[1] += (0.47f * (float)RN_BLOCK) / (float)RN_SR; if (b->sl[1] >= 1.0f) b->sl[1] -= 1.0f;
-    float fc = 140.0f * fm_exp2f((float)r->btone * 0.26f + (float)r->rswim * 0.075f * (0.65f * pad_sin(b->sl[0]) + 0.35f * pad_sin(b->sl[1])));
+    b->sm += (rn_swim(r) - b->sm) * 0.3f;               /* (2 ms: no step where it starts over) */
+    float fc = 140.0f * fm_exp2f((float)r->btone * 0.26f + (float)r->rswim * 0.075f * b->sm);
     if (fc > 9000.0f) fc = 9000.0f;
     const float fg = fm_tanf(3.14159265f * fc / (float)RN_SR), fk = 0.9f, a1 = 1.0f / (1.0f + fg * (fg + fk)), a2 = fg * a1, a3 = fg * a2;
     for (i = 0; i < RN_BLOCK; i++) {
@@ -320,7 +343,7 @@ static RN_HOT void rn_bass_block(Rinse *r, float *L, float *R)
     uint32_t i;
     if (b->left > 0 && (b->left -= (int32_t)RN_BLOCK) <= 0) rinse_bass_off(r);   /* (its LENGTH) */
     if (b->env < 0.0004f && b->amp < 0.0004f) {
-        b->env = b->amp = 0.0f; b->snd = r->bsnd; b->sw = 1.0f;
+        b->env = b->amp = 0.0f; b->snd = r->bsnd; b->sw = 1.0f; b->st = 0.0f;
         b->lf[0][0] = b->lf[0][1] = b->lf[1][0] = b->lf[1][1] = b->lh[0][0] = b->lh[0][1] = b->lh[1][0] = b->lh[1][1] = 0.0f;
         return;
     }
@@ -413,10 +436,6 @@ void rinse_init(Rinse *r, const uint8_t *data, int16_t *echo_mem)
 #define TAIL_END (BRK_SLICE - 40)                       /* (just before the next slice's hit) */
 #define TAIL_SPAN (BRK_SLICE / 3)
 #define TAIL_DIE (3.0f / (float)BRK_SLICE)              /* a source sample: -26 dB over a slice's length */
-RN_INLINE uint32_t rn_len(const Rinse *r)               /* a step: frames, Q8 */
-{
-    return r->f16 * ((r->half != 0) != (r->h_half != 0) ? 4u : 2u);
-}
 RN_INLINE uint32_t rn_rate(const Rinse *r)              /* a slice in an eighth (halftime too: it keeps its pitch), and TUNE */
 {
     int32_t t = r->tune < -12 ? -12 : r->tune > 12 ? 12 : r->tune;

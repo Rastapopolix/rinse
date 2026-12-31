@@ -363,7 +363,7 @@ round note that fades, this one is rough, moves by itself and holds, so it suits
 | --- | --- | --- |
 | 1 | BSND | **808** or **REESE** |
 | 2 | DETN | How far apart the saws are. A little: slow and wide. A lot: fast and sour |
-| 3 | SWIM | How far its filter moves by itself, round where TONE is. 0: still |
+| 3 | SWIM | How far its filter moves by itself, round where TONE is. 0: still. The next page has how fast |
 | 4 | SUB | The clean low note under it, always in the middle. 0: the saws alone |
 
 DETN, SWIM and SUB do nothing on 808. The knobs on 808 and TONE shape the reese as well, a few of them differently:
@@ -375,7 +375,24 @@ DETN, SWIM and SUB do nothing on 808. The knobs on 808 and TONE shape the reese 
 
 Each scene keeps its own, so a breakdown can be on the 808 and the drop on the reese.
 
-### ARP a fifth time: BSTEP
+### ARP a fifth time: SWIM
+
+<p align="center"><img src="img/screen-swim.png" width="240" alt="The SWIM page: SRAT on 1/4, SWIM, TONE and DRIV over the break's slices and the bass line"></p>
+
+The reese's filter moving by itself, with all it takes on one page. SRAT and SWIM do nothing on 808.
+
+| Knob | Setting | What it does |
+| --- | --- | --- |
+| 1 | SRAT | How fast. **FREE**: slowly, by itself, never quite the same twice. Or in time, a swing every **4BAR**, **2BAR**, **1BAR**, **1/2**, **1/4**, **3/16**, **1/8** or **1/16** |
+| 2 | SWIM | How far, up to an octave and a half each way. 0: still. The same knob as on REESE |
+| 3 | TONE | The cutoff it swings round. The same knob as on TONE |
+| 4 | DRIV | The drive. The same knob as on 808 |
+
+In time, each swing starts at its darkest, on the bar, so a locked chop sounds the same each time round. **3/16** starts over on
+each bar. **2BAR** and **4BAR** count from PLAY, or from where a scene came in. In halftime they all take twice as long. Stopped, a
+swing starts with the key you hold.
+
+### ARP a sixth time: BSTEP
 
 <p align="center"><img src="img/screen-bstep.png" width="240" alt="BSTEP: the bass steps as a ring, a bar a turn"></p>
 
@@ -586,7 +603,7 @@ sixteen slices. Left goes back.
 **In** (USB, and the TRS MIDI IN): the clock, Start and Stop. Notes on the bass's channel (PARTS) play the bass, on
 the pad's hold its chord, and on any other play the slices (12-27 or 36-51). A CC with a link on [FADERS](#glo-faders) moves that: 32-47 at power-on. The others from CC 20 up move the sound's knobs in
 order (CHOP 20, ROLL 21, GAPS 22 .. PDCK 51, with ECHO 27 and STUTTER's rate 31, then the drums', DRUM 52 .. HDEC 63); 70-73 are BEND,
-MANY, FLIP and SBND, 74-81 BRKA to KEYS, 82-85 TURN to GAP, 86-95 the pad's RESO, SND, NOTE, OCT, SPRD, PLAY, RATE, GATE, SWEP and SBAR, 96 FILT, 97-100 MAC1 to MAC4, 101 SEMI; CC 102-110 hold the moves (THROW to HALF) from 64 up; 111-119 are GLID, EVOL, EBAR, FALL, FBAR, BSND, DETN, SWIM and SUB. PROG, CBAR and CBAS have no CC of their own; FADERS and the macros reach them.
+MANY, FLIP and SBND, 74-81 BRKA to KEYS, 82-85 TURN to GAP, 86-95 the pad's RESO, SND, NOTE, OCT, SPRD, PLAY, RATE, GATE, SWEP and SBAR, 96 FILT, 97-100 MAC1 to MAC4, 101 SEMI; CC 102-110 hold the moves (THROW to HALF) from 64 up; 111-119 are GLID, EVOL, EBAR, FALL, FBAR, BSND, DETN, SWIM and SUB. PROG, CBAR, CBAS and SRAT have no CC of their own; FADERS and the macros reach them.
 Program changes 1-8 bring in the scenes.
 
 **Out**: the clock if CLK is on, and the slices, bass and pad each where MIDI and PARTS send them.
