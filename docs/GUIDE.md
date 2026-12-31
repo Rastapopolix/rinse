@@ -243,7 +243,28 @@ key early enough, with WHEN on 4 or 8 bars.
 | 3 | CRSH | Crunch: fewer bits and a lower rate |
 | 4 | ECHO | How much comes back from the echo. THROW and SPACE send into it |
 
-### FX again: PERFORM
+### FX again: REVERB
+
+<p align="center"><img src="img/screen-reverb.png" width="240" alt="The REVERB page: RVRB, TAIL, RBRK and ECHO over the break's slices and the bass line"></p>
+
+A long, dark wash, for the pad first of all. It is off at power-on, and each scene has its own.
+
+| Knob | Setting | What it does |
+| --- | --- | --- |
+| 1 | RVRB | How much goes in. 0: none |
+| 2 | TAIL | How long it rings: 0.6 to 14 seconds |
+| 3 | RBRK | How much of the break goes in as well. A little puts it in the same room; 0 keeps it dry |
+| 4 | ECHO | How much echo comes back, the same knob as on SOUND. The echo goes into the reverb a little |
+
+RVRB turns what goes in, not what you hear coming out. So a breakdown's wash rings on over the drop, even if the drop's scene
+has none, for as long as that scene's TAIL says. TURNS' GAP is still a silence. The bass and the DRUMS stay dry, and the
+reverb has no low end, so the kick and the bass keep their place.
+
+> **Try this**, for the atmospheric jungle of the mid 90s: BPM 160 to 165; on MIX, PAD 14 or so; on PAD, CHRD **MIN9** or
+> **MAJ7** and SWEL 14; on VOICE, SND **STRNG** or **GLASS** and SPRD 18; on CHORDS, PROG **16** at **4BAR**; RVRB 12, TAIL 15,
+> RBRK 5. A light CHOP, the 808 on LONG with little drive, and SWEP 6 over **8BAR**.
+
+### FX a third time: PERFORM
 
 <p align="center"><img src="img/screen-perform.png" width="240" alt="The PERFORM page: BLND, KEYS, FILT and ECHO over four boxes, A held alone, B and C struck through, the drums, and the eight scenes under them"></p>
 
@@ -264,7 +285,7 @@ For playing Rinse live: the three breaks, the DRUMS and the scenes under your ha
 
 The black keys are the moves, as everywhere.
 
-### FX a third time: MACROS
+### FX a fourth time: MACROS
 
 <p align="center"><img src="img/screen-macros.png" width="240" alt="The MACROS page: four knobs, and under each the settings it turns"></p>
 
@@ -274,7 +295,7 @@ and drive; **MAC3** pad, its cutoff and echo; **MAC4** more drums, hats and turn
 A macro moves its settings only while it turns, so you can still change any of them by hand. The four, and what they turn,
 are kept with each scene.
 
-### FX a fourth time: MAP
+### FX a fifth time: MAP
 
 What each macro turns.
 
@@ -603,7 +624,7 @@ sixteen slices. Left goes back.
 **In** (USB, and the TRS MIDI IN): the clock, Start and Stop. Notes on the bass's channel (PARTS) play the bass, on
 the pad's hold its chord, and on any other play the slices (12-27 or 36-51). A CC with a link on [FADERS](#glo-faders) moves that: 32-47 at power-on. The others from CC 20 up move the sound's knobs in
 order (CHOP 20, ROLL 21, GAPS 22 .. PDCK 51, with ECHO 27 and STUTTER's rate 31, then the drums', DRUM 52 .. HDEC 63); 70-73 are BEND,
-MANY, FLIP and SBND, 74-81 BRKA to KEYS, 82-85 TURN to GAP, 86-95 the pad's RESO, SND, NOTE, OCT, SPRD, PLAY, RATE, GATE, SWEP and SBAR, 96 FILT, 97-100 MAC1 to MAC4, 101 SEMI; CC 102-110 hold the moves (THROW to HALF) from 64 up; 111-119 are GLID, EVOL, EBAR, FALL, FBAR, BSND, DETN, SWIM and SUB. PROG, CBAR, CBAS and SRAT have no CC of their own; FADERS and the macros reach them.
+MANY, FLIP and SBND, 74-81 BRKA to KEYS, 82-85 TURN to GAP, 86-95 the pad's RESO, SND, NOTE, OCT, SPRD, PLAY, RATE, GATE, SWEP and SBAR, 96 FILT, 97-100 MAC1 to MAC4, 101 SEMI; CC 102-110 hold the moves (THROW to HALF) from 64 up; 111-119 are GLID, EVOL, EBAR, FALL, FBAR, BSND, DETN, SWIM and SUB. PROG, CBAR, CBAS, SRAT, RVRB, TAIL and RBRK have no CC of their own; FADERS and the macros reach them.
 Program changes 1-8 bring in the scenes.
 
 **Out**: the clock if CLK is on, and the slices, bass and pad each where MIDI and PARTS send them.

@@ -82,11 +82,14 @@ typedef struct {
 } RnVoice;
 #define RN_VOICES 8
 
+typedef struct { float in[RN_BLOCK / 2], lp[4], hp[2], y[2], sway, gate; uint32_t w, quiet; uint8_t on; } RnVerb;   /* the REVERB (verb.c): what goes in next block; its states; its way out under GAP's silence; ringing */
+
 typedef struct {
     /* what the knobs set (the main loop writes, the audio reads) */
     volatile uint8_t chop, rolls, gaps; /* 0 .. 20 */
     volatile uint8_t every;             /* EDIT EVERY: 0 .. 3 = 1, 2, 4, 8 bars; 4 LOCK */
     volatile uint8_t crunch, echo;      /* 0 .. 20 */
+    volatile uint8_t rverb, tail, rbrk; /* the REVERB: how much goes in, how long it rings, the break's share: 0 .. 20 */
     volatile uint8_t brk_level, bass_level, pad_level;  /* 0 .. 20 */
     volatile uint8_t brk_own, bass_own, pad_own;        /* 0: it plays elsewhere (MIDI alone), silent here */
     volatile uint8_t key, move;         /* 0 C .. 11 B; the harmony moves every: 0 never, 1 .. 3 = 2, 4, 8 bars */
@@ -151,6 +154,7 @@ typedef struct {
     float glide, lp, hp_f, hp[4], duck; /* PITCH's fall; the filters' states */
     RnBass b;
     RnKit kit;
+    RnVerb verb;
     Pad pad;
     volatile uint8_t ev;                                /* EVOLVE: how the pad has moved from its chord now (EVM_*) */
     uint8_t oct_was, oct_go;                            /* OCT turned: on its way there, at once whatever GLIDE says */
@@ -185,6 +189,7 @@ void rinse_from_line(Rinse *r);                         /* the made line's bar i
 int rinse_step_note(const Rinse *r, uint32_t v);        /* a kept interval as the MIDI note it plays now */
 enum { EVM_HOME, EVM_INV_UP, EVM_INV_DN, EVM_SUS4, EVM_SUS2, EVM_NINE, EVM_SH_UP, EVM_SH_DN, EVM_FOURTH, EVM_FIFTH, EVM_STEP_DN, EVM_N };
 int rinse_pad_notes(const Rinse *r, uint32_t m, float *f, int *top);   /* the pad's chord with move m: its notes (0: no use here), and the degree it stands on */
+float rinse_tail_s(uint32_t k);                         /* TAIL 0 .. 20 in seconds */
 float rinse_glide_s(uint32_t k);                        /* GLIDE 0 .. 20 in seconds */
 uint32_t rinse_prog_len(const Rinse *r);                /* the progression's chords (0: none plays) */
 int rinse_prog(const Rinse *r, uint32_t i);             /* its ith's degree, -2 .. 4 (6 and 7 are under the root, as on the PAD keys) */

@@ -392,6 +392,7 @@ void rinse_use_break(Rinse *r, uint32_t n, const RinseBreak *b)
     rn_brk[n] = b;
     for (i = 0; i < BRK_SLICES; i++) r->cls[n * BRK_SLICES + i] = rinse_break(n)->cls[i] > 2u ? 2u : rinse_break(n)->cls[i];
 }
+#include "verb.c"
 void rinse_init(Rinse *r, const uint8_t *data, int16_t *echo_mem)
 {
     uint32_t i;
@@ -422,6 +423,7 @@ void rinse_init(Rinse *r, const uint8_t *data, int16_t *echo_mem)
     r->btone = 8; r->wander = 10; r->density = 10; r->accent = 8; r->phrase = 1; r->bt_at = -1; r->b.vel = r->b.sw = 1.0f;
     r->rdet = 8; r->rswim = 8; r->rsub = 12; r->b.sp[1] = 0.37f; r->b.sp[2] = 0.71f;   /* (the saws apart: not all three at once on the first note) */
     r->btone = 8; r->bduck = 10; r->chord = 2; r->ptone = 7; r->swell = 8; r->pduck = 10;
+    r->tail = 12; r->rbrk = 4; memset(rv_ln, 0, sizeof rv_ln); memset(rv_ap, 0, sizeof rv_ap);
     r->brk_level = 16; r->echo = 12; r->every = 1; r->stutter_div = 1;
     r->f16 = 4864u * 256u;                              /* (136 BPM, the break's own; app.c sets it) */
     r->seed = 1; r->glide = 1.0f; r->e_fb = 0.0f; r->head = 255;
@@ -693,7 +695,7 @@ static RN_HOT void rn_voice(Rinse *r, RnVoice *v, float *mix, float *send, float
 
 RN_HOT void rinse_block(Rinse *r, float *L, float *R)
 {
-    static float mix[RN_BLOCK], send[RN_BLOCK], pl[RN_BLOCK], pr[RN_BLOCK], ps[RN_BLOCK], bl_[RN_BLOCK], br_[RN_BLOCK];
+    static float wl[RN_BLOCK], wr[RN_BLOCK], mix[RN_BLOCK], send[RN_BLOCK], pl[RN_BLOCK], pr[RN_BLOCK], ps[RN_BLOCK], bl_[RN_BLOCK], br_[RN_BLOCK];
     uint32_t i, n = 0, any_key = r->keys != 0;
     rn_clock(r);
     /* under a build the break goes as loud as in the scene to come, or as here if that is louder: its hits by that, the chop at its own */
@@ -767,6 +769,8 @@ RN_HOT void rinse_block(Rinse *r, float *L, float *R)
     pad_block(&r->pad, pl, pr, ps, RN_BLOCK);
     r->pgain += ((r->dropped || r->hush ? 0.0f : 1.0f) - r->pgain) * 0.05f;
     float er = (float)r->echo * (1.0f / 16.0f), sp = r->h_space ? 0.7f : 0.0f;
+    rn_verb(r, wl, wr);                                 /* (a block late: 0.7 ms) */
+    const float rs = 0.05f * (float)r->rverb, rq = rs * (0.4f + 0.6f * rs) * RV_IN * fm_exp2f(-0.35f * 0.225f * ((float)r->tail - 12.0f)), rb = rq * 0.0025f * (float)(r->rbrk * r->rbrk);   /* (longer: a little less in, or it only gets louder) */
     /* the echo: a dotted eighth, mono at half rate, darker each time; THROW and SPACE feed it */
     uint32_t d = (uint32_t)((float)r->f16 * (3.0f / 512.0f));
     while (d >= RN_ECHO - 2u) d /= 2u;
@@ -781,10 +785,12 @@ RN_HOT void rinse_block(Rinse *r, float *L, float *R)
             float y = r->e_lp - r->e_hp;
             r->echo_mem[r->ew & (RN_ECHO - 1u)] = (int16_t)(rn_clamp(rn_soft(in + y * 0.62f), -1.0f, 1.0f) * 16383.0f);
             r->ew++;
+            r->verb.in[i >> 1] = rq * ((ps[i] + ps[i + 1u]) * r->pgain * RV_PAD + 0.25f * y * er) + rb * x;
             r->e_fb = r->e_up; r->e_up = y;             /* (between the two, for the odd sample) */
         }
         float e = (i & 1u ? r->e_up : 0.5f * (r->e_fb + r->e_up)) * er;
         float m = x * 0.8f;
-        L[i] = rn_soft(m + bl_[i] + pl[i] * r->pgain * 5.0f + e * 0.9f); R[i] = rn_soft(m + br_[i] + pr[i] * r->pgain * 5.0f + e * 0.7f);
+        r->verb.gate += ((r->hush ? 0.0f : 1.0f) - r->verb.gate) * 0.004f;     /* (GAP's silence is one: the wash is back on the drop) */
+        L[i] = rn_soft(m + bl_[i] + pl[i] * r->pgain * 5.0f + e * 0.9f + wl[i] * r->verb.gate); R[i] = rn_soft(m + br_[i] + pr[i] * r->pgain * 5.0f + e * 0.7f + wr[i] * r->verb.gate);
     }
 }
