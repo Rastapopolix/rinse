@@ -206,7 +206,18 @@ img.pix { display: block; width: 480px; max-width: 100%; height: auto; margin: 2
 <tr><td>2</td><td>BITS</td><td><b>8</b> or <b>4</b>: the break as 8-bit mu-law, or as 4-bit ADPCM (grittier)</td></tr>
 <tr><td>3</td><td>CRSH</td><td>Crunch: fewer bits and a lower rate</td></tr>
 <tr><td>4</td><td>ECHO</td><td>How much comes back from the echo. THROW and SPACE send into it</td></tr></table></div>
-<h3 id="fx-again-perform">FX again: PERFORM</h3>
+<h3 id="fx-again-reverb">FX again: REVERB</h3>
+<p class="shot"><img class="pix" src="../img/screen-reverb.png" alt="The REVERB page: RVRB, TAIL, RBRK and ECHO over the break's slices and the bass line"></p>
+<p>A long, dark wash, for the pad first of all. It is off at power-on, and each scene has its own.</p>
+<div class="tbl"><table>
+<tr><th>Knob</th><th>Setting</th><th>What it does</th></tr>
+<tr><td>1</td><td>RVRB</td><td>How much goes in. 0: none</td></tr>
+<tr><td>2</td><td>TAIL</td><td>How long it rings: 0.6 to 14 seconds</td></tr>
+<tr><td>3</td><td>RBRK</td><td>How much of the break goes in as well. A little puts it in the same room; 0 keeps it dry</td></tr>
+<tr><td>4</td><td>ECHO</td><td>How much echo comes back, the same knob as on SOUND. The echo goes into the reverb a little</td></tr></table></div>
+<p>RVRB turns what goes in, not what you hear coming out. So a breakdown's wash rings on over the drop, even if the drop's scene has none, for as long as that scene's TAIL says. TURNS' GAP is still a silence. The bass and the DRUMS stay dry, and the reverb has no low end, so the kick and the bass keep their place.</p>
+<blockquote><p><b>Try this</b>, for the atmospheric jungle of the mid 90s: BPM 160 to 165; on MIX, PAD 14 or so; on PAD, CHRD <b>MIN9</b> or <b>MAJ7</b> and SWEL 14; on VOICE, SND <b>STRNG</b> or <b>GLASS</b> and SPRD 18; on CHORDS, PROG <b>16</b> at <b>4BAR</b>; RVRB 12, TAIL 15, RBRK 5. A light CHOP, the 808 on LONG with little drive, and SWEP 6 over <b>8BAR</b>.</p></blockquote>
+<h3 id="fx-a-third-time-perform">FX a third time: PERFORM</h3>
 <p class="shot"><img class="pix" src="../img/screen-perform.png" alt="The PERFORM page: BLND, KEYS, FILT and ECHO over four boxes, A held alone, B and C struck through, the drums, and the eight scenes under them"></p>
 <p>For playing Rinse live: the three breaks, the DRUMS and the scenes under your hands. FX comes back to the page you left it on.</p>
 <div class="tbl"><table>
@@ -221,11 +232,11 @@ img.pix { display: block; width: 480px; max-width: 100%; height: auto; margin: 2
 <tr><td>5-8</td><td>A, B, C or the DRUMS <b>off</b>; again, back. Kept with a scene</td></tr>
 <tr><td>9-16</td><td>Scenes 1-8, as on SCENES. With SAVE held: kept there</td></tr></table></div>
 <p>The black keys are the moves, as everywhere.</p>
-<h3 id="fx-a-third-time-macros">FX a third time: MACROS</h3>
+<h3 id="fx-a-fourth-time-macros">FX a fourth time: MACROS</h3>
 <p class="shot"><img class="pix" src="../img/screen-macros.png" alt="The MACROS page: four knobs, and under each the settings it turns"></p>
 <p>Four knobs that each turn up to four settings together. At power-on: <b>MAC1</b> more chop, rolls and gaps; <b>MAC2</b> crunch and drive; <b>MAC3</b> pad, its cutoff and echo; <b>MAC4</b> more drums, hats and turns.</p>
 <p>A macro moves its settings only while it turns, so you can still change any of them by hand. The four, and what they turn, are kept with each scene.</p>
-<h3 id="fx-a-fourth-time-map">FX a fourth time: MAP</h3>
+<h3 id="fx-a-fifth-time-map">FX a fifth time: MAP</h3>
 <p>What each macro turns.</p>
 <div class="tbl"><table>
 <tr><th>Knob</th><th>Setting</th><th>What it does</th></tr>
@@ -429,7 +440,7 @@ img.pix { display: block; width: 480px; max-width: 100%; height: auto; margin: 2
 <p>The last page: which build this is, the audio's load and the credits. KNOB 1 right, or SELECT turned on, shows a code that opens this manual on your phone; right again, the maker's mark, a herdboy riding an ox home and playing his flute, cut into the break's sixteen slices. Left goes back.</p>
 <p class="shot"><img class="pix" src="../img/screen-about.png" alt="ABOUT: the herdboy on his ox, chopped into sixteen slices"></p>
 <h2 id="midi">MIDI</h2>
-<p><b>In</b> (USB, and the TRS MIDI IN): the clock, Start and Stop. Notes on the bass's channel (PARTS) play the bass, on the pad's hold its chord, and on any other play the slices (12-27 or 36-51). A CC with a link on <a href="#glo-faders">FADERS</a> moves that: 32-47 at power-on. The others from CC 20 up move the sound's knobs in order (CHOP 20, ROLL 21, GAPS 22 .. PDCK 51, with ECHO 27 and STUTTER's rate 31, then the drums', DRUM 52 .. HDEC 63); 70-73 are BEND, MANY, FLIP and SBND, 74-81 BRKA to KEYS, 82-85 TURN to GAP, 86-95 the pad's RESO, SND, NOTE, OCT, SPRD, PLAY, RATE, GATE, SWEP and SBAR, 96 FILT, 97-100 MAC1 to MAC4, 101 SEMI; CC 102-110 hold the moves (THROW to HALF) from 64 up; 111-119 are GLID, EVOL, EBAR, FALL, FBAR, BSND, DETN, SWIM and SUB. PROG, CBAR, CBAS and SRAT have no CC of their own; FADERS and the macros reach them. Program changes 1-8 bring in the scenes.</p>
+<p><b>In</b> (USB, and the TRS MIDI IN): the clock, Start and Stop. Notes on the bass's channel (PARTS) play the bass, on the pad's hold its chord, and on any other play the slices (12-27 or 36-51). A CC with a link on <a href="#glo-faders">FADERS</a> moves that: 32-47 at power-on. The others from CC 20 up move the sound's knobs in order (CHOP 20, ROLL 21, GAPS 22 .. PDCK 51, with ECHO 27 and STUTTER's rate 31, then the drums', DRUM 52 .. HDEC 63); 70-73 are BEND, MANY, FLIP and SBND, 74-81 BRKA to KEYS, 82-85 TURN to GAP, 86-95 the pad's RESO, SND, NOTE, OCT, SPRD, PLAY, RATE, GATE, SWEP and SBAR, 96 FILT, 97-100 MAC1 to MAC4, 101 SEMI; CC 102-110 hold the moves (THROW to HALF) from 64 up; 111-119 are GLID, EVOL, EBAR, FALL, FBAR, BSND, DETN, SWIM and SUB. PROG, CBAR, CBAS, SRAT, RVRB, TAIL and RBRK have no CC of their own; FADERS and the macros reach them. Program changes 1-8 bring in the scenes.</p>
 <p><b>Out</b>: the clock if CLK is on, and the slices, bass and pad each where MIDI and PARTS send them.</p>
 <p><b>USB HOST</b> (SAVE + SEQ): the FM-1's USB-C port becomes a host for up to four USB MIDI devices on a powered hub, and for crow. Each device shows by its name on MIDI and PARTS. On ABOUT, KNOB 1 from the words goes to what the port found: the devices by name, then the hub port by port (KNOB 2 scrolls).</p>
 <h2 id="your-own-breaks">Your own breaks</h2>

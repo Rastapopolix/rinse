@@ -106,7 +106,7 @@ int main(int argc, char **argv)
       for (int b = 1; b <= 3; b++) for (int g = 0; g < 4; g++) for (int h = 0; h < 2; h++) {
         for (int i = 0; i < K_SOUNDS; i++) if (!sc_tunes(i)) kn[i] = KN[i].def;
         RN.mute_brk = RN.mute_bass = 0; kn[K_EDIT] = 4; kn[K_BUILD] = b; kn[K_BGAP] = g; kn[K_HALF] = h;
-        kn[K_BREAK] = 0; kn[K_BASS] = 4; kn[K_KIT] = 0; kn_apply(); { uint32_t f = irq_save(); sc_pack(sc_slot(0)); irq_restore(f); }
+        kn[K_ECHO] = 0; kn[K_VERB] = 16; kn[K_TAIL] = 18; kn[K_VBRK] = 14; kn[K_BREAK] = 0; kn[K_BASS] = 4; kn[K_KIT] = 0; kn_apply(); { uint32_t f = irq_save(); sc_pack(sc_slot(0)); irq_restore(f); }
         kn[K_BREAK] = 16; kn[K_BASS] = 14; kn[K_KIT] = 12; kn_apply(); sc_pack(sc_slot(1)); sc_q = 0;
         sg_row[0] = 1 | 3 << 4; sg_row[1] = 2 | 2 << 4; kn[K_SONG] = 1; sg_from = 0; rn_page = PG_TURN; press(BTN_PLAY);
         int n = 0, first = 0, wrong = 0, hushed = 0, last = -1; uint32_t bar = 1; long guard = 0; float loud = 0;
@@ -115,6 +115,7 @@ int main(int argc, char **argv)
           if (sg_now == 0 && RN.bd_len) { if (!first) first = (int)RN.bars; if (RN.hush) { hushed++; if (RN.bd_left < 3) for (int k = 0; k < 2 * RN_BLOCK; k++) { float a = fabsf((float)o[k]); if (a > loud) loud = a; } }
             else if (RN.bd_tick != last) { last = RN.bd_tick; const uint32_t t = RN.bd_len * 32u - RN.bd_left; for (int v = 0; v < RN_VOICES; v++) if (RN.v[v].on && RN.v[v].key == 61u && RN.v[v].at < 60 && RN.v[v].denv >= 0) { n++; break; } (void)t; } } }
         (void)bar; press(BTN_PLAY); run(300);
+        if (g && loud > 330) { printf("  the silence: %.0f of 32767\n", loud); ok(0, "GAP is silent, the reverb too"); }
         const int bars = 1 << (b - 1), gap = (int[]){0, 4, 8, 16}[g] >> h, e = b == 1 ? 24 : b == 2 ? 48 : 64, s = b == 1 ? 16 : 32; int want = 0;
         for (int t = 0; t < bars * 32; t++) { const int left = bars * 32 - t; if (left > gap && !(t % (((left > e) ? 8 : left > s ? 4 : 2) >> h))) want++; }
         if (n != want || first != 9 - bars || wrong || (g > 0) != (hushed > 0)) { printf("  BUILD %d GAP %d HALF %d: %d hits (%d), from bar %d, %d in the drop, hush %d\n", b, g, h, n, want, first, wrong, hushed); ok(0, "a build"); } else ok(1, ""); }
@@ -154,7 +155,7 @@ int main(int argc, char **argv)
       for (int i = 0; i < 16; i++) sg_row[i] = 0; sg_row[0] = 1 | 1 << 4; sg_row[1] = 2 | 2 << 4; kn[K_SONG] = 1; sg_from = 0; static const int8_t W[12] = {-2, -1, 0, 0, 0, 0, -2, -1, 0, 0, 0, 0}; int wrong = 0, n = 0; uint32_t was = 0; long g = 0; press(BTN_PLAY); 
       while (n < 12 && g++ < 400000) { if (RN.bars != was || (RN.bars == 1 && RN.step == 0 && !was)) { was = RN.bars; const int d = RN.root; if (sg_now == 0) wrong += d != (int[]){-2, -1}[(RN.bars - 1) % 2]; else wrong += d != (int[]){0, 0, 0, 0}[(RN.bars - 1) % 4]; n++; } block(); } (void)W;
       ok(!wrong && n == 12, "a song: each scene from its first chord"); press(BTN_PLAY); run(2500);
-      uint8_t *s = sc_slot(0); s[1] = 81; memset(s + SC_PG, 0, SC_ONE - SC_PG); key(0); ok(!kn[K_PROG] && !kn[K_BSND] && kn[K_RDET] == 8 && kn[K_RSUB] == 12 && !kn[K_PGBAS] && !kn[K_RRATE] && !RN.pg_own[0], "a scene from build 50: the 808, no progression");
+      uint8_t *s = sc_slot(0); s[1] = 81; memset(s + SC_PG, 0, SC_ONE - SC_PG); key(0); ok(!kn[K_PROG] && !kn[K_BSND] && kn[K_RDET] == 8 && kn[K_RSUB] == 12 && !kn[K_PGBAS] && !kn[K_RRATE] && !kn[K_VERB] && kn[K_TAIL] == 12 && !RN.pg_own[0], "a scene from build 50: the 808, no progression");
       s[1] = K_SOUNDS; s[SC_KN + K_PROG] = PG_OWN; s[SC_PG] = 1; s[SC_PG + 1] = 0xA3; s[SC_PG + 2] = 9; s[SC_PG + 3] = 2; key(0); ok(RN.pg_own[0] == 3 && !RN.pg_own[1] && !RN.pg_own[2], "OWN: the high bits left alone, a degree past 7 the end"); }
     /* a scene of nonsense: every value checked */
     { uint8_t s[SC_ONE]; uint32_t x = 7; int w = 0; for (int r = 0; r < 300; r++) { for (int i = 0; i < SC_ONE; i++) { x = x * 1664525u + 1013904223u; s[i] = x >> 24; } sc_apply(s); for (int k = 0; k < K_SOUNDS; k++) w += kn[k] > KN[k].max; for (int k = 0; k < 128; k++) w += RN.bt_note[k] > BT_TOP || !RN.bt_len[k] || RN.bt_len[k] > 16; for (int k = 0; k < 8; k++) w += RN.pg_own[k] > 7 || (k && RN.pg_own[k] && !RN.pg_own[k - 1]); for (int k = 0; k < 16; k++) { const McSlot *m = &mc[0][0] + k; w += m->to && (!mc_can(m->to - 1u) || m->a > KN[m->to - 1].max || m->b > KN[m->to - 1].max); } run(20); } ok(!w, "a scene of nonsense stays in range"); }
