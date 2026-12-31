@@ -73,8 +73,15 @@
   <div class="status" id="pr-status" role="status" aria-live="polite"></div>
   <div class="bar" id="pr-bar" hidden><i></i></div>
 </section>
+<section aria-labelledby="record">
+  <h2 id="record"><span class="no">04</span>RECORD MIDI</h2>
+  <p>What Rinse plays, as a <code>.mid</code> file for a DAW: a track for each MIDI channel, recorded as it is played.</p>
+  <p>On <b>GLO</b>: MIDI, set <b>CLK</b> to ON so the file starts on the bar, and <b>SLCE</b> to +ALL for the slices. Press GLO again for PARTS, and set BASS and PAD to +ALL. DRUM, on LANES, is the made drums. Give each its own channel.</p>
+  <p>Press RECORD here, then <b>PLAY</b> on the FM-1. It ends when you stop, or after the bars you choose.</p>
+  <div id="midirec"></div>
+</section>
 <section aria-labelledby="help">
-  <h2 id="help"><span class="no">04</span>IF SOMETHING GOES WRONG</h2>
+  <h2 id="help"><span class="no">05</span>IF SOMETHING GOES WRONG</h2>
   <ol>
     <li>Close other apps that use MIDI (a DAW, the Tessera editor, another tab): on Windows a MIDI port has one owner at a time.</li>
     <li>Don't unplug the FM-1 while it writes. If the install is cut off, press Install again: the FM-1 waits in update mode until it is finished.</li>
@@ -93,6 +100,7 @@ setTimeout(() => { if (!window.rinseUp) document.getElementById("build").textCon
 </script>
 <script type="module">
 import { Updater, TESSERA_LOADER, STOCK_LOADER } from "./fm1ota.js";
+import { midiRecorder } from "./midirec.js";
 import { Package, productOf, logicalImage } from "./fm1pkg.js";
 import { backups } from "./backup.js";
 import { SLOTS, bakeIn, boots, breaksIn, keep, kept, readBlock } from "../rinsebreak.js";
@@ -253,6 +261,7 @@ async function flash() {
 }
 $("go").addEventListener("click", flash);
 backups({ name: "Rinse", id: RINSE, mark: "RN", file: "rinse-scenes", what: "scenes, song and settings", Updater, log, idle: () => !writing });
+midiRecorder({ root: $("midirec"), Updater, id: RINSE, name: "Rinse", file: "rinse", tracks: {}, log });
 </script>
 </body>
 </html>
