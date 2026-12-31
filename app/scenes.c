@@ -14,7 +14,8 @@
  *    71  the song, SG_ROWS rows: the scene (0: the end; + 1) | how long << 4 (SG_BARS)   87 1, then FADERS' 16 links (faders.c)   120 free (0)
  *   128  the scenes, SC_ONE bytes each:
  *          0 1: kept   1 how many knobs   2 the mutes (1 break, 2 bass, 4 A, 8 B, 16 C, 32 the DRUMS)   4 the seed   8 the knobs, in K_'s order (room for
- *          96)   104 the steps, u16 each: note 7 bits, length - 1 4, feel 2   360 1, then the MACROS' 16 slots (perform.c)   409 free (0)
+ *          96)   104 the steps, u16 each: note 7 bits, length - 1 4, feel 2   360 1, then the MACROS' 16 slots (perform.c)
+ *          409 1, then your own chords (chords.c), 8: 0 the end, else a degree + 1 in the low 4 bits, the high 4 free (0)   418 free (0)
  * SONG (EDIT again) plays them in an order, by itself.
  * FIXED from the first build that writes it: the sound's knobs keep their order (new ones only before K_SOUNDS), a list's
  * values keep their numbers. A scene from a build with fewer knobs gets the rest as at power-on.
@@ -29,10 +30,12 @@
 #define SC_KN 8u
 #define SC_ST 104u
 #define SC_MC 360u                                      /* a scene's MACROS */
+#define SC_PG 409u                                      /* its own chords */
 #define FD_AT 87u                                       /* FADERS' links */
 _Static_assert(SC_0 + SC_N * SC_ONE <= SC_LEN, "the scenes fit");
 _Static_assert(SC_KN + K_SOUNDS <= SC_ST && SC_ST + 2u * BT_MAX <= SC_ONE, "a scene's knobs and steps fit");
 _Static_assert(SC_ST + 2u * BT_MAX <= SC_MC && SC_MC + 1u + 3u * MC_N * MC_SLOTS <= SC_ONE && FD_AT + 33u <= SC_0, "the macros and the links fit");
+_Static_assert(SC_MC + 1u + 3u * MC_N * MC_SLOTS <= SC_PG && SC_PG + 1u + PG_MAX <= SC_ONE, "the chords fit");
 static void fd_boot(void);
 static int st_read(uint32_t off, void *dst, uint32_t n);    /* storage_hw.c */
 static uint8_t flash_ok;
@@ -68,6 +71,7 @@ static void sc_pack(uint8_t *s)
     memset(s, 0, SC_ONE);
     s[0] = 1; s[1] = K_SOUNDS; s[2] = (uint8_t)((RN.mute_brk ? 1u : 0u) | (RN.mute_bass ? 2u : 0u) | (RN.mute3 & 15u) << 2);
     mc_pack(s + SC_MC);
+    s[SC_PG] = 1; for (i = 0; i < PG_MAX; i++) s[SC_PG + 1u + i] = RN.pg_own[i];
     sc_w32(s + 4, RN.seed);
     for (i = 0; i < K_SOUNDS; i++) s[SC_KN + i] = kn[i];
     for (i = 0; i < BT_MAX; i++) {
@@ -89,6 +93,7 @@ static void sc_apply(const uint8_t *s)                  /* every value checked. 
     }
     RN.mute_brk = s[2] & 1u; RN.mute_bass = s[2] >> 1 & 1u; RN.mute3 = s[2] >> 2 & 15u;
     mc_load(s + SC_MC); mc_seen();
+    { uint32_t go = s[SC_PG] == 1u; for (i = 0; i < PG_MAX; i++) { const uint32_t v = s[SC_PG + 1u + i] & 15u; if (!v || v > 7u) go = 0; RN.pg_own[i] = (uint8_t)(go ? v : 0u); } }   /* (to its end, or the first that is no degree) */
     RN.seed = sc_r32(s + 4); RN.bt_at = -1; RN.bt_skip = 0;
     RN.bars = 0;                                        /* (EDIT, MOVE, PHRS and WHEN count from here) */
     kn_apply();
@@ -397,7 +402,7 @@ static void sc_frame(void)                              /* every frame: what the
     static uint32_t moved;
     uint8_t d[SC_DEV_LEN];
     uint32_t i;
-    if (sc_came) { sc_came = 0; bt_undo_n = 0; if (bt_pos >= bt_n()) bt_pos = 0; }
+    if (sc_came) { sc_came = 0; bt_undo_n = 0; pg_und = 0; pg_rest(); if (bt_pos >= bt_n()) bt_pos = 0; }
     if (sc_pc) { i = sc_pc - 1u; sc_pc = 0; if (sc_has(i)) sc_go(i); }
     if (RN.play) { sc_stop_ms = fm1_ms; }
     if (!RN.play && sc_q) { i = sc_q - 1u; sc_q = 0; sc_go(i); }    /* (stopped before its bar) */

@@ -2,7 +2,7 @@
 
 Rinse chops and layers drum breaks on the M-VAVE FM-1. A two-bar break is cut into sixteen slices, one an eighth
 note, set round the screen like a record's grooves. The chopper rearranges them as it plays, a slice at a time:
-swapped for another of its kind, turned round, rolled, left out. Under it an 808 plays a bass line made from the same
+swapped for another of its kind, turned round, rolled, left out. Under it an 808, or a [reese](#arp-a-fourth-time-reese), plays a bass line made from the same
 chop, and a pad can hold a chord over it all. It is a [Tessera](https://github.com/Rastapopolix/tessera) edition, after
 Soft Wax and Reel, on Tessera's FM-1 platform.
 
@@ -98,7 +98,7 @@ More CHOP adds edits to the ones there; turned back, it takes them away again.
 | Knob | Setting | What it does |
 | --- | --- | --- |
 | 1 | BRK | The break's level |
-| 2 | BASS | The 808's level |
+| 2 | BASS | The bass's level |
 | 3 | PAD | The pad's level. 0: no pad |
 | 4 | DRUM | The [drums'](#lfo-drums) level, the same knob as on their own page. 0: no drums but the break |
 
@@ -294,10 +294,33 @@ A macro can turn any setting of the sound but LINE, PHRS and another macro.
 | 1 | BPM | The tempo, 40 to 200. A MIDI clock overrides it |
 | 2 | HALF | Halftime, on until you turn it off |
 | 3 | KEY | The bass and pad's key, a minor key: C to B (FM: F minor) |
-| 4 | MOVE | The harmony moves away and home: **OFF**, every **2BAR**, **4BAR** or **8BAR** |
+| 4 | MOVE | The harmony moves away and home: **OFF**, every **2BAR**, **4BAR** or **8BAR**. It rests while PROG on [CHORDS](#seq-again-chords) is on |
 
 The break plays at its own pitch at its own tempo (136 BPM for the built-in one); faster, it is higher, as on a
 sampler.
+
+### SEQ again: CHORDS
+
+<p align="center"><img src="img/screen-chords.png" width="240" alt="The CHORDS page: PROG on 1637, CBAR, CBAS and SLOT over four boxes, F minor seventh, C sharp major seventh, G sharp major seventh and D sharp seventh, the second playing"></p>
+
+The pad's chords in an order, a ready-made one or your own. Each scene keeps its own, and starts on its first chord as it
+comes in, so in a [song](#edit-again-song) the breakdown and the drop can each have theirs.
+
+| Knob | Setting | What it does |
+| --- | --- | --- |
+| 1 | PROG | **OFF**, a ready-made one (**16**, **17**, **14**, **1637**, **1674**, **1467**, **1763**, **1645**, **1375**, **6717**, **1147**, **6451**), or **OWN** |
+| 2 | CBAR | How long each chord lasts: 1, 2, 4 or 8 bars |
+| 3 | CBAS | The bass: **FOLO** goes with the chords, **ROOT** stays home under them |
+| 4 | SLOT | Which of your own chords the next key sets |
+
+The numbers are the chords' places in the key: 1 is home, and in F minor 1637 is F minor, C sharp, G sharp, D sharp. CHRD on
+[PAD](#env-pad) says what kind they are, and the boxes name them. The one playing is solid.
+
+**Your own**, up to eight: each white key puts in the chord on that note of the key and goes on to the next, and PROG turns to
+OWN. Stopped, you hear it as you press. **SAVE + REC** takes SLOT's chord out, **SAVE + OCT-** undoes.
+
+You hear the chords with PAD up on MIX, and the bass moves with them even without. A white key on the PAD pages still sets a
+chord by hand, until the next one is due. EVOL works on top.
 
 ### ARP: BASS
 
@@ -329,7 +352,30 @@ clear your steps (CLEAR? then CLEARED); SAVE + OCT- brings them back.
 | 3 | ACNT | How much louder an accented note is |
 | 4 | OCT | The bass an octave down or up, -1 to +1 |
 
-### ARP a fourth time: BSTEP
+### ARP a fourth time: REESE
+
+<p align="center"><img src="img/screen-reese.png" width="240" alt="The REESE page: BSND on REESE, DETN, SWIM and SUB over the break's slices and the bass line"></p>
+
+The bass's other sound: three saws a little apart that beat against each other, over a clean low note. Where the 808 is a
+round note that fades, this one is rough, moves by itself and holds, so it suits LONG and your own long steps.
+
+| Knob | Setting | What it does |
+| --- | --- | --- |
+| 1 | BSND | **808** or **REESE** |
+| 2 | DETN | How far apart the saws are. A little: slow and wide. A lot: fast and sour |
+| 3 | SWIM | How far its filter moves by itself, round where TONE is. 0: still |
+| 4 | SUB | The clean low note under it, always in the middle. 0: the saws alone |
+
+DETN, SWIM and SUB do nothing on 808. The knobs on 808 and TONE shape the reese as well, a few of them differently:
+
+- **DEC** goes from plucked to as good as endless, while the note is held.
+- **PNCH** is a much smaller drop.
+- **DRIV** drives the saws and leaves the low note clean.
+- **TONE** is the cutoff of its low-pass.
+
+Each scene keeps its own, so a breakdown can be on the 808 and the drop on the reese.
+
+### ARP a fifth time: BSTEP
 
 <p align="center"><img src="img/screen-bstep.png" width="240" alt="BSTEP: the bass steps as a ring, a bar a turn"></p>
 
@@ -387,7 +433,7 @@ DROP and STUTTER leave the map's drums out; MUTE BREAK leaves them playing alone
 
 | Knob | Setting | What it does |
 | --- | --- | --- |
-| 1 | CHRD | The chord: **MIN**, **7TH**, **9TH**, **SUS**, **5TH** |
+| 1 | CHRD | The chord: **MIN**, **7TH**, **9TH**, **SUS**, **5TH**, **M11**, **MIN9**, **MAJ7**. The last two keep one shape on every root, in the key or not, as old jungle's sampled chords do |
 | 2 | CUT | The low-pass's cutoff, from dark (250 Hz) to open (8 kHz) |
 | 3 | RESO | Its resonance: a peak at the cutoff, 0 for none |
 | 4 | SWEL | How slowly it swells in and fades |
@@ -444,13 +490,13 @@ EVOL works on the bar lines while Rinse plays. The first bar of every 4, 8 or 16
 last stays close to it. The higher EVOL is, the more bars move, and the further:
 
 - **1 to 5:** the same chord, voiced higher or lower.
-- **6 to 10:** also a colour: its third a step up or down, or its root up to the ninth.
+- **6 to 10:** also a colour: its third a step up or down, or its root up to the ninth (not on MIN9 and MAJ7).
 - **11 to 15:** also the whole chord a third up or down the key.
 - **16 to 20:** also a fourth or a fifth up, or a step down.
 
 It keeps to the key, and leaves out a note that would rub against the bass's root. The page names the chord as it is now, and
 says **HOME** or **MOVED**. A white key brings it home, on that key's chord. It plays the same way each time from PLAY.
-It works on top of MOVE (SEQ), which moves the bass as well.
+It works on top of MOVE and PROG (SEQ), which move the bass as well.
 
 > **Try this:** a dark, slow pad, and SEMI down 1 for two bars before a drop, then back to 0. GLID sets how long it leans.
 
@@ -540,7 +586,7 @@ sixteen slices. Left goes back.
 **In** (USB, and the TRS MIDI IN): the clock, Start and Stop. Notes on the bass's channel (PARTS) play the bass, on
 the pad's hold its chord, and on any other play the slices (12-27 or 36-51). A CC with a link on [FADERS](#glo-faders) moves that: 32-47 at power-on. The others from CC 20 up move the sound's knobs in
 order (CHOP 20, ROLL 21, GAPS 22 .. PDCK 51, with ECHO 27 and STUTTER's rate 31, then the drums', DRUM 52 .. HDEC 63); 70-73 are BEND,
-MANY, FLIP and SBND, 74-81 BRKA to KEYS, 82-85 TURN to GAP, 86-95 the pad's RESO, SND, NOTE, OCT, SPRD, PLAY, RATE, GATE, SWEP and SBAR, 96 FILT, 97-100 MAC1 to MAC4, 101 SEMI; CC 102-110 hold the moves (THROW to HALF) from 64 up; 111-115 are GLID, EVOL, EBAR, FALL and FBAR.
+MANY, FLIP and SBND, 74-81 BRKA to KEYS, 82-85 TURN to GAP, 86-95 the pad's RESO, SND, NOTE, OCT, SPRD, PLAY, RATE, GATE, SWEP and SBAR, 96 FILT, 97-100 MAC1 to MAC4, 101 SEMI; CC 102-110 hold the moves (THROW to HALF) from 64 up; 111-119 are GLID, EVOL, EBAR, FALL, FBAR, BSND, DETN, SWIM and SUB. PROG, CBAR and CBAS have no CC of their own; FADERS and the macros reach them.
 Program changes 1-8 bring in the scenes.
 
 **Out**: the clock if CLK is on, and the slices, bass and pad each where MIDI and PARTS send them.

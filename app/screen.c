@@ -117,7 +117,7 @@ static int32_t c_polar(int32_t dx, int32_t dy, int32_t *d4)   /* a cell's angle,
  * turning in ACCENT: the value inverted (a box filled), never the name ---- */
 static int kn_list(uint32_t k)                          /* a choice, not an amount */
 {
-    return k == K_EDIT || k == K_BITS || k == K_RATE || k == K_HALF || k == K_KEY || k == K_MOVE || k == K_LINE || k == K_PHRS || k == K_CHORD || k == K_KY || k == K_KFOL || (k >= K_HOLD && k <= K_KEYB) || (k >= K_BUILD && k <= K_BGAP) || (k >= K_MMAT && k <= K_FDIN) || k == K_PSOUND || k == K_PNOTES || k == K_POCT || k == K_PPLAY || k == K_PRATE || k == K_PSBARS || k == K_PEBAR || k == K_PFBAR || (k >= K_MP_KIT && k <= K_LN_HCH) || (k >= K_WHEN && k <= K_SONG) ||
+    return k == K_EDIT || k == K_BITS || k == K_RATE || k == K_HALF || k == K_KEY || k == K_MOVE || k == K_LINE || k == K_PHRS || k == K_CHORD || k == K_KY || k == K_KFOL || (k >= K_HOLD && k <= K_KEYB) || (k >= K_BUILD && k <= K_BGAP) || (k >= K_MMAT && k <= K_FDIN) || k == K_PSOUND || k == K_BSND || (k >= K_PROG && k <= K_PGBAS) || k == K_PGAT || k == K_PNOTES || k == K_POCT || k == K_PPLAY || k == K_PRATE || k == K_PSBARS || k == K_PEBAR || k == K_PFBAR || (k >= K_MP_KIT && k <= K_LN_HCH) || (k >= K_WHEN && k <= K_SONG) ||
            (k >= K_MO_CLOCK && k <= K_CW_WS) || k == K_BT + 3u;
 }
 static uint32_t kn_ratio(uint32_t k)                    /* how far round its dial is, 0 .. 1000 */
@@ -374,7 +374,7 @@ static void draw_steps(void)
             if (made && !(i & 3u) && RN.bline[j].deg != RN_REST) {
                 uint32_t e = j + 1u;
                 while (e < (bar & 1u) * 8u + 8u && RN.bline[e].deg == RN_REST) e++;
-                gv[i] = (uint8_t)(BT_ROOT + rinse_note(&RN, RN.root + RN.bline[j].deg, 1) - rinse_note(&RN, RN.root, 1)); gl[i] = (uint8_t)(2u * (e - j)); gf[i] = RN.bline[j].slide ? BF_SLIDE : 0u;
+                gv[i] = (uint8_t)(BT_ROOT + rinse_note(&RN, rinse_bass_root(&RN) + RN.bline[j].deg, 1) - rinse_note(&RN, rinse_bass_root(&RN), 1)); gl[i] = (uint8_t)(2u * (e - j)); gf[i] = RN.bline[j].slide ? BF_SLIDE : 0u;
             }
             if (gv[i]) { if (gv[i] < lo) lo = gv[i]; if (gv[i] > hi) hi = gv[i]; }
         }
@@ -603,21 +603,43 @@ static void draw_score(void)
     }
     for (y = 52; y < 108; y++) c_px(hx, y, C_HOT);
 }
-/* the chord the pad holds now, by name: its root, then M7 minor, MAJ7 major; as Soft Wax names them. SEMI moves the name with it */
-static void pad_name(char *b)
+/* a chord on the degree root, with EVOLVE's move ev, by name: its root, then M7 minor, MAJ7 major; as Soft Wax names them. SEMI moves the name with it */
+static const char *chord_name(int root, uint32_t ev, char *b)   /* b: its root; the kind returned */
 {
     static const char *const MIN[4] = {"M", "M7", "M9", "M7B5"}, *const MAJ[5] = {"", "7", "MAJ7", "MAJ9", "ADD9"};
     float f[4];
-    int top, n = rinse_pad_notes(&RN, RN.ev, f, &top), i;
+    int top, n = rinse_chord_notes(&RN, root, ev, f, &top), i;
     uint32_t rp, has = 0;
     const char *q;
-    if (!n) n = rinse_pad_notes(&RN, EVM_HOME, f, &top);
+    if (!n) n = rinse_chord_notes(&RN, root, EVM_HOME, f, &top);
     rp = (uint32_t)rinse_note(&RN, top, 0) % 12u;
     for (i = 0; i < n; i++) has |= 1u << ((uint32_t)f[i] + 12u - rp) % 12u;
-    if (has >> 3 & 1u) q = has >> 6 & 1u && !(has >> 7 & 1u) ? MIN[3] : !(has >> 10 & 3u) ? MIN[0] : has >> 2 & 1u ? MIN[2] : MIN[1];
+    if (has >> 3 & 1u) q = has >> 6 & 1u && !(has >> 7 & 1u) ? MIN[3] : has >> 5 & 1u && has >> 10 & 1u ? "M11" : !(has >> 10 & 3u) ? MIN[0] : has >> 2 & 1u ? MIN[2] : MIN[1];
     else if (has >> 4 & 1u) q = has >> 11 & 1u ? MAJ[has >> 2 & 1u ? 3 : 2] : has >> 10 & 1u ? MAJ[1] : MAJ[has >> 2 & 1u ? 4 : 0];
-    else q = has >> 5 & 1u ? "SUS4" : has >> 2 & 1u ? "SUS2" : has >> 10 & 1u ? "7NO3" : "5";
-    str_cpy(b, KEY_NAME[(rp + 12u + (uint32_t)((int32_t)RN.psemi + 12)) % 12u], 3); str_cpy(b + str_len(b), q, 6);
+    else q = has >> 5 & 1u ? "SUS4" : has >> 2 & 1u ? has >> 10 & 3u ? "9NO3" : "SUS2" : has >> 10 & 1u ? "7NO3" : "5";
+    str_cpy(b, KEY_NAME[(rp + 12u + (uint32_t)((int32_t)RN.psemi + 12)) % 12u], 3);
+    return q;
+}
+static void pad_name(char *b) { const char *q = chord_name(RN.root, RN.ev, b); str_cpy(b + str_len(b), q, 6); }   /* the one the pad holds now */
+static void draw_chords(void)                           /* CHORDS: the progression, a box a chord, by name; the one playing solid, SLOT's framed. PROG off: your own, dim */
+{
+    const int off = !kn[K_PROG], own = off || kn[K_PROG] >= PG_OWN;
+    const uint32_t len = own ? pg_len() : rinse_prog_len(&RN), at = !off && len && RN.play && RN.bars ? ((RN.bars - 1u) >> (RN.pgbar & 3u)) % len : PG_MAX;
+    uint32_t i;
+    for (i = 0; i < PG_MAX; i++) {
+        const int32_t x = 2 + 29 * (int32_t)(i & 3u), y = 53 + 28 * (int32_t)(i >> 2);
+        const int now = i == at;
+        const uint16_t c = off ? c_dim : c_ink;
+        const char *q;
+        char b[8];
+        if (i < len) {
+            q = chord_name(own ? pg_deg(RN.pg_own[i]) : rinse_prog(&RN, i), EVM_HOME, b);
+            if (now) c_box(x, y, 27, 26, c_ink); else c_frame(x, y, 27, 26, c_dim);
+            c_text(x + 13 - c_tw(b) / 2, y + 5, b, 1, now ? c_ground : c);
+            c_text(x + 13 - c_tw(q) / 2, y + 15, q, 1, now ? c_ground : c);
+        } else if (own) { if (i == len) c_box(x + 11, y + 11, 4, 4, c_dim); else c_px(x + 13, y + 13, c_dim); }
+        if (own && i == pg_slot) c_frame(x, y, 27, 26, C_HOT);
+    }
 }
 static void c_knobs(void)                               /* the row of four: rows 12 .. 46 */
 {
@@ -692,7 +714,7 @@ static void draw_page(void)
     if (rn_page == PG_CHOP) { strip_chop(); if (c_oy) c_foot(); return; }
     if (rn_page == PG_BSTEP) { draw_steps(); if (c_oy) c_foot(); return; }
 #endif
-    if (rn_page == PG_SCENE) draw_scenes(); else if (rn_page == PG_SONG) draw_song(); else if (rn_page == PG_PERF) draw_perf(); else if (rn_page == PG_MACRO || rn_page == PG_MMAP) draw_macros(); else if (rn_page == PG_FADERS) draw_faders(); else draw_score();
+    if (rn_page == PG_SCENE) draw_scenes(); else if (rn_page == PG_SONG) draw_song(); else if (rn_page == PG_CHORDS) draw_chords(); else if (rn_page == PG_PERF) draw_perf(); else if (rn_page == PG_MACRO || rn_page == PG_MMAP) draw_macros(); else if (rn_page == PG_FADERS) draw_faders(); else draw_score();
     if (rn_page == PG_PAD5 && RN.pad.keep > 0) {        /* over the pad's own row: its chord, and whether it is home */
         char b[20]; pad_name(b); str_cpy(b + str_len(b), RN.ev ? " MOVED" : " HOME", 7);
         c_box(60 - c_tw(b) / 2 - 2, 98, c_tw(b) + 4, 10, c_ground); c_text(60 - c_tw(b) / 2, 99, b, 1, INK_PAD);
@@ -794,7 +816,7 @@ static void draw_half(int32_t oy)
     }
     cv_begin(240, 120, ux.bg);
     if (rn_page >= PG_BASS && rn_page <= PG_BSTEP) { c_ink = INK_BASS; c_dim = DIM_BASS; }
-    else if (is_pad(rn_page)) { c_ink = INK_PAD; c_dim = DIM_PAD; }
+    else if (is_pad(rn_page) || rn_page == PG_CHORDS) { c_ink = INK_PAD; c_dim = DIM_PAD; }
     else if (rn_page >= PG_MIDI) { c_ink = INK_OUT; c_dim = DIM_OUT; }
     else { c_ink = INK_BRK; c_dim = DIM_BRK; }
     if (!boot_done && !c_oy) { boot_t = fm1_ms - boot_ms; boot_done = boot_t >= BOOT_END; }   /* (both halves the same moment) */
