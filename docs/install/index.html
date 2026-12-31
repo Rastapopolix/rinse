@@ -43,6 +43,7 @@
   <h2 id="pkg"><span class="no">01</span>RINSE</h2>
   <p>The newest build from <code>main</code>, a test build, replaced at every change.</p>
   <p class="note" id="build">Looking for the build...</p>
+  <p class="note" id="rel-dl" hidden></p>
   <details><summary>OR A FILE FROM THIS COMPUTER</summary>
     <p>A <code>rinse.fwsc</code> you downloaded, for example from the
     <a href="https://github.com/Rastapopolix/rinse/releases/tag/dev">dev release</a>. The browser checks it here and sends it nowhere else.</p>
@@ -157,10 +158,11 @@ function look2(raw) {                                         /* the breaks the 
     const r = await fetch("../rinse.fwsc", { cache: "no-cache" });
     if (!r.ok) throw new Error(`HTTP ${r.status}`);
     pkg = check(new Uint8Array(await r.arrayBuffer()));
-    let name = "rinse.fwsc", info = "";
-    try { const b = await (await fetch("../build.json", { cache: "no-cache" })).json(); if (b.build) name = `Build ${b.build}`; info = ` · ${b.commit.slice(0, 7)} · ${b.builtAt}`; } catch (_) {}
+    let name = "rinse.fwsc", info = "", nr = 0;
+    try { const b = await (await fetch("../build.json", { cache: "no-cache" })).json(); if (b.build) { nr = b.build; name = `Build ${nr}`; } info = ` · ${b.commit.slice(0, 7)} · ${b.builtAt}`; } catch (_) {}
     const n = look2(pkg);
     $("build").textContent = `${name}${info}${n === 3 ? "" : n ? " · (a build from before the three breaks: only A counts)" : " · (a build from before your own breaks: the built-in break only)"}`;
+    const a = document.createElement("a"); a.href = "../rinse.fwsc"; a.download = a.textContent = nr ? `rinse-build-${nr}.fwsc` : "rinse.fwsc"; $("rel-dl").append("Download: ", a, " (its own breaks, not yours)"); $("rel-dl").hidden = false;
   } catch (e) {
     $("build").innerHTML = 'The build isn\'t on this site yet: after a change it can take a few minutes. Reload the page, or download <a href="https://github.com/Rastapopolix/rinse/releases/download/dev/rinse.fwsc">rinse.fwsc</a> and pick it below.';
     log(`newest build: ${e.message}`);
