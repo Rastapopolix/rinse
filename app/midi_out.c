@@ -43,7 +43,7 @@ static void ev_slice_off(void) { mo_off(&mo_sl); }
 static void ev_bass(int note, float vel)
 {
     mo_on(&mo_bs, kn[K_MP_BASS], kn[K_MP_BCH], (uint32_t)note, vel);
-    mo_bs_left = (int32_t)((float)RN_SR * 0.12f * fm_exp2f((float)kn[K_DECAY] * 0.27f));   /* (off about when the 808 has faded) */
+    mo_bs_left = (int32_t)((float)RN_SR * (kn[K_BSND] == BS_REESE ? 1.7f * RB_DECAY(kn[K_DECAY]) : 0.12f * fm_exp2f((float)kn[K_DECAY] * 0.27f)));   /* (off about when it has faded) */
     cw_bass(note, vel);
 }
 static void ev_bass_off(void) { mo_off(&mo_bs); }

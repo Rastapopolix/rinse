@@ -50,8 +50,14 @@ enum { LINE_KICK, LINE_LONG, LINE_RIFF, LINE_STEPS, LINE_N };
 #define BT_TOP 37
 enum { BF_ACCENT = 1, BF_SLIDE = 2 };
 
-/* the 808: a sine with a pitch drop at the start, a long decay, slides, and drive for small speakers */
-typedef struct { float hz, to, ph, pe, env, amp, lp, duck, duck_to, vel; uint8_t held; int32_t left; } RnBass;   /* left: frames until it lets go (0: held on) */
+/* the bass. The 808: a sine with a pitch drop at the start, a long decay, slides, and drive for small speakers. The REESE:
+ * three saws a little apart, beating, driven, under a low-pass that moves by itself, over the 808's own sine */
+enum { BS_808, BS_REESE, BS_N };
+typedef struct { float hz, to, ph, pe, env, amp, lp, duck, duck_to, vel; uint8_t held; int32_t left;
+    uint8_t snd; float sw;                              /* which sounds now, and its way out and in as that changes (1: there) */
+    float sp[3], sl[2], lf[2][2], lh[2][2]; } RnBass;   /* the REESE: its saws' phases, its filter's two slow swings; left and right, the low-pass and the low cut */
+#define RB_DECAY(k) (0.12f * fm_exp2f((float)(k) * 0.35f))  /* its DEC, seconds: 0.12 .. 15, as good as held */
+   /* left: frames until it lets go (0: held on) */
 
 /* DRUMS (kit.c): a kick, a snare and hats of its own, under the break */
 #define KIT_FEELS 6u
@@ -81,6 +87,7 @@ typedef struct {
     volatile uint8_t brk_own, bass_own, pad_own;        /* 0: it plays elsewhere (MIDI alone), silent here */
     volatile uint8_t key, move;         /* 0 C .. 11 B; the harmony moves every: 0 never, 1 .. 3 = 2, 4, 8 bars */
     volatile uint8_t line, decay, slide, punch, drive, btone, bduck;     /* the bass: LINE_*, then 0 .. 20 */
+    volatile uint8_t bsnd, rdet, rswim, rsub;           /* BS_*; the REESE's saws apart, its filter's own moving, the sine under it: 0 .. 20 */
     volatile int8_t boct;
     volatile int8_t bk_shift;                           /* the bass's keys: octaves up or down */
     volatile uint8_t wander, density, accent;           /* the made lines' reach and business; how much softer than an accent the rest are: 0 .. 20 */

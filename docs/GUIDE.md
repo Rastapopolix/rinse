@@ -2,7 +2,7 @@
 
 Rinse chops and layers drum breaks on the M-VAVE FM-1. A two-bar break is cut into sixteen slices, one an eighth
 note, set round the screen like a record's grooves. The chopper rearranges them as it plays, a slice at a time:
-swapped for another of its kind, turned round, rolled, left out. Under it an 808 plays a bass line made from the same
+swapped for another of its kind, turned round, rolled, left out. Under it an 808, or a [reese](#arp-a-fourth-time-reese), plays a bass line made from the same
 chop, and a pad can hold a chord over it all. It is a [Tessera](https://github.com/Rastapopolix/tessera) edition, after
 Soft Wax and Reel, on Tessera's FM-1 platform.
 
@@ -98,7 +98,7 @@ More CHOP adds edits to the ones there; turned back, it takes them away again.
 | Knob | Setting | What it does |
 | --- | --- | --- |
 | 1 | BRK | The break's level |
-| 2 | BASS | The 808's level |
+| 2 | BASS | The bass's level |
 | 3 | PAD | The pad's level. 0: no pad |
 | 4 | DRUM | The [drums'](#lfo-drums) level, the same knob as on their own page. 0: no drums but the break |
 
@@ -329,7 +329,30 @@ clear your steps (CLEAR? then CLEARED); SAVE + OCT- brings them back.
 | 3 | ACNT | How much louder an accented note is |
 | 4 | OCT | The bass an octave down or up, -1 to +1 |
 
-### ARP a fourth time: BSTEP
+### ARP a fourth time: REESE
+
+<p align="center"><img src="img/screen-reese.png" width="240" alt="The REESE page: BSND on REESE, DETN, SWIM and SUB over the break's slices and the bass line"></p>
+
+The bass's other sound: three saws a little apart that beat against each other, over a clean low note. Where the 808 is a
+round note that fades, this one is rough, moves by itself and holds, so it suits LONG and your own long steps.
+
+| Knob | Setting | What it does |
+| --- | --- | --- |
+| 1 | BSND | **808** or **REESE** |
+| 2 | DETN | How far apart the saws are. A little: slow and wide. A lot: fast and sour |
+| 3 | SWIM | How far its filter moves by itself, round where TONE is. 0: still |
+| 4 | SUB | The clean low note under it, always in the middle. 0: the saws alone |
+
+DETN, SWIM and SUB do nothing on 808. The knobs on 808 and TONE shape the reese as well, a few of them differently:
+
+- **DEC** goes from plucked to as good as endless, while the note is held.
+- **PNCH** is a much smaller drop.
+- **DRIV** drives the saws and leaves the low note clean.
+- **TONE** is the cutoff of its low-pass.
+
+Each scene keeps its own, so a breakdown can be on the 808 and the drop on the reese.
+
+### ARP a fifth time: BSTEP
 
 <p align="center"><img src="img/screen-bstep.png" width="240" alt="BSTEP: the bass steps as a ring, a bar a turn"></p>
 
@@ -540,7 +563,7 @@ sixteen slices. Left goes back.
 **In** (USB, and the TRS MIDI IN): the clock, Start and Stop. Notes on the bass's channel (PARTS) play the bass, on
 the pad's hold its chord, and on any other play the slices (12-27 or 36-51). A CC with a link on [FADERS](#glo-faders) moves that: 32-47 at power-on. The others from CC 20 up move the sound's knobs in
 order (CHOP 20, ROLL 21, GAPS 22 .. PDCK 51, with ECHO 27 and STUTTER's rate 31, then the drums', DRUM 52 .. HDEC 63); 70-73 are BEND,
-MANY, FLIP and SBND, 74-81 BRKA to KEYS, 82-85 TURN to GAP, 86-95 the pad's RESO, SND, NOTE, OCT, SPRD, PLAY, RATE, GATE, SWEP and SBAR, 96 FILT, 97-100 MAC1 to MAC4, 101 SEMI; CC 102-110 hold the moves (THROW to HALF) from 64 up; 111-115 are GLID, EVOL, EBAR, FALL and FBAR.
+MANY, FLIP and SBND, 74-81 BRKA to KEYS, 82-85 TURN to GAP, 86-95 the pad's RESO, SND, NOTE, OCT, SPRD, PLAY, RATE, GATE, SWEP and SBAR, 96 FILT, 97-100 MAC1 to MAC4, 101 SEMI; CC 102-110 hold the moves (THROW to HALF) from 64 up; 111-119 are GLID, EVOL, EBAR, FALL, FBAR, BSND, DETN, SWIM and SUB.
 Program changes 1-8 bring in the scenes.
 
 **Out**: the clock if CLK is on, and the slices, bass and pad each where MIDI and PARTS send them.

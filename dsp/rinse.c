@@ -245,13 +245,74 @@ void rinse_chord(Rinse *r)
     r->pad.max = r->pnotes > 3u ? 4 : r->pnotes + 1;
     pad_chord(&r->pad, n, c);
 }
-/* the 808's block, added into L and R, dry: under everything, not into the echo */
+/* the REESE's block (Theo 2026-12-31: "more reese-style bass"). Three saws, one on the note and one each side of it (DETN), so
+ * they beat, the high end faster than the low; their own low end
+ * out before the drive and after it, as beating down there is a bass that comes and goes; a two-pole low-pass, TONE its cutoff,
+ * swung slowly by two sines that never line up (SWIM). Under them the
+ * 808's sine, clean and in the middle (SUB). The outer two lean left and right. It holds while the note is held: DEC from
+ * plucked to as good as endless. SLID, ACNT, DUCK, OCT and the notes as the 808's; PNCH a much smaller drop */
+static RN_HOT void rn_reese_block(Rinse *r, float *L, float *R, float sw)
+{
+    RnBass *b = &r->b;
+    uint32_t i, k;
+    const float dk = (float)r->drive * (1.0f / 20.0f), pre = 1.8f + 4.5f * dk * dk, post = (r->mute_bass || !r->bass_own ? 0.0f : (float)r->bass_level * (1.0f / 16.0f));
+    const float gs = post * (0.64f - 0.21f * dk), gb = post * 0.041f * (float)r->rsub;
+    const float kd = b->held ? fm_expf(-1.0f / ((float)RN_SR * RB_DECAY(r->decay))) : fm_expf(-1.0f / ((float)RN_SR * 0.03f));
+    const float kg = r->slide ? 1.0f - fm_expf(-1.0f / ((float)RN_SR * 0.006f * fm_exp2f((float)r->slide * 0.25f))) : 1.0f;
+    const float kp = fm_expf(-1.0f / ((float)RN_SR * 0.022f)), pd = 0.02f * (float)r->punch, dip = 0.03f * (float)r->bduck, ds = (sw - b->sw) * (1.0f / (float)RN_BLOCK);
+    const float dt = (float)r->rdet * (1.2f + 0.065f * (float)r->rdet) * (1.0f / 1200.0f), up = fm_exp2f(dt), dn = 1.0f / up;   /* (0 .. 50 cents each way) */
+    const float kh = 1.0f - fm_expf(-6.2831853f * 110.0f / (float)RN_SR);
+    float g = b->sw;
+    b->sl[0] += (0.19f * (float)RN_BLOCK) / (float)RN_SR; if (b->sl[0] >= 1.0f) b->sl[0] -= 1.0f;
+    b->sl[1] += (0.47f * (float)RN_BLOCK) / (float)RN_SR; if (b->sl[1] >= 1.0f) b->sl[1] -= 1.0f;
+    float fc = 140.0f * fm_exp2f((float)r->btone * 0.26f + (float)r->rswim * 0.075f * (0.65f * pad_sin(b->sl[0]) + 0.35f * pad_sin(b->sl[1])));
+    if (fc > 9000.0f) fc = 9000.0f;
+    const float fg = fm_tanf(3.14159265f * fc / (float)RN_SR), fk = 0.9f, a1 = 1.0f / (1.0f + fg * (fg + fk)), a2 = fg * a1, a3 = fg * a2;
+    for (i = 0; i < RN_BLOCK; i++) {
+        float x[2], s[3];
+        b->hz += (b->to - b->hz) * kg;
+        const float inc = b->hz * (1.0f + pd * b->pe) * (1.0f / (float)RN_SR), in[3] = {inc, inc * up, inc * dn};
+        b->pe *= kp; b->env *= kd;
+        b->amp += (b->env * b->vel - b->amp) * 0.014f;
+        for (k = 0; k < 3u; k++) { s[k] = pad_saw(b->sp[k], in[k]); b->sp[k] += in[k]; if (b->sp[k] >= 1.0f) b->sp[k] -= 1.0f; }
+        b->ph += inc; if (b->ph >= 1.0f) b->ph -= 1.0f;
+        const float am = b->amp * pre;                  /* (into the drive, as the 808: a loud note is dirtier) */
+        x[0] = am * (0.55f * s[0] + 0.62f * s[1] + 0.26f * s[2]);
+        x[1] = am * (0.55f * s[0] + 0.26f * s[1] + 0.62f * s[2]);
+        for (k = 0; k < 2u; k++) {
+            float *f = b->lf[k], *h = b->lh[k];
+            h[0] += (x[k] - h[0]) * kh; x[k] = rn_soft(x[k] - h[0]);
+            const float v3 = x[k] - f[1], v1 = a1 * f[0] + a2 * v3, v2 = f[1] + a2 * f[0] + a3 * v3;
+            f[0] = 2.0f * v1 - f[0]; f[1] = 2.0f * v2 - f[1];
+            h[1] += (v2 - h[1]) * kh; x[k] = v2 - h[1];
+        }
+        const float p = b->ph * 256.0f; const uint32_t n = (uint32_t)p & 255u;
+        const float sub = (rn_sin[n] + (rn_sin[n + 1u] - rn_sin[n]) * (p - (float)(uint32_t)p)) * b->amp * gb;
+        b->duck += (b->duck_to - b->duck) * 0.011f; b->duck_to *= 0.99965f;
+        const float o = (1.0f - dip * b->duck) * g;
+        g += ds;
+        L[i] += (x[0] * gs + sub) * o; R[i] += (x[1] * gs + sub) * o;
+    }
+    b->sw = sw;
+}
+/* the bass's block, added into L and R, dry: under everything, not into the echo. Here the 808 */
 static RN_HOT void rn_bass_block(Rinse *r, float *L, float *R)
 {
     RnBass *b = &r->b;
     uint32_t i;
     if (b->left > 0 && (b->left -= (int32_t)RN_BLOCK) <= 0) rinse_bass_off(r);   /* (its LENGTH) */
-    if (b->env < 0.0004f && b->amp < 0.0004f) { b->env = b->amp = 0.0f; return; }
+    if (b->env < 0.0004f && b->amp < 0.0004f) {
+        b->env = b->amp = 0.0f; b->snd = r->bsnd; b->sw = 1.0f;
+        b->lf[0][0] = b->lf[0][1] = b->lf[1][0] = b->lf[1][1] = b->lh[0][0] = b->lh[0][1] = b->lh[1][0] = b->lh[1][1] = 0.0f;
+        return;
+    }
+    /* SND turned, or a scene with the other one, while a note sounds: out over 3 ms, and in as the other */
+    if (b->snd != r->bsnd && b->sw <= 0.0f) { b->snd = r->bsnd; b->lp = 0.0f; b->lf[0][0] = b->lf[0][1] = b->lf[1][0] = b->lf[1][1] = b->lh[0][0] = b->lh[0][1] = b->lh[1][0] = b->lh[1][1] = 0.0f; }
+    const float sw = b->snd != r->bsnd ? (b->sw > 0.25f ? b->sw - 0.25f : 0.0f) : b->sw < 0.75f ? b->sw + 0.25f : 1.0f;
+    if (b->snd == BS_REESE) { rn_reese_block(r, L, R, sw); return; }
+    const float ds = (sw - b->sw) * (1.0f / (float)RN_BLOCK);
+    float g = b->sw;
+    b->sw = sw;
     const float dk = (float)r->drive * (1.0f / 20.0f), pre = 1.0f + 7.0f * dk * dk, post = (1.0f - 0.38f * dk) * (r->mute_bass || !r->bass_own ? 0.0f : (float)r->bass_level * (0.78f / 16.0f));
     const float kd = b->held ? fm_expf(-1.0f / ((float)RN_SR * 0.07f * fm_exp2f((float)r->decay * 0.27f))) : fm_expf(-1.0f / ((float)RN_SR * 0.03f));
     const float kg = r->slide ? 1.0f - fm_expf(-1.0f / ((float)RN_SR * 0.006f * fm_exp2f((float)r->slide * 0.25f))) : 1.0f;
@@ -270,7 +331,7 @@ static RN_HOT void rn_bass_block(Rinse *r, float *L, float *R)
         s = rn_soft(pre * s + 0.18f * dk * s * s);
         b->lp += (s - b->lp) * kl;
         b->duck += (b->duck_to - b->duck) * kda; b->duck_to *= kdr;
-        s = b->lp * post * (1.0f - dip * b->duck);
+        s = b->lp * post * (1.0f - dip * b->duck) * g; g += ds;
         L[i] += s; R[i] += s;
     }
 }
@@ -317,7 +378,8 @@ void rinse_init(Rinse *r, const uint8_t *data, int16_t *echo_mem)
     r->pnotes = 3; r->poct = 2; r->pspread = 14; r->prate = 1; r->pgate = 10; r->psbars = 1; r->pp_at = -1; r->kit_own = 1; r->filt = 20; r->pfbar = 1;
     r->pad.send = 0.3f; r->pad.spread = 0.7f; r->pad.keep_len = 0x7FFFFFFF;
     r->brk_own = r->bass_own = r->pad_own = 1; r->bass_level = 12; r->line = LINE_LONG; r->decay = 13; r->slide = 8; r->punch = 8; r->drive = 6;
-    r->btone = 8; r->wander = 10; r->density = 10; r->accent = 8; r->phrase = 1; r->bt_at = -1; r->b.vel = 1.0f;
+    r->btone = 8; r->wander = 10; r->density = 10; r->accent = 8; r->phrase = 1; r->bt_at = -1; r->b.vel = r->b.sw = 1.0f;
+    r->rdet = 8; r->rswim = 8; r->rsub = 12; r->b.sp[1] = 0.37f; r->b.sp[2] = 0.71f;   /* (the saws apart: not all three at once on the first note) */
     r->btone = 8; r->bduck = 10; r->chord = 2; r->ptone = 7; r->swell = 8; r->pduck = 10;
     r->brk_level = 16; r->echo = 12; r->every = 1; r->stutter_div = 1;
     r->f16 = 4864u * 256u;                              /* (136 BPM, the break's own; app.c sets it) */

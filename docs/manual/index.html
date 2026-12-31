@@ -71,7 +71,7 @@ img.pix { display: block; width: 480px; max-width: 100%; height: auto; margin: 2
 </ol></nav>
 <main>
 <h1>MANUAL</h1>
-<p>Rinse chops and layers drum breaks on the M-VAVE FM-1. A two-bar break is cut into sixteen slices, one an eighth note, set round the screen like a record's grooves. The chopper rearranges them as it plays, a slice at a time: swapped for another of its kind, turned round, rolled, left out. Under it an 808 plays a bass line made from the same chop, and a pad can hold a chord over it all. It is a <a href="https://github.com/Rastapopolix/tessera">Tessera</a> edition, after Soft Wax and Reel, on Tessera's FM-1 platform.</p>
+<p>Rinse chops and layers drum breaks on the M-VAVE FM-1. A two-bar break is cut into sixteen slices, one an eighth note, set round the screen like a record's grooves. The chopper rearranges them as it plays, a slice at a time: swapped for another of its kind, turned round, rolled, left out. Under it an 808, or a <a href="#arp-a-fourth-time-reese">reese</a>, plays a bass line made from the same chop, and a pad can hold a chord over it all. It is a <a href="https://github.com/Rastapopolix/tessera">Tessera</a> edition, after Soft Wax and Reel, on Tessera's FM-1 platform.</p>
 <p>This guide is for the first test builds. What you want to keep, keep in a <a href="#edit-scenes">scene</a>: the sound, the chop and your bass steps come back at power-on, with the tempo, the key, the MIDI and crow set-up and the colours.</p>
 <p class="shot"><img class="pix" src="../img/screen-chopped.png" alt="Rinse's CHOP page: sixteen slices round a ring, the chop inside them"></p>
 <h2 id="getting-started">Getting started</h2>
@@ -129,7 +129,7 @@ img.pix { display: block; width: 480px; max-width: 100%; height: auto; margin: 2
 <div class="tbl"><table>
 <tr><th>Knob</th><th>Setting</th><th>What it does</th></tr>
 <tr><td>1</td><td>BRK</td><td>The break's level</td></tr>
-<tr><td>2</td><td>BASS</td><td>The 808's level</td></tr>
+<tr><td>2</td><td>BASS</td><td>The bass's level</td></tr>
 <tr><td>3</td><td>PAD</td><td>The pad's level. 0: no pad</td></tr>
 <tr><td>4</td><td>DRUM</td><td>The <a href="#lfo-drums">drums'</a> level, the same knob as on their own page. 0: no drums but the break</td></tr></table></div>
 <h3 id="home-a-third-time-roll">HOME a third time: ROLL</h3>
@@ -264,7 +264,19 @@ img.pix { display: block; width: 480px; max-width: 100%; height: auto; margin: 2
 <tr><td>2</td><td>DUCK</td><td>How far the break ducks under each bass note</td></tr>
 <tr><td>3</td><td>ACNT</td><td>How much louder an accented note is</td></tr>
 <tr><td>4</td><td>OCT</td><td>The bass an octave down or up, -1 to +1</td></tr></table></div>
-<h3 id="arp-a-fourth-time-bstep">ARP a fourth time: BSTEP</h3>
+<h3 id="arp-a-fourth-time-reese">ARP a fourth time: REESE</h3>
+<p class="shot"><img class="pix" src="../img/screen-reese.png" alt="The REESE page: BSND on REESE, DETN, SWIM and SUB over the break's slices and the bass line"></p>
+<p>The bass's other sound: three saws a little apart that beat against each other, over a clean low note. Where the 808 is a round note that fades, this one is rough, moves by itself and holds, so it suits LONG and your own long steps.</p>
+<div class="tbl"><table>
+<tr><th>Knob</th><th>Setting</th><th>What it does</th></tr>
+<tr><td>1</td><td>BSND</td><td><b>808</b> or <b>REESE</b></td></tr>
+<tr><td>2</td><td>DETN</td><td>How far apart the saws are. A little: slow and wide. A lot: fast and sour</td></tr>
+<tr><td>3</td><td>SWIM</td><td>How far its filter moves by itself, round where TONE is. 0: still</td></tr>
+<tr><td>4</td><td>SUB</td><td>The clean low note under it, always in the middle. 0: the saws alone</td></tr></table></div>
+<p>DETN, SWIM and SUB do nothing on 808. The knobs on 808 and TONE shape the reese as well, a few of them differently:</p>
+<ul><li><b>DEC</b> goes from plucked to as good as endless, while the note is held.</li><li><b>PNCH</b> is a much smaller drop.</li><li><b>DRIV</b> drives the saws and leaves the low note clean.</li><li><b>TONE</b> is the cutoff of its low-pass.</li></ul>
+<p>Each scene keeps its own, so a breakdown can be on the 808 and the drop on the reese.</p>
+<h3 id="arp-a-fifth-time-bstep">ARP a fifth time: BSTEP</h3>
 <p class="shot"><img class="pix" src="../img/screen-bstep.png" alt="BSTEP: the bass steps as a ring, a bar a turn"></p>
 <p>The bass steps, as Soft Wax's: a ring, a bar a turn, a step a sixteenth (or a 32nd with OCT- held). It turns clockwise, with STEP and as it plays, so what comes next is to the left of the top. Stopped, a step's note sounds where STEP comes to rest. The made line shows dim in it until you write your own.</p>
 <div class="tbl"><table>
@@ -395,7 +407,7 @@ img.pix { display: block; width: 480px; max-width: 100%; height: auto; margin: 2
 <p>The last page: which build this is, the audio's load and the credits. KNOB 1 right, or SELECT turned on, shows a code that opens this manual on your phone; right again, the maker's mark, a herdboy riding an ox home and playing his flute, cut into the break's sixteen slices. Left goes back.</p>
 <p class="shot"><img class="pix" src="../img/screen-about.png" alt="ABOUT: the herdboy on his ox, chopped into sixteen slices"></p>
 <h2 id="midi">MIDI</h2>
-<p><b>In</b> (USB, and the TRS MIDI IN): the clock, Start and Stop. Notes on the bass's channel (PARTS) play the bass, on the pad's hold its chord, and on any other play the slices (12-27 or 36-51). A CC with a link on <a href="#glo-faders">FADERS</a> moves that: 32-47 at power-on. The others from CC 20 up move the sound's knobs in order (CHOP 20, ROLL 21, GAPS 22 .. PDCK 51, with ECHO 27 and STUTTER's rate 31, then the drums', DRUM 52 .. HDEC 63); 70-73 are BEND, MANY, FLIP and SBND, 74-81 BRKA to KEYS, 82-85 TURN to GAP, 86-95 the pad's RESO, SND, NOTE, OCT, SPRD, PLAY, RATE, GATE, SWEP and SBAR, 96 FILT, 97-100 MAC1 to MAC4, 101 SEMI; CC 102-110 hold the moves (THROW to HALF) from 64 up; 111-115 are GLID, EVOL, EBAR, FALL and FBAR. Program changes 1-8 bring in the scenes.</p>
+<p><b>In</b> (USB, and the TRS MIDI IN): the clock, Start and Stop. Notes on the bass's channel (PARTS) play the bass, on the pad's hold its chord, and on any other play the slices (12-27 or 36-51). A CC with a link on <a href="#glo-faders">FADERS</a> moves that: 32-47 at power-on. The others from CC 20 up move the sound's knobs in order (CHOP 20, ROLL 21, GAPS 22 .. PDCK 51, with ECHO 27 and STUTTER's rate 31, then the drums', DRUM 52 .. HDEC 63); 70-73 are BEND, MANY, FLIP and SBND, 74-81 BRKA to KEYS, 82-85 TURN to GAP, 86-95 the pad's RESO, SND, NOTE, OCT, SPRD, PLAY, RATE, GATE, SWEP and SBAR, 96 FILT, 97-100 MAC1 to MAC4, 101 SEMI; CC 102-110 hold the moves (THROW to HALF) from 64 up; 111-119 are GLID, EVOL, EBAR, FALL, FBAR, BSND, DETN, SWIM and SUB. Program changes 1-8 bring in the scenes.</p>
 <p><b>Out</b>: the clock if CLK is on, and the slices, bass and pad each where MIDI and PARTS send them.</p>
 <p><b>USB HOST</b> (SAVE + SEQ): the FM-1's USB-C port becomes a host for up to four USB MIDI devices on a powered hub, and for crow. Each device shows by its name on MIDI and PARTS. On ABOUT, KNOB 1 from the words goes to what the port found: the devices by name, then the hub port by port (KNOB 2 scrolls).</p>
 <h2 id="your-own-breaks">Your own breaks</h2>
