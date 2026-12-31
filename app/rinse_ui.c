@@ -321,6 +321,18 @@ static void page_to(uint32_t p)
     rn_page = (uint8_t)p; g = page_group();
     if (g && p != PG_ABOUT) pg_last[g] = (uint8_t)(p - PGB[g].first);
 }
+/* the FM-1's screen may be dark (app.c, device.c): what is touched then only wakes it. Another host has none of it */
+#ifndef UI_BTNS
+#define UI_BTNS fm1_in.buttons
+#define UI_NOTES fm1_in.notes
+#define UI_DARK() ((void)0)
+#define UI_SHOWN() ((void)0)
+enum { ui_shut };
+#endif
+static uint8_t st_on, st_row;                           /* the settings (settings.c): shown; the row */
+static int8_t rn_batt = -1;                             /* 0 to 3 bars, 4 on USB, -1 not known */
+#define DARK_N 5u
+static uint8_t rn_dark;                                 /* SCREEN OFF: never, 5, 15, 30, 60 minutes */
 static uint8_t h_on, h_id; static uint32_t h_ms;        /* OCT+ held (help.c): down; the card, 0 the page's; since when */
 #define H_WAIT 400u
 static int h_show(void) { return h_on && (h_id || fm1_ms - h_ms >= H_WAIT); }
@@ -364,15 +376,17 @@ static void tap_tempo(void)
 }
 static void app_frame(uint32_t m)
 {
+    static uint32_t home_ms;                            /* HOME down since (0: not, or done with) */
+    UI_DARK();
     static uint32_t drawn, dirty, black_was, white_was, latched, latched_b, fine, oct_used;
-    const uint32_t save = fm1_in.buttons >> BTN_SAVE & 1u;
-    uint32_t press = fm1_input_edges(0), notes = fm1_in.notes, white = 0, black = 0, k, w = 0, bk = 0, i, down, hand = press | notes;   /* (hand: something touched: the power-on ends) */
+    const uint32_t save = UI_BTNS >> BTN_SAVE & 1u;
+    uint32_t press = fm1_input_edges(0), notes = UI_NOTES, white = 0, black = 0, k, w = 0, bk = 0, i, down, hand = press | notes;   /* (hand: something touched: the power-on ends) */
     if (!boot_ms) boot_ms = fm1_ms ? fm1_ms : 1u;
     brk_bits();
     sc_frame();
     (void)fm1_input_note_edges();
     for (k = 0; k < 27u; k++) { if (key_black(k)) black |= (notes >> k & 1u) << bk++; else white |= (notes >> k & 1u) << w++; }
-    if (!save && (fm1_in.buttons & 3u) == 2u) {         /* OCT+ held: help. What is touched meanwhile is explained and does nothing */
+    if (!save && (UI_BTNS & 3u) == 2u) {         /* OCT+ held: help. What is touched meanwhile is explained and does nothing */
         const uint32_t w1 = white & ~white_was, b1 = black & ~black_was & ~latched_b, b = press & ~3u;
         if (!h_on) { h_on = 1; h_id = 0; h_ms = fm1_ms; }
         for (i = 0; i < 14u; i++) if (b >> i & 1u) h_id = (uint8_t)(H_OF_BTN + i);
@@ -383,6 +397,9 @@ static void app_frame(uint32_t m)
         if (h_show()) oct_used = 1;                     /* (then letting go isn't a tap) */
     } else h_on = 0;
     latched_b &= black; black &= ~latched_b;
+    if (press >> BTN_HOME & 1u && !save) { press &= ~(1u << BTN_HOME); home_ms = fm1_ms ? fm1_ms : 1u; }   /* HOME: its page as it is let go; held, the settings, or out of them */
+    else if (home_ms && !(UI_BTNS >> BTN_HOME & 1u)) { home_ms = 0; if (!ui_shut) { if (st_on) st_on = 0; else page_to(page_group() ? PGB[0].first : PGB[0].first + (rn_page - PGB[0].first + 1u) % PGB[0].n); } }
+    else if (home_ms && fm1_ms - home_ms >= H_WAIT) { home_ms = 0; st_on ^= 1u; }
     const uint32_t bass = rn_page >= PG_BASS && rn_page <= PG_BSTEP;
     down = white & ~white_was; white_was = white;
     if (save) {                                         /* SAVE + a white key: what that slice starts with (your own break on a sampler) */
@@ -429,10 +446,11 @@ static void app_frame(uint32_t m)
     if (down >> MV_MUTE_BASS & 1u) RN.mute_bass ^= 1u;
     {   /* OCT- held: FINE (a 32nd a click on STEP); tapped, or OCT+: the bass's keys an octave down, up. SAVE + OCT-: UNDO */
         static uint32_t was;
-        const uint32_t now = fm1_in.buttons & 3u, up = was & ~now;
+        const uint32_t now = UI_BTNS & 3u, up = was & ~now;
         fine = now & 1u;
         if (save && press & 1u) { if (rn_page == PG_SCENE) sc_undo(); else if (rn_page == PG_SONG) sg_undo(); else if (rn_page == PG_CHORDS) pg_undo(); else bt_undo(); oct_used = 1; }
         else if (save && press & 2u) { rn_look = (uint8_t)((rn_look + 1u) % (uint32_t)LOOKS); look_set(); say(LOOK_NAME[rn_day][rn_look]); }   /* SAVE + OCT+: the inks */
+        else if (st_on && was != 3u && !save) { if (up & 1u && !oct_used) st_on = 0; else if (up & 2u && !oct_used) st_set(0); }
         else if (bass && was != 3u && !save) {
             if (up & 1u && !oct_used && bk_oct > -1) { bk_oct--; say(bk_oct ? "OCT -1" : "OCT 0"); }
             if (up & 2u && !oct_used && bk_oct < 1) { bk_oct++; say(bk_oct ? "OCT +1" : "OCT 0"); }
@@ -447,23 +465,26 @@ static void app_frame(uint32_t m)
     if (save && press >> BTN_GLO & 1u) { rn_day ^= 1u; look_set(); say(rn_day ? "DAY" : "NIGHT"); }   /* SAVE + GLO */
     if (save && press >> BTN_LFO & 1u) { rn_lights = (uint8_t)((rn_lights + 1u) % LIGHTS_N); say(LIGHT_SAID[rn_lights]); }   /* SAVE + LFO: LIGHTS  */
     for (i = 0; i < 9u && !save; i++)
-        if (press >> PGB[i].btn & 1u) page_to(page_group() == i ? PGB[i].first + (rn_page - PGB[i].first + 1u) % PGB[i].n : (uint32_t)PGB[i].first + pg_last[i]);
+        if (press >> PGB[i].btn & 1u) { st_on = 0; page_to(page_group() == i ? PGB[i].first + (rn_page - PGB[i].first + 1u) % PGB[i].n : (uint32_t)PGB[i].first + pg_last[i]); }
     {
         const uint32_t g = page_group();
         int32_t t = pn_take(0, fm1_enc_take(0)), p = (int32_t)rn_page + t, a = PGB[g].first, z = a + PGB[g].n - 1;
-        if (t && rn_page == PG_ABOUT && (t > 0 || ab_words)) ab_turn(0, t);   /* (on ABOUT, on through its screens and back, as KNOB 1: Theo 2026-12-31) */
+        if (t && st_on) st_move(t);
+        else if (t && rn_page == PG_ABOUT && (t > 0 || ab_words)) ab_turn(0, t);   /* (on ABOUT, on through its screens and back, as KNOB 1: Theo 2026-12-31) */
         else if (t) page_to((uint32_t)(p < a ? a : p > z ? z : p));   /* SELECT: this button's pages, no further */
         hand |= (uint32_t)t;
         t = pn_take(1, fm1_enc_take(1));                /* ALGORITHM: the next chop, the one before */
         hand |= (uint32_t)t;
-        if (t) { RN.seed += (uint32_t)t; say(t > 0 ? "NEXT" : "LAST"); }
+        if (t && !st_on) { RN.seed += (uint32_t)t; say(t > 0 ? "NEXT" : "LAST"); }
         t = pn_take(6, fm1_enc_take(6));                /* PRESETS: the scenes */
         hand |= (uint32_t)t;
-        if (t) { if (sg_going()) sg_step(t); else sc_step(t); }
+        if (t && st_on) st_move(t);
+        else if (t) { if (sg_going()) sg_step(t); else sc_step(t); }
         for (i = 0; i < 4u; i++) {
             t = pn_take(2u + i, fm1_enc_take(2u + i));
             if (!t) continue;
             hand = 1;
+            if (st_on) { if (!i) st_move(t); else if (i == 1u) st_set(t); continue; }
             if (rn_page == PG_ABOUT) { ab_turn(i, t); continue; }   /* KNOB 1: the mark, the words, the manual's code */
             k = page_knob(i);
             c_mark = (uint8_t)(i + 1u); c_mark_ms = fm1_ms;
@@ -480,13 +501,13 @@ static void app_frame(uint32_t m)
     for (k = 0; k < K_SOUNDS; k++) if (ctl_knob[k]) { uint32_t v = ctl_knob[k] - 1u; ctl_knob[k] = 0; kn[k] = (uint8_t)((v * KN[k].max + 63u) / 127u); }
     if (save) {
         if (!sv_on) { sv_on = 1; sv_used = 0; sv_ms = fm1_ms; }
-        if ((hand & ~(1u << BTN_SAVE)) || fm1_in.buttons & 3u || fd_new) sv_used = 1;   /* (fd_new: a fader learnt) */
+        if ((hand & ~(1u << BTN_SAVE)) || UI_BTNS & 3u || fd_new) sv_used = 1;   /* (fd_new: a fader learnt) */
         if (sv_card()) h_id = (uint8_t)(H_OF_BTN + BTN_SAVE);
         else if (sv_held()) say(rn_page == PG_SCENE ? "KEY 1-8" : rn_page == PG_PERF ? "KEY 9-16" : "MOVE ONE");
     } else if (sv_on) {
         const int tap = !sv_used && fm1_ms - sv_ms < H_WAIT;
         sv_on = 0; h_id = 0;
-        if (tap) { page_to(PG_SCENE); say("SAVE+1-8"); }   /* (Theo 2026-12-31: SAVE alone did nothing) */
+        if (tap) { st_on = 0; page_to(PG_SCENE); say("SAVE+1-8"); }   /* (Theo 2026-12-31: SAVE alone did nothing) */
     }
     mc_run(); fd_learn(save);
     kn_apply();
@@ -503,13 +524,18 @@ static void app_frame(uint32_t m)
         fm1_led_key(14u + k, on);
     }
     if (!boot_done && (hand || RN.play)) { boot_done = 1; dirty = drawn = 0; }
-    if (dirty || !drawn || fm1_ms - drawn >= (boot_done ? 50u : 33u)) {     /* the top half, and the lower one the frame after: a moving line hardly breaks */
+    if (ui_shut) dirty = drawn = 0;                     /* (dark: both halves again when it wakes) */
+    else if (dirty || !drawn || fm1_ms - drawn >= (boot_done ? 50u : 33u)) {     /* the top half, and the lower one the frame after: a moving line hardly breaks */
         if (!dirty) drawn = fm1_ms ? fm1_ms : 1u;
         gfx_frame(1); draw_half(dirty ? 120 : 0); gfx_frame(0);
+        if (dirty) UI_SHOWN();
         dirty ^= 1u;
     }
     while (fm1_ms - m < 15u) {}
 }
+
+static void rn_power(int l) { if (!l && ui_shut) return; if (!l && rn_batt > 0) say("BATTERY LOW"); rn_batt = (int8_t)l; }   /* (app.c's, once a second; gone low while the screen is dark: said once it is lit) */
+static int RN_ARMED(void) { return bt_arm != 0; }
 
 #include "crow.c"
 #include "midi_out.c"

@@ -60,7 +60,8 @@ def main():
     defs = {}
     for f in ("app/app.c", "app/rinse_ui.c", "app/scenes.c", "dsp/rinse.h", "dsp/break_data.h", "dsp/pad.h"):
         for n, v in re.findall(r"^#define (\w+) ([^\n/]*)", (ROOT / f).read_text(), re.M):
-            defs[n] = v.strip()
+            if n != "dev_t":                                                    # (app.c takes that one back: the system has a dev_t)
+                defs[n] = v.strip()
     rgb = re.search(r"^#define RGB\(.*$", (T / "firmware/src/gfx.c").read_text(), re.M).group(0)
     s += "\n" + rgb
     s += "\n" + "".join(f"#undef {n}\n#define {n} {v}\n" for n, v in defs.items())

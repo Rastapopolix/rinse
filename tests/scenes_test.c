@@ -182,6 +182,8 @@ int main(int argc, char **argv)
       s[1] = K_SOUNDS; s[SC_KN + K_PROG] = PG_OWN; s[SC_PG] = 1; s[SC_PG + 1] = 0xA3; s[SC_PG + 2] = 9; s[SC_PG + 3] = 2; key(0); ok(RN.pg_own[0] == 3 && !RN.pg_own[1] && !RN.pg_own[2], "OWN: the high bits left alone, a degree past 7 the end"); }
     /* a scene of nonsense: every value checked */
     { uint8_t s[SC_ONE]; uint32_t x = 7; int w = 0; for (int r = 0; r < 300; r++) { for (int i = 0; i < SC_ONE; i++) { x = x * 1664525u + 1013904223u; s[i] = x >> 24; } sc_apply(s); for (int k = 0; k < K_SOUNDS; k++) w += kn[k] > KN[k].max; for (int k = 0; k < 128; k++) w += RN.bt_note[k] > BT_TOP || !RN.bt_len[k] || RN.bt_len[k] > 16; for (int k = 0; k < 8; k++) w += RN.pg_own[k] > 7 || (k && RN.pg_own[k] && !RN.pg_own[k - 1]); for (int k = 0; k < 16; k++) { const McSlot *m = &mc[0][0] + k; w += m->to && (!mc_can(m->to - 1u) || m->a > KN[m->to - 1].max || m->b > KN[m->to - 1].max); } run(20); } ok(!w, "a scene of nonsense stays in range"); }
+    /* SCREEN OFF, with the FM-1's own: kept by itself, back at power-on; an image from before it has 0 there: NEVER */
+    { rn_dark = 3; run(6000); rn_dark = 0; power(); ok(rn_dark == 3 && sc_im[20u + SC_DEV_LEN - 4u] == 4u, "SCREEN OFF: kept by itself"); sc_im[20u + SC_DEV_LEN - 4u] = 0; ok(rn_dark == 3, "  30 MIN"); rn_dark = 0; run(6000); power(); ok(!rn_dark, "  NEVER again"); }
     /* the backup, by SysEx */
     { memset(nor + 0xF9000u, 0xFF, 4096); power(); rn_page = PG_SCENE; kn[K_BASS] = 9; run(40); keep(3); run(4000); ok(sc_has(3) && !sc_dirty, "a scene to back up"); bk_checks(); }
     printf("scenes_test: %d checks, %d failed\n", checks, fails); return fails != 0;
