@@ -168,7 +168,21 @@ int rinse_note(const Rinse *r, int deg, int low)
     n += o + RN_MINOR[deg];
     return n < 12 ? 12 : n > 115 ? 115 : n;
 }
-int rinse_step_note(const Rinse *r, uint32_t v) { return rinse_note(r, r->root, 1) + (int)v - BT_ROOT; }
+/* ---- the chord progressions (Theo 2026-12-31: "more chord progression options available for the pads, to work with song
+ * mode"): the ready-made ones by their degrees, minor's: 1 the key's chord, 4 and 5 minor, 3, 6 and 7 major ---- */
+static const char PG_READY_S[PG_READY][5] = {"16", "17", "14", "1637", "1674", "1467", "1763", "1645", "1375", "6717", "1147", "6451"};
+static int pg_deg(uint32_t n) { return n > 5u ? (int)n - 8 : (int)n - 1; }     /* 1 .. 7 */
+uint32_t rinse_prog_len(const Rinse *r)
+{
+    uint32_t n = 0;
+    if (!r->prog) return 0;
+    if (r->prog < PG_OWN) while (PG_READY_S[r->prog - 1u][n]) n++;
+    else while (n < PG_MAX && r->pg_own[n]) n++;
+    return n;
+}
+int rinse_prog(const Rinse *r, uint32_t i) { return pg_deg(r->prog < PG_OWN ? (uint32_t)(PG_READY_S[r->prog - 1u][i] - '0') : r->pg_own[i]); }
+int rinse_bass_root(const Rinse *r) { return r->pgbas && rinse_prog_len(r) ? 0 : r->root; }
+int rinse_step_note(const Rinse *r, uint32_t v) { return rinse_note(r, rinse_bass_root(r), 1) + (int)v - BT_ROOT; }
 RN_HOT static void rn_bass_note(Rinse *r, int note, int slide, float vel, int32_t left)
 {
     RnBass *b = &r->b;
@@ -186,32 +200,36 @@ RN_HOT void rinse_bass_off(Rinse *r) { r->b.held = 0; r->b.left = 0; ev_bass_off
 /* EVOLVE, as Soft Wax's (its app.c): on each bar line the pad may move away from its chord (home) and back, a phrase at a time. A
  * phrase's first bar is home, its last leans home (a voicing or a colour at most). It opens the moves in steps (EV_FROM): voicings, the
  * lowest note up an octave or the highest down; colour, the third a step up or down, or the root up to its ninth; shades, all of it a
- * third up or down; drift, a fourth or a fifth up, a step down. All in KEY's scale, and never a note a semitone from the bass's root that
+ * third up or down; drift, a fourth or a fifth up, a step down. All in KEY's scale (but MIN9 and MAJ7: one shape on every root,
+ * so colours are no use on them), and never a note a semitone from the bass's root that
  * wasn't there. The same from PLAY each time; higher, a bar moves more often */
 static const uint8_t EV_FROM[EVM_N] = {0, 1, 1, 6, 6, 6, 11, 11, 16, 16, 16};
 static const int8_t EV_DEG[EVM_N] = {0, 0, 0, 0, 0, 0, 2, -2, 3, 4, -1};
 static uint32_t ev_pcs(const float *f, int n) { uint32_t m = 0; int i; for (i = 0; i < n; i++) m |= 1u << ((uint32_t)f[i] % 12u); return m; }
-int rinse_pad_notes(const Rinse *r, uint32_t m, float *f, int *top)
+int rinse_chord_notes(const Rinse *r, int root, uint32_t m, float *f, int *top)
 {
-    static const int8_t C[5][4] = {{0, 2, 4, 7}, {0, 2, 4, 6}, {0, 4, 6, 8}, {0, 3, 4, 7}, {0, 4, 7, 11}};
-    const uint32_t c = r->chord > 4u ? 4u : r->chord, bass = (uint32_t)rinse_note(r, r->root, 0) % 12u;
+    static const int8_t C[6][4] = {{0, 2, 4, 7}, {0, 2, 4, 6}, {0, 4, 6, 8}, {0, 3, 4, 7}, {0, 4, 7, 11}, {0, 2, 6, 10}}, SAME[2][4] = {{0, 3, 10, 14}, {0, 4, 7, 11}};   /* degrees; MIN9 and MAJ7, semitones: jungle's parallel chords */
+    const uint32_t c = r->chord >= CHORDS ? 0u : r->chord, bass = (uint32_t)rinse_note(r, rinse_bass_root(r), 0) % 12u;
+    const int same = c > 5u;
     int d[4], i, n = 0;
     uint32_t home, near;
-    for (i = 0; i < 4; i++) { d[i] = C[c][i]; f[i] = (float)rinse_note(r, r->root + d[i], 0); }
-    if (top) *top = r->root;
+    for (i = 0; i < 4; i++) { d[i] = same ? SAME[c - 6u][i] : C[c][i]; f[i] = (float)(same ? rinse_note(r, root, 0) + d[i] : rinse_note(r, root + d[i], 0)); }
+    if (top) *top = root;
     if (m == EVM_HOME || m >= EVM_N) return 4;
     home = ev_pcs(f, 4);
     near = (1u << (bass + 1u) % 12u | 1u << (bass + 11u) % 12u) & ~home;
-    if (m == EVM_INV_UP) d[0] += 7;
-    else if (m == EVM_INV_DN) d[3] -= 7;
+    if (same && m >= EVM_SUS4 && m <= EVM_NINE) return 0;
+    if (m == EVM_INV_UP) d[0] += same ? 12 : 7;
+    else if (m == EVM_INV_DN) d[3] -= same ? 12 : 7;
     else if (m == EVM_NINE) d[0] = 8;
     else if (m == EVM_SUS4 || m == EVM_SUS2) { for (i = 0; i < 4 && d[i] != 2; i++) {} if (i > 3) return 0; d[i] += m == EVM_SUS4 ? 1 : -1; }
-    else for (i = 0; i < 4; i++) d[i] += EV_DEG[m];
-    for (i = 0; i < 4; i++) { const int v = rinse_note(r, r->root + d[i], 0); if (!(near >> (uint32_t)v % 12u & 1u)) f[n++] = (float)v; }
+    else if (!same) for (i = 0; i < 4; i++) d[i] += EV_DEG[m];
+    for (i = 0; i < 4; i++) { const int v = same ? rinse_note(r, root + EV_DEG[m], 0) + d[i] : rinse_note(r, root + d[i], 0); if (!(near >> (uint32_t)v % 12u & 1u)) f[n++] = (float)v; }
     if (n < 2 || (m > EVM_INV_DN && ev_pcs(f, n) == home)) return 0;     /* (too thin, or nothing new) */
-    if (top && ev_pcs(f, n) >> (uint32_t)rinse_note(r, r->root + EV_DEG[m], 0) % 12u & 1u) *top = r->root + EV_DEG[m];
+    if (top && ev_pcs(f, n) >> (uint32_t)rinse_note(r, root + EV_DEG[m], 0) % 12u & 1u) *top = root + EV_DEG[m];
     return n;
 }
+int rinse_pad_notes(const Rinse *r, uint32_t m, float *f, int *top) { return rinse_chord_notes(r, r->root, m, f, top); }
 static void rn_evolve(Rinse *r)                         /* a bar's top: this bar's move */
 {
     const uint32_t amt = r->pevol > 20u ? 20u : r->pevol, len = 4u << (r->pebar > 2u ? 2u : r->pebar), bar = r->bars % len, was = r->ev;
@@ -474,7 +492,14 @@ static RN_HOT void rn_bar(Rinse *r)                     /* a bar's top: DROP end
 {
     if (!r->h_drop) r->dropped = 0;
     if (r->every < 4u && r->bars && !(r->bars & ((1u << r->every) - 1u))) { r->seed = r->seed * 1664525u + 1013904223u; rinse_plan(r); }
-    if (r->move && !(r->bars & ((2u << (r->move - 1u)) - 1u))) {     /* MOVE: away, home, away .. */
+    const uint32_t pn = rinse_prog_len(r);
+    if (pn) {                                           /* PROG: every CBAR bars its next chord, from the first as a scene comes in or PLAY starts; MOVE rests */
+        const uint32_t n = r->bars >> (r->pgbar & 3u), i = n % pn, at = 1u + (n << 8 | i << 4 | r->prog);
+        const int d = rinse_prog(r, i);
+        if (!r->bars || at != r->pg_at) r->root = (int8_t)d;
+        r->pg_at = at;
+    } else if (r->pg_at && !r->move) { r->pg_at = 0; r->root = 0; }      /* (turned off: home) */
+    else if (r->pg_at = 0, r->move && !(r->bars & ((2u << (r->move - 1u)) - 1u))) {     /* MOVE: away, home, away .. */
         static const int8_t TO[4] = {-2, -1, 3, -2};
         uint32_t n = r->bars >> r->move;
         r->root = n & 1u ? TO[rn_draw(7u, n, 0) >> 6] : 0;
@@ -517,7 +542,7 @@ static RN_HOT void rn_step_on(Rinse *r)
     r->hit = 0; r->hits = rinse_step(r, r->step)->rolls;
     rn_hit(r);
     if (!r->bkeys && !r->hush && r->line != LINE_STEPS && r->bline[r->step].deg != RN_REST)
-        rn_bass_note(r, rinse_note(r, r->root + r->bline[r->step].deg, 1), r->bline[r->step].slide, r->step % 8u ? rn_plain(r) : 1.0f, 0);
+        rn_bass_note(r, rinse_note(r, rinse_bass_root(r) + r->bline[r->step].deg, 1), r->bline[r->step].slide, r->step % 8u ? rn_plain(r) : 1.0f, 0);
 }
 RN_HOT void rinse_pulse(Rinse *r)
 {
@@ -572,7 +597,7 @@ static RN_HOT void rn_clock(Rinse *r)
     /* the white keys on BASS: the line steps aside; a second key while one is held slides */
     if (r->bkeys != r->bkeys_was) {
         uint32_t now = r->bkeys, down = now & ~r->bkeys_was;
-        if (down) { for (i = 0; !(down >> i & 1u); i++) {} rinse_bass(r, rinse_note(r, r->root + (int)i, 1) + 12 * r->bk_shift, (now & r->bkeys_was) != 0u); }
+        if (down) { for (i = 0; !(down >> i & 1u); i++) {} rinse_bass(r, rinse_note(r, rinse_bass_root(r) + (int)i, 1) + 12 * r->bk_shift, (now & r->bkeys_was) != 0u); }
         else if (!now) rinse_bass_off(r);
         r->bkeys_was = now;
     }

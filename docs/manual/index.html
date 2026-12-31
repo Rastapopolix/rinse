@@ -240,8 +240,20 @@ img.pix { display: block; width: 480px; max-width: 100%; height: auto; margin: 2
 <tr><td>1</td><td>BPM</td><td>The tempo, 40 to 200. A MIDI clock overrides it</td></tr>
 <tr><td>2</td><td>HALF</td><td>Halftime, on until you turn it off</td></tr>
 <tr><td>3</td><td>KEY</td><td>The bass and pad's key, a minor key: C to B (FM: F minor)</td></tr>
-<tr><td>4</td><td>MOVE</td><td>The harmony moves away and home: <b>OFF</b>, every <b>2BAR</b>, <b>4BAR</b> or <b>8BAR</b></td></tr></table></div>
+<tr><td>4</td><td>MOVE</td><td>The harmony moves away and home: <b>OFF</b>, every <b>2BAR</b>, <b>4BAR</b> or <b>8BAR</b>. It rests while PROG on <a href="#seq-again-chords">CHORDS</a> is on</td></tr></table></div>
 <p>The break plays at its own pitch at its own tempo (136 BPM for the built-in one); faster, it is higher, as on a sampler.</p>
+<h3 id="seq-again-chords">SEQ again: CHORDS</h3>
+<p class="shot"><img class="pix" src="../img/screen-chords.png" alt="The CHORDS page: PROG on 1637, CBAR, CBAS and SLOT over four boxes, F minor seventh, C sharp major seventh, G sharp major seventh and D sharp seventh, the second playing"></p>
+<p>The pad's chords in an order, a ready-made one or your own. Each scene keeps its own, and starts on its first chord as it comes in, so in a <a href="#edit-again-song">song</a> the breakdown and the drop can each have theirs.</p>
+<div class="tbl"><table>
+<tr><th>Knob</th><th>Setting</th><th>What it does</th></tr>
+<tr><td>1</td><td>PROG</td><td><b>OFF</b>, a ready-made one (<b>16</b>, <b>17</b>, <b>14</b>, <b>1637</b>, <b>1674</b>, <b>1467</b>, <b>1763</b>, <b>1645</b>, <b>1375</b>, <b>6717</b>, <b>1147</b>, <b>6451</b>), or <b>OWN</b></td></tr>
+<tr><td>2</td><td>CBAR</td><td>How long each chord lasts: 1, 2, 4 or 8 bars</td></tr>
+<tr><td>3</td><td>CBAS</td><td>The bass: <b>FOLO</b> goes with the chords, <b>ROOT</b> stays home under them</td></tr>
+<tr><td>4</td><td>SLOT</td><td>Which of your own chords the next key sets</td></tr></table></div>
+<p>The numbers are the chords' places in the key: 1 is home, and in F minor 1637 is F minor, C sharp, G sharp, D sharp. CHRD on <a href="#env-pad">PAD</a> says what kind they are, and the boxes name them. The one playing is solid.</p>
+<p><b>Your own</b>, up to eight: each white key puts in the chord on that note of the key and goes on to the next, and PROG turns to OWN. Stopped, you hear it as you press. <b>SAVE + REC</b> takes SLOT's chord out, <b>SAVE + OCT-</b> undoes.</p>
+<p>You hear the chords with PAD up on MIX, and the bass moves with them even without. A white key on the PAD pages still sets a chord by hand, until the next one is due. EVOL works on top.</p>
 <h3 id="arp-bass">ARP: BASS</h3>
 <div class="tbl"><table>
 <tr><th>Knob</th><th>Setting</th><th>What it does</th></tr>
@@ -313,7 +325,7 @@ img.pix { display: block; width: 480px; max-width: 100%; height: auto; margin: 2
 <h3 id="env-pad">ENV: PAD</h3>
 <div class="tbl"><table>
 <tr><th>Knob</th><th>Setting</th><th>What it does</th></tr>
-<tr><td>1</td><td>CHRD</td><td>The chord: <b>MIN</b>, <b>7TH</b>, <b>9TH</b>, <b>SUS</b>, <b>5TH</b></td></tr>
+<tr><td>1</td><td>CHRD</td><td>The chord: <b>MIN</b>, <b>7TH</b>, <b>9TH</b>, <b>SUS</b>, <b>5TH</b>, <b>M11</b>, <b>MIN9</b>, <b>MAJ7</b>. The last two keep one shape on every root, in the key or not, as old jungle's sampled chords do</td></tr>
 <tr><td>2</td><td>CUT</td><td>The low-pass's cutoff, from dark (250 Hz) to open (8 kHz)</td></tr>
 <tr><td>3</td><td>RESO</td><td>Its resonance: a peak at the cutoff, 0 for none</td></tr>
 <tr><td>4</td><td>SWEL</td><td>How slowly it swells in and fades</td></tr></table></div>
@@ -350,8 +362,8 @@ img.pix { display: block; width: 480px; max-width: 100%; height: auto; margin: 2
 <tr><td>3</td><td>EVOL</td><td>How far and how often the chord wanders by itself. 0: off</td></tr>
 <tr><td>4</td><td>EBAR</td><td>How many bars until it is home again: 4, 8 or 16</td></tr></table></div>
 <p>EVOL works on the bar lines while Rinse plays. The first bar of every 4, 8 or 16 is always the chord itself (home), and the last stays close to it. The higher EVOL is, the more bars move, and the further:</p>
-<ul><li><b>1 to 5:</b> the same chord, voiced higher or lower.</li><li><b>6 to 10:</b> also a colour: its third a step up or down, or its root up to the ninth.</li><li><b>11 to 15:</b> also the whole chord a third up or down the key.</li><li><b>16 to 20:</b> also a fourth or a fifth up, or a step down.</li></ul>
-<p>It keeps to the key, and leaves out a note that would rub against the bass's root. The page names the chord as it is now, and says <b>HOME</b> or <b>MOVED</b>. A white key brings it home, on that key's chord. It plays the same way each time from PLAY. It works on top of MOVE (SEQ), which moves the bass as well.</p>
+<ul><li><b>1 to 5:</b> the same chord, voiced higher or lower.</li><li><b>6 to 10:</b> also a colour: its third a step up or down, or its root up to the ninth (not on MIN9 and MAJ7).</li><li><b>11 to 15:</b> also the whole chord a third up or down the key.</li><li><b>16 to 20:</b> also a fourth or a fifth up, or a step down.</li></ul>
+<p>It keeps to the key, and leaves out a note that would rub against the bass's root. The page names the chord as it is now, and says <b>HOME</b> or <b>MOVED</b>. A white key brings it home, on that key's chord. It plays the same way each time from PLAY. It works on top of MOVE and PROG (SEQ), which move the bass as well.</p>
 <blockquote><p><b>Try this:</b> a dark, slow pad, and SEMI down 1 for two bars before a drop, then back to 0. GLID sets how long it leans.</p></blockquote>
 <p>The pad's notes over MIDI, and on Just Friends and W/, follow NOTE, OCT, PLAY, SEMI and EVOL. SEMI changes those notes at once, without the slide.</p>
 <h3 id="glo-midi">GLO: MIDI</h3>
@@ -407,7 +419,7 @@ img.pix { display: block; width: 480px; max-width: 100%; height: auto; margin: 2
 <p>The last page: which build this is, the audio's load and the credits. KNOB 1 right, or SELECT turned on, shows a code that opens this manual on your phone; right again, the maker's mark, a herdboy riding an ox home and playing his flute, cut into the break's sixteen slices. Left goes back.</p>
 <p class="shot"><img class="pix" src="../img/screen-about.png" alt="ABOUT: the herdboy on his ox, chopped into sixteen slices"></p>
 <h2 id="midi">MIDI</h2>
-<p><b>In</b> (USB, and the TRS MIDI IN): the clock, Start and Stop. Notes on the bass's channel (PARTS) play the bass, on the pad's hold its chord, and on any other play the slices (12-27 or 36-51). A CC with a link on <a href="#glo-faders">FADERS</a> moves that: 32-47 at power-on. The others from CC 20 up move the sound's knobs in order (CHOP 20, ROLL 21, GAPS 22 .. PDCK 51, with ECHO 27 and STUTTER's rate 31, then the drums', DRUM 52 .. HDEC 63); 70-73 are BEND, MANY, FLIP and SBND, 74-81 BRKA to KEYS, 82-85 TURN to GAP, 86-95 the pad's RESO, SND, NOTE, OCT, SPRD, PLAY, RATE, GATE, SWEP and SBAR, 96 FILT, 97-100 MAC1 to MAC4, 101 SEMI; CC 102-110 hold the moves (THROW to HALF) from 64 up; 111-119 are GLID, EVOL, EBAR, FALL, FBAR, BSND, DETN, SWIM and SUB. Program changes 1-8 bring in the scenes.</p>
+<p><b>In</b> (USB, and the TRS MIDI IN): the clock, Start and Stop. Notes on the bass's channel (PARTS) play the bass, on the pad's hold its chord, and on any other play the slices (12-27 or 36-51). A CC with a link on <a href="#glo-faders">FADERS</a> moves that: 32-47 at power-on. The others from CC 20 up move the sound's knobs in order (CHOP 20, ROLL 21, GAPS 22 .. PDCK 51, with ECHO 27 and STUTTER's rate 31, then the drums', DRUM 52 .. HDEC 63); 70-73 are BEND, MANY, FLIP and SBND, 74-81 BRKA to KEYS, 82-85 TURN to GAP, 86-95 the pad's RESO, SND, NOTE, OCT, SPRD, PLAY, RATE, GATE, SWEP and SBAR, 96 FILT, 97-100 MAC1 to MAC4, 101 SEMI; CC 102-110 hold the moves (THROW to HALF) from 64 up; 111-119 are GLID, EVOL, EBAR, FALL, FBAR, BSND, DETN, SWIM and SUB. PROG, CBAR and CBAS have no CC of their own; FADERS and the macros reach them. Program changes 1-8 bring in the scenes.</p>
 <p><b>Out</b>: the clock if CLK is on, and the slices, bass and pad each where MIDI and PARTS send them.</p>
 <p><b>USB HOST</b> (SAVE + SEQ): the FM-1's USB-C port becomes a host for up to four USB MIDI devices on a powered hub, and for crow. Each device shows by its name on MIDI and PARTS. On ABOUT, KNOB 1 from the words goes to what the port found: the devices by name, then the hub port by port (KNOB 2 scrolls).</p>
 <h2 id="your-own-breaks">Your own breaks</h2>

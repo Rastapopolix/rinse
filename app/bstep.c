@@ -79,7 +79,7 @@ static void bt_text(uint32_t i, char *b)
 }
 static int bt_key_note(uint32_t key)                    /* a white key's interval, kept (v): the first the root, then up the key's scale */
 {
-    int v = BT_ROOT + rinse_note(&RN, RN.root + (int)key, 1) - rinse_note(&RN, RN.root, 1) + 12 * bk_oct;
+    int v = BT_ROOT + rinse_note(&RN, rinse_bass_root(&RN) + (int)key, 1) - rinse_note(&RN, rinse_bass_root(&RN), 1) + 12 * bk_oct;
     return v < 1 ? 1 : v > BT_TOP ? BT_TOP : v;
 }
 static uint32_t bt_now(uint32_t *place)                 /* where the bass is, 16ths Q8 on since the phrase began; the nearest 16th's place */

@@ -41,6 +41,9 @@ typedef struct { uint8_t slice, rolls, rev, gap, bend, flip; } RnStep;   /* bend
 /* a step of the bass line: a degree of the minor scale from the harmony's root (RN_REST: none), slid into or struck */
 #define RN_REST 127
 typedef struct { int8_t deg; uint8_t slide; } RnNote;
+#define CHORDS 8u                       /* the pad's chords: five of the key's own notes, M11, then two of one shape on every root */
+#define PG_MAX 8u                       /* a progression's chords at most */
+enum { PG_READY = 12, PG_OWN };         /* kept by number: any more go after OWN */
 enum { LINE_KICK, LINE_LONG, LINE_RIFF, LINE_STEPS, LINE_N };
 /* your own line, as Soft Wax's BSTEP keeps it: 4 bars of 32nds, each place a note as an interval from the bass's root
  * (v - BT_ROOT semitones; 0 none), 1 .. 16 16ths long, with a feel */
@@ -95,7 +98,10 @@ typedef struct {
     volatile uint8_t bt_note[BT_MAX], bt_len[BT_MAX], bt_feel[BT_MAX];
     volatile uint8_t bt_skip, audition, aud_len, aud_feel;   /* a place just recorded (+ 1): not again this pass; a note to hear, v (0 none) */
     int32_t bt_at;                                      /* the place played last (-1: none) */
-    volatile uint8_t chord, ptone, swell, pduck;        /* the pad: 0 .. 4, then 0 .. 20 */
+    volatile uint8_t chord, ptone, swell, pduck;        /* the pad: 0 .. 7 (CHORDS), then 0 .. 20 */
+    volatile uint8_t prog, pgbar, pgbas;                /* the chord progression: 0 none, 1 .. the ready-made, PG_OWN yours; 1 << bars a chord; the bass: 0 goes with it, 1 stays on the key's root */
+    volatile uint8_t pg_own[PG_MAX];                    /* yours: a degree + 1 each, 0 the end */
+    uint32_t pg_at;                                     /* the chord it went to last (+ 1; 0: none), so a white key's holds until the next */
     volatile uint8_t preso, psound, pnotes, poct, pspread, pplay, prate, pgate, psweep, psbars;   /* its resonance, 0 .. 20; PS_*; notes - 1; octaves + 2; 0 .. 20; PP_*; how often it opens (PP_16) and how long; the sweep's reach, 0 .. 20, and 1 << bars */
     volatile int8_t psemi;                              /* the whole pad this many semitones off, out of the key too */
     volatile uint8_t pglid, pevol, pebar;               /* how slowly it slides there, 0 .. 20 (0 at once); EVOLVE 0 .. 20; its phrase, 4 << 0 .. 2 bars */
@@ -178,6 +184,10 @@ int rinse_step_note(const Rinse *r, uint32_t v);        /* a kept interval as th
 enum { EVM_HOME, EVM_INV_UP, EVM_INV_DN, EVM_SUS4, EVM_SUS2, EVM_NINE, EVM_SH_UP, EVM_SH_DN, EVM_FOURTH, EVM_FIFTH, EVM_STEP_DN, EVM_N };
 int rinse_pad_notes(const Rinse *r, uint32_t m, float *f, int *top);   /* the pad's chord with move m: its notes (0: no use here), and the degree it stands on */
 float rinse_glide_s(uint32_t k);                        /* GLIDE 0 .. 20 in seconds */
+uint32_t rinse_prog_len(const Rinse *r);                /* the progression's chords (0: none plays) */
+int rinse_prog(const Rinse *r, uint32_t i);             /* its ith's degree, -2 .. 4 (6 and 7 are under the root, as on the PAD keys) */
+int rinse_bass_root(const Rinse *r);                    /* the degree the bass stands on */
+int rinse_chord_notes(const Rinse *r, int root, uint32_t m, float *f, int *top);   /* rinse_pad_notes, on any degree */
 void rinse_chord(Rinse *r);                             /* the pad to the harmony's chord now */
 int rinse_note(const Rinse *r, int deg, int low);       /* a degree as a MIDI note: low 1 the bass's octave, 0 the pad's */
 void rinse_decode4(const uint8_t *ad, uint8_t *mu, uint32_t from, uint32_t to);   /* 4-bit blocks from .. to into mu-law */
