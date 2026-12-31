@@ -83,7 +83,7 @@ static void hexs(char *b, uint32_t v)                  /* v as 8 hex digits (the
     b[8] = 0;
 }
 
-static void scr_wake_now(void) {}                       /* the crash screen wakes a dimmed screen: no dimming yet */
+static void scr_wake_now(void);                         /* device.c: the crash screen wakes a dark one */
 
 /* the crash screen's line: where it happened (Tessera names its page) */
 static void crash_where(char *b, uint32_t audio, uint32_t stage, uint32_t page, uint32_t ms)
@@ -101,7 +101,25 @@ static void crash_where(char *b, uint32_t audio, uint32_t stage, uint32_t page, 
 #define SW_HOT RN_HOT
 
 extern uint8_t _resource_start[], _resource_end[];     /* the audio working arena (app.ld): the breaks */
+#define RN_FM1 1                                        /* (settings.c: the FM-1's own rows) */
 static void lights_glow(uint32_t on);
+/* ---- the screen off after a while, the battery: the family's device.c, the same file in every panel firmware. Its lights, knobs and clock are not used here ---- */
+static uint8_t rn_dark; static void rn_power(int l);
+#define DEV_DARK (RN_ARMED() ? 0u : rn_dark)              /* (never while REC is on: the touch that ends it must count) */
+static int RN_ARMED(void);
+#define DEV_LIGHTS 2
+#define DEV_POWER(l) rn_power(l)
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wunused-function"
+#define dev_t dev_touch_                               /* (sys/types.h has a dev_t too: the PC tests) */
+#include "device.c"
+#undef dev_t
+#pragma GCC diagnostic pop
+static uint8_t ui_shut;                                 /* the screen is dark or waking: nothing is drawn, and the panel says nothing; all the rest goes on */
+#define UI_BTNS (ui_shut ? 0u : fm1_in.buttons)
+#define UI_NOTES (ui_shut ? 0u : fm1_in.notes)
+#define UI_DARK() (ui_shut = (uint8_t)dev_frame())
+#define UI_SHOWN() dev_shown()
 #include "rinse_ui.c"
 
 /* ---- the platform's hooks: boot ---- */
@@ -119,8 +137,6 @@ static void app_usb_retried(uint32_t ms) { (void)ms; }
 #if MELODEE_USB_AUDIO
 static void app_usb_audio_switched(void) {}
 #endif
-static void app_battery(int32_t b) { (void)b; }
-static void app_power(uint8_t a, uint8_t c, uint8_t e) { (void)a; (void)c; (void)e; }
 static void app_master(uint32_t k10) { rn_master = k10; pn.master = (uint16_t)k10; }
 static uint32_t app_uboot_buttons(void) { return 3u; }          /* OCT- and OCT+ (their raw bits) */
 static void app_uboot_countdown(uint32_t left) { (void)left; }

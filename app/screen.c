@@ -817,6 +817,7 @@ static void ab_turn(uint32_t i, int32_t t)               /* ABOUT's KNOB 1, and 
     if (!i) ab_words = (uint8_t)(t > 0 ? ab_words + (ab_words < AB_MARK) : ab_words - (ab_words > 0u));
 }
 #include "help.c"
+#include "settings.c"
 #include "boot.c"
 static void draw_half(int32_t oy)
 {
@@ -837,6 +838,7 @@ static void draw_half(int32_t oy)
     if (!boot_done && !c_oy) { boot_t = fm1_ms - boot_ms; boot_done = boot_t >= BOOT_END; }   /* (both halves the same moment) */
     if (!boot_done && boot_t < BOOT_TURN) draw_boot(boot_t);
     else if (h_show() || sv_card()) draw_help();
+    else if (st_on) { c_ink = INK_BRK; c_dim = DIM_BRK; draw_settings(); }
 #if RN_STRIPS
     else if (rn_page == PG_ABOUT) draw_about(); else draw_page();   /* (CHOP and BSTEP too: strips) */
 #else

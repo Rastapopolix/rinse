@@ -227,6 +227,29 @@ enum { PINK_ = 0xD6FA, HOT_ = 0x9EF7, DIM_PINK_ = 0xCEA9 };    /* (as the canvas
     { static const uint8_t WANT[7] = {255, 63, 15, 3, 63, 15, 3}; int good = fm1_led_dim_mask[0] == 15, pg = (int)rn_page; for (int i = 1; i <= 7; i++) { int l = (2 + i) % 7, n = 0; fm1_in.buttons |= 1u << BTN_SAVE; run(40); press(BTN_LFO); fm1_in.buttons &= ~(1u << BTN_SAVE); run(40);
         for (uint32_t c = 0; c < sizeof fm1_led; c++) for (uint32_t r = 1; r < 5u; r++) n += fm1_led_dim[0][c] >> r & 1; good &= rn_lights == l && fm1_led_dim_mask[0] == WANT[l] && n == (l > 3 ? 41 : 14) && (int)rn_page == pg; if (l == 5) shot("lights"); }
       ok(good, "LIGHTS: SAVE + LFO, the buttons, then the keys too; the page stays"); }
+    /* the settings: HOME held; the list by SELECT, PRESETS or KNOB 1, a value by KNOB 2 or OCT+ */
+#define HOLD(b) do { fm1_in.buttons |= 1u << (b); fm1_in.pressed |= 1u << (b); run(600); fm1_in.buttons &= ~(1u << (b)); run(60); } while (0)
+    { const uint32_t look0 = rn_look, day0 = rn_day, lit0 = rn_lights; const int seed0 = (int)RN.seed, prog0 = kn[K_ROLLS]; int over, bad = 0, was; char w[H_LINES][H_WIDE + 1]; if (RN.play) press(BTN_PLAY);
+      page_to(PG_MIX); HOLD(BTN_HOME); ok(st_on && !st_row && rn_page == PG_MIX, "HOME held: the settings, the page as it was"); shot("settings");
+      turn(3, 1); ok(rn_look == (look0 + 1u) % LOOKS || rn_look == look0, "  KNOB 2: the colour"); rn_look = (uint8_t)look0; look_set(); press(1); ok(rn_look == (look0 + 1u) % LOOKS, "  OCT+: the next"); rn_look = (uint8_t)look0; look_set();
+      turn(0, 1); ok(st_row == ST_DAY, "  SELECT: the next row"); press(1); ok(rn_day != day0, "  day or night"); press(1); ok(rn_day == day0, "  and back");
+      turn(6, 1); ok(st_row == ST_LIGHTS, "  PRESETS: the next row"); turn(3, -9); ok(!rn_lights, "  LIGHTS: OFF, and stops"); turn(3, 9); ok(rn_lights == LIGHTS_N - 1u, "  to the last, and stops"); rn_lights = (uint8_t)lit0;
+      turn(2, 1); ok(st_row == ST_DARK && !rn_dark, "  KNOB 1: SCREEN OFF, NEVER"); turn(3, 1); ok(rn_dark == 1, "  5 MIN"); turn(1, 3); turn(4, 3); ok((int)RN.seed == seed0 && kn[K_ROLLS] == prog0, "  the other knobs turn nothing");
+      turn(2, 1); dev_batt = 570; run(1200); ok(st_row == ST_BATT && !strcmp(st_text(ST_BATT), "2 BARS"), "  BATTERY: 2 BARS"); press(1); shot("settings2");
+      was = RN.play; press(BTN_PLAY); ok(RN.play != was && st_on, "  PLAY plays, the list stays"); press(BTN_PLAY);
+      for (int r = 0; r < ST_ROWS; r++) { st_row = (uint8_t)r; for (int id = 0; id < H_OF_KEY; id++) { RnCard c = h_card((uint32_t)id); h_wrap(c.says, w, &over); bad += over || strlen(c.name) > H_WIDE; } bad += c_tw(ST_ROW[r].name) + c_tw(st_text((uint32_t)r)) + 8 > 120; }
+      ok(!bad, "  every card fits, and every row"); st_row = ST_DARK; fm1_in.buttons |= 2; fm1_in.pressed |= 2; run(500); shot("help_settings"); fm1_in.buttons = 0; run(60); ok(st_on && rn_dark == 1, "  OCT+ held: help, the value as it was");
+      press(0); ok(!st_on && rn_page == PG_MIX, "  OCT-: back to the page"); HOLD(BTN_HOME); ok(st_on, "  again"); HOLD(BTN_HOME); ok(!st_on, "  HOME held: out"); HOLD(BTN_HOME); press(BTN_HOME); ok(!st_on && rn_page == PG_MIX, "  HOME tapped: out, the page as it was");
+      HOLD(BTN_HOME); st_row = ST_ABOUT; press(1); ok(!st_on && rn_page == PG_ABOUT, "  ABOUT: there"); HOLD(BTN_HOME); press(BTN_FX); ok(!st_on && rn_page != PG_ABOUT, "  another page's button: there"); page_to(PG_MIX);
+      st_row = 0;
+      /* the screen off: dark after five minutes, the sound going on; a touch only wakes it */
+#define IDLE(min) for (int s = 0; s < (min) * 60; s++) { fm1_ms += 984; app_frame(fm1_ms); }
+      run(100); IDLE(4); ok(!ui_shut, "SCREEN OFF: four minutes, lit"); IDLE(2); ok(ui_shut, "  five: dark");
+      was = kn[K_ROLLS]; turn(3, 1); run(400); ok(!ui_shut && kn[K_ROLLS] == was, "  a turn wakes it, and turns nothing"); IDLE(6); ok(ui_shut, "  dark again");
+      was = RN.play; midi_enqueue(0xBu | 0xB0u << 8 | (20u + K_ROLLS) << 16 | 0u << 24, 2); run(60); ok(ui_shut && !kn[K_ROLLS], "  MIDI plays on in the dark"); kn[K_ROLLS] = (uint8_t)prog0;
+      press(BTN_PLAY); run(400); ok(!ui_shut && RN.play == was, "  PLAY wakes it, and does nothing else"); press(BTN_PLAY); ok(RN.play != was, "  the next press plays"); press(BTN_PLAY);
+      bt_arm = 1; for (int s = 0; s < 360; s++) { fm1_ms += 984; bt_arm = 1; app_frame(fm1_ms); } ok(!ui_shut, "  REC on: lit"); bt_arm = 0; turn(5, 0); rn_dark = 0;
+      run(300); press(1); run(400); dev_batt = 570; run(1100); dev_batt = 520; run(1100); ok(!rn_batt && !strcmp(st_text(ST_BATT), "LOW"), "BATTERY LOW"); shot("battery"); dev_batt = 0; run(1200); }
     ok(!writes, "nothing written to the flash");
     /* USB HOST on: its scan between the words and the code (Theo, 29 Dec: the port's state on every firmware) */
     { page_to(PG_CROW3); turn(0, 1); ok(rn_page == PG_ABOUT && ab_words == AB_WORDS, "SELECT: from CROW 3 to ABOUT"); turn(0, 1); ok(ab_words == AB_CODE, "  on: the code"); turn(0, 1); turn(0, 1); ok(ab_words == AB_MARK, "  the mark, and no further");

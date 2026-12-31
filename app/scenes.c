@@ -50,8 +50,8 @@ enum { SC_EMPTY, SC_OURS, SC_OTHERS };                  /* what the sector holds
 static const char *sc_whose = "ANOTHER";
 static const uint8_t SC_DEV[] = {K_WHEN, K_MO_CLOCK, K_MP_SLICE, K_MO_SCH, K_MO_MAP, K_MP_BASS, K_MP_BCH, K_MP_PAD, K_MP_PCH,
     K_CW_OUT1, K_CW_OUT2, K_CW_OUT3, K_CW_OUT4, K_CW_IN1, K_CW_IN2, K_CW_JF, K_CW_WS, K_CW_JFOCT, K_CW_WSOCT, K_MP_KIT, K_LN_MODE, K_LN_NOTE, K_LN_KCH, K_LN_SCH, K_LN_HCH};   /* FIXED: append only */
-enum { SC_DEVS = sizeof SC_DEV, SC_DEV_LEN = 32 };      /* (the look: the last three bytes) */
-_Static_assert(SC_DEVS + 3u <= SC_DEV_LEN, "the FM-1's own fit");
+enum { SC_DEVS = sizeof SC_DEV, SC_DEV_LEN = 32 };      /* (SCREEN OFF, then the look: the last four bytes) */
+_Static_assert(SC_DEVS + 4u <= SC_DEV_LEN, "the FM-1's own fit");
 static uint8_t *sc_slot(uint32_t i) { return sc_im + SC_0 + i * SC_ONE; }
 static int sc_has(uint32_t i) { return i < SC_N && sc_slot(i)[0] == 1u; }
 static uint32_t sc_r32(const uint8_t *p) { return (uint32_t)p[0] | (uint32_t)p[1] << 8 | (uint32_t)p[2] << 16 | (uint32_t)p[3] << 24; }
@@ -212,6 +212,7 @@ static void sc_dev(uint8_t *b)                          /* the FM-1's own, as ke
         if ((SC_DEV[i] == K_CW_IN1 || SC_DEV[i] == K_CW_IN2) && v > K_SOUNDS) v = 0x80u + v - K_SOUNDS;   /* (a move: its own number, however many knobs come before) */
         b[i] = (uint8_t)(v + 1u);
     }
+    b[SC_DEV_LEN - 4u] = (uint8_t)(rn_dark + 1u);       /* (SCREEN OFF: 0 in an image from before it; older builds pass it over) */
     b[SC_DEV_LEN - 3u] = (uint8_t)(rn_day + 1u); b[SC_DEV_LEN - 2u] = (uint8_t)(rn_look + 1u); b[SC_DEV_LEN - 1u] = (uint8_t)(rn_lights + 1u);
 }
 static uint32_t sc_print(uint32_t n)                    /* a break's fingerprint: its slices' loudness (the kinds kept belong to that break alone) */
@@ -272,6 +273,7 @@ static void sc_boot(void)                               /* after the settings' p
             if (v <= KN[k].max) kn[k] = (uint8_t)v;
         }
         { const uint8_t *l = sc_im + 20u + SC_DEV_LEN - 3u; if (l[0]) rn_day = l[0] > 1u; if (l[1] && l[1] - 1u < (uint32_t)LOOKS) rn_look = (uint8_t)(l[1] - 1u); if (l[2] && l[2] - 1u < (uint32_t)LIGHTS_N) rn_lights = (uint8_t)(l[2] - 1u); look_set(); }
+        { const uint8_t v = sc_im[20u + SC_DEV_LEN - 4u]; if (v && v <= DARK_N) rn_dark = (uint8_t)(v - 1u); }
         for (i = 0; i < BRK_ALL; i++) {
             const uint32_t n = i / BRK_SLICES, c = sc_im[58u + i / 4u] >> 2u * (i & 3u) & 3u;
             if (((uint32_t)sc_im[52u + 2u * n] | (uint32_t)sc_im[53u + 2u * n] << 8) == sc_print(n) && c < 3u) RN.cls[i] = (uint8_t)c;

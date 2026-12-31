@@ -70,6 +70,7 @@ code, kbd { font: 14px var(--body); color: var(--hot); border: 1px solid var(--l
 :root.day img[src$="/screen-evolve.png"] { content: url("img/screen-evolve-day.png"); }
 :root.day img[src$="/screen-faders.png"] { content: url("img/screen-faders-day.png"); }
 :root.day img[src$="/screen-help.png"] { content: url("img/screen-help-day.png"); }
+:root.day img[src$="/screen-settings.png"] { content: url("img/screen-settings-day.png"); }
 :root.day img[src$="/screen-lanes.png"] { content: url("img/screen-lanes-day.png"); }
 :root.day img[src$="/screen-macros.png"] { content: url("img/screen-macros-day.png"); }
 :root.day img[src$="/screen-midi.png"] { content: url("img/screen-midi-day.png"); }

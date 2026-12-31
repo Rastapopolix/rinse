@@ -1,0 +1,83 @@
+/* SPDX-License-Identifier: GPL-3.0-only
+ * Copyright (C) 2026 Theo Dainis */
+/* The settings, HOME held, as in Achuma, Carpincho and Strofa: what is set once and left alone. SELECT, PRESETS or KNOB 1 picks a row, KNOB 2 turns it, OCT+
+ * tapped takes its next value or goes in, OCT- goes back. Kept with the FM-1's own (scenes.c sc_dev), by themselves, once Rinse has its place in the flash.
+ * Andamento, which runs Rinse on its own panel, has no lights, battery or screen of the FM-1's to set (RN_FM1) */
+enum { ST_COLOR, ST_DAY,
+#if RN_FM1
+       ST_LIGHTS, ST_DARK, ST_BATT,
+#endif
+#if MELODEE_USB_HOST
+       ST_HOST,
+#endif
+       ST_MIDI, ST_FADERS, ST_ABOUT, ST_ROWS };
+static const RnCard ST_ROW[ST_ROWS] = {{"COLOUR", "THE INKS. ALSO SAVE + OCT+."}, {"DAY OR NIGHT", "DARK INK ON PAPER, OR LIGHT ON BLACK. ALSO SAVE + GLO."},
+#if RN_FM1
+    {"LIGHTS", "HOW BRIGHT THE BUTTONS ARE THAT ARE NOT LIT. +KEYS: THE KEYS GLOW TOO. ALSO SAVE + LFO."}, {"SCREEN OFF", "AFTER THIS LONG UNTOUCHED. A TOUCH BRINGS IT BACK. THE SOUND GOES ON."},
+    {"BATTERY", "OF THREE BARS. USB: IT IS NOT RUNNING ON IT."},
+#endif
+#if MELODEE_USB_HOST
+    {"USB HOST", "THE USB PORT RUNS YOUR GEAR: MIDI DEVICES, A CROW, A HUB. OFF AT EVERY POWER-ON. ALSO SAVE + SEQ."},
+#endif
+    {"MIDI + CROW", "WHERE EACH PART PLAYS, THE CLOCK, CROW. ALSO GLO."}, {"FADERS", "WHAT A 16N, OR ANYTHING THAT SENDS CCS, MOVES."}, {"ABOUT", "WHICH BUILD THIS IS, WHO MADE IT, AND THE MANUAL'S CODE."}};
+static const char *st_text(uint32_t r)
+{
+#if RN_FM1
+    static const char *const LIT[LIGHTS_N] = {"OFF", "LOW", "MID", "HIGH", "LOW+KEYS", "MID+KEYS", "HIGH+KEYS"}, *const DARK[DARK_N] = {"NEVER", "5 MIN", "15 MIN", "30 MIN", "60 MIN"}, *const BAT[5] = {"LOW", "1 BAR", "2 BARS", "3 BARS", "USB"};
+    if (r == ST_LIGHTS) return LIT[rn_lights % LIGHTS_N];
+    if (r == ST_DARK) return DARK[rn_dark % DARK_N];
+    if (r == ST_BATT) return rn_batt < 0 ? "-" : BAT[rn_batt % 5];
+#endif
+#if MELODEE_USB_HOST
+    if (r == ST_HOST) return uh.want ? "ON" : "OFF";
+#endif
+    return r == ST_COLOR ? LOOK_NAME[rn_day][rn_look] : r == ST_DAY ? rn_day ? "DAY" : "NIGHT" : ">";
+}
+static uint32_t st_step(uint32_t v, int32_t t, uint32_t n)       /* t clicks, stopping at the ends; 0: the next, and round */
+{
+    const int32_t to = (int32_t)v + t;
+    return !t ? (v + 1u) % n : to < 0 ? 0u : to >= (int32_t)n ? n - 1u : (uint32_t)to;
+}
+static void st_set(int32_t t)
+{
+    switch (st_row) {
+    case ST_COLOR: rn_look = (uint8_t)st_step(rn_look, t, LOOKS); look_set(); break;
+    case ST_DAY: rn_day = (uint8_t)st_step(rn_day, t, 2); look_set(); break;
+#if RN_FM1
+    case ST_LIGHTS: rn_lights = (uint8_t)st_step(rn_lights, t, LIGHTS_N); break;
+    case ST_DARK: rn_dark = (uint8_t)st_step(rn_dark, t, DARK_N); break;
+    case ST_BATT: break;
+#endif
+#if MELODEE_USB_HOST
+    case ST_HOST: uh.want = (uint8_t)st_step(uh.want != 0, t, 2); break;
+#endif
+    default: if (t >= 0) { page_to(st_row == ST_MIDI ? PG_MIDI : st_row == ST_FADERS ? PG_FADERS : PG_ABOUT); st_on = 0; } break;
+    }
+}
+static void st_move(int32_t t) { const int32_t r = (int32_t)st_row + t; st_row = (uint8_t)(r < 0 ? 0 : r >= (int32_t)ST_ROWS ? ST_ROWS - 1 : r); }
+static void draw_settings(void)
+{
+    uint32_t i;
+    const char *f = "HOLD OCT+ FOR HELP";
+    c_text(1, 1, "SETTINGS", 1, c_ink); c_box(0, 9, C_N, 1, c_ink);
+    for (i = 0; i < ST_ROWS; i++) {
+        const int32_t y = 13 + 11 * (int32_t)i;
+        const char *v = st_text(i);
+        if (i == st_row) c_box(0, y - 1, C_N, 9, c_ink);
+        c_text(2, y, ST_ROW[i].name, 1, i == st_row ? c_ground : c_ink); c_text(C_N - 2 - c_tw(v), y, v, 1, i == st_row ? c_ground : c_dim);
+    }
+    c_box(0, 109, C_N, 1, c_ink);
+#if MELODEE_USB_HOST
+    if (st_row == ST_HOST) f = "NOT KEPT"; else
+#endif
+    if (sc_there != SC_OURS && st_row < ST_MIDI) f = "KEEP A SCENE FIRST";   /* (nothing is written before the player keeps one) */
+    c_text(3, 112, f, 1, c_dim);
+}
+static RnCard st_card(uint32_t id)                               /* help, by h_card's numbers */
+{
+    if (!id || id == 4u) return ST_ROW[st_row];
+    if (id == 1u || id == 3u || id == 7u) return (RnCard){"WHICH SETTING", "UP AND DOWN THE LIST."};
+    if (id == H_OF_BTN) return (RnCard){"OCT-", "BACK TO THE PAGE."};
+    if (id == H_OF_BTN + 1u) return (RnCard){"OCT+", "TAPPED: THE NEXT VALUE, OR IN. HELD, THIS HELP."};
+    return (RnCard){"", "NOTHING IN THE SETTINGS."};
+}

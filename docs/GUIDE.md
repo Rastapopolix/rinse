@@ -34,6 +34,7 @@ installs Rinse with it ([Your own breaks](#your-own-breaks)).
 | **ALGORITHM** | Right: the next chop. Left: the one before. The same turn gives the same chop again |
 | **KNOB 1-4** | The page's four settings, top left to bottom right |
 | **HOME, SEL, EDIT, FX, SEQ, ARP, LFO, ENV, GLO** | Their pages, where you left them; pressed again, the next of theirs. HOME always opens CHOP |
+| **HOME**, held | The [settings](#home-held-the-settings) |
 | **REC** | On the BASS pages: record the white keys into the bass steps |
 | **SAVE** | Tapped: opens [SCENES](#edit-scenes), where SAVE + one of the first eight white keys keeps your sound. Held: what it does here. It blinks while a scene kept during PLAY waits for you to stop, when it is written |
 | **SAVE** + a white key | What that slice starts with: KICK, SNARE or HAT (the chopper swaps like for like). On SCENES: keeps a scene |
@@ -632,6 +633,30 @@ With USB HOST on (SAVE + SEQ) and a monome crow on the FM-1's USB, directly or o
 | CROW 3 | JF, W/ | Their octaves, -2 to +2 |
 
 All OFF at power-on, so crow's own script plays on until you set one.
+
+### HOME held: the settings
+
+What you set once and leave alone, in one list. HOME held again, HOME tapped, OCT- or any page's button leaves it. PLAY and the keys play on.
+
+<p align="center"><img src="img/screen-settings.png" width="240" alt="The settings: COLOUR, DAY OR NIGHT, LIGHTS, SCREEN OFF, BATTERY, USB HOST, MIDI + CROW, FADERS, ABOUT"></p>
+
+| Control | What it does |
+| --- | --- |
+| SELECT, PRESETS or KNOB 1 | Up and down the list |
+| KNOB 2 | The row's value |
+| OCT+ | Tapped: the next value, or into MIDI, FADERS or ABOUT. Held: help |
+| OCT- | Back to the page |
+
+| Row | What it is |
+| --- | --- |
+| COLOUR | The inks, as SAVE + OCT+ |
+| DAY OR NIGHT | As SAVE + GLO |
+| LIGHTS | The unlit buttons' glow, as SAVE + LFO |
+| SCREEN OFF | **NEVER**, or after **5**, **15**, **30** or **60 MIN** untouched. The sound, MIDI and crow go on. The first touch only brings the screen back. It stays on while REC is on |
+| BATTERY | **LOW**, **1** to **3 BARS**, or **USB**. BATTERY LOW comes up once when it is nearly empty |
+| USB HOST | As SAVE + SEQ. OFF at every power-on |
+
+COLOUR to SCREEN OFF are kept by themselves once you have a scene; until then the foot says KEEP A SCENE FIRST.
 
 ### GLO: ABOUT
 
