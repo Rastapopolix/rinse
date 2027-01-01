@@ -5,7 +5,7 @@
 import { SLOTS, keep, kept, makeBlock, readBlock, unmu, SLICES, SLICE, N, RATE, KINDS } from "../rinsebreak.js";
 import { analyse, findLoop, kindsAt } from "./loopfind.js";
 import { match } from "./loudness.js";
-import { sendBreak, installedAgain, withRinse } from "../sendbreak.js";
+import { sendBreak, installedAgain, keepBreak, forgetBreak, playing as onIt, withRinse, PROJECT } from "../sendbreak.js";
 
 const $ = (id) => document.getElementById(id);
 const say = (s) => { $("status").textContent = s; };
@@ -504,7 +504,7 @@ function places() {
     if (b) button("SEND", sending, () => sendTo(n));
     row.append(l, t, go); box.append(row);
   });
-  $("save").disabled = !block; $("undo").disabled = sending; leaving = false;
+  $("save").disabled = !block; $("undo").disabled = $("hold").disabled = sending; leaving = false;
 }
 /* to an FM-1 that runs Rinse, over USB, played at once (../sendbreak.js) */
 async function onFm1(job) {
@@ -517,9 +517,29 @@ const sendTo = (n) => onFm1(async (link) => {
   const b = kept(n), name = readBlock(b).name || "MY BREAK";
   let was = -1;
   await sendBreak(link, n, b, (p) => { const now = Math.floor(p * 100); if (now !== was) { was = now; say(`Sending ${name} to ${SLOTS[n]}: ${now} %`); } });
-  return `${name} is break ${SLOTS[n]} on the FM-1 now, until you switch it off.${n ? ` Not hearing it? Turn ${SLOTS[n]} up on Rinse's BREAKS page (SEL).` : ""}`;
+  return `${name} is break ${SLOTS[n]} on the FM-1 now, until you switch it off or press KEEP WHAT I SENT.${n ? ` Not hearing it? Turn ${SLOTS[n]} up on Rinse's BREAKS page (SEL).` : ""}`;
 });
-$("undo").addEventListener("click", () => onFm1(async (link) => { for (const n of [0, 1, 2]) await installedAgain(link, n); return "The FM-1 plays the breaks it was installed with again."; }));
+const list = (a) => a.map((n) => SLOTS[n]).join(" and ").replace(/ and (?=.* and )/g, ", ");
+$("hold").addEventListener("click", () => onFm1(async (link) => {
+  const now = await onIt(link), todo = [0, 1, 2].filter((n) => now[n].sent && !now[n].same), done = [];
+  if (!todo.length) return now.some((p) => p.same) ? `Kept already: ${list([0, 1, 2].filter((n) => now[n].same))}. SEND another to change one.` : "Nothing you sent is on the FM-1. SEND a break first.";
+  for (const n of todo) {
+    say(`Keeping ${now[n].name} as break ${SLOTS[n]}. Leave the FM-1 on...`);
+    try {
+      if (await keepBreak(link, n, (who) => confirm(who === 1
+        ? `Tessera or Melodee has saved something on this FM-1 where break ${SLOTS[n]} would be kept: in Tessera it is project ${PROJECT[n]}.\n\nKeeping the break erases it for good. If you want it, press Cancel and back it up first.\n\nErase it and keep the break?`
+        : `Another firmware's data, or what is left of it, is on this FM-1 where break ${SLOTS[n]} would be kept. It may be a Tessera project ${PROJECT[n]}.\n\nErase it and keep the break?`))) done.push(n);
+    } catch (e) { throw new Error(`${done.length ? `Kept ${list(done)}. ` : ""}${e.message}`); }
+  }
+  const not = todo.filter((n) => !done.includes(n));
+  return `${done.length ? `Kept on the FM-1: ${list(done)}. ` : ""}${not.length ? `Not kept: ${list(not)}. Nothing there was changed.` : ""}`.trim();
+}));
+$("undo").addEventListener("click", () => onFm1(async (link) => {
+  const now = await onIt(link), kept = [0, 1, 2].filter((n) => now[n].kept);
+  if (kept.length && !confirm(`Kept on this FM-1: ${list(kept)}. Take what was kept off it for good, and play the breaks it was installed with?`)) return "Nothing was changed.";
+  for (const n of [0, 1, 2]) if (now[n].kept) await forgetBreak(link, n); else if (now[n].sent) await installedAgain(link, n);
+  return "The FM-1 plays the breaks it was installed with again.";
+}));
 addEventListener("beforeunload", (e) => { if (sending) { e.preventDefault(); e.returnValue = ""; } });
 places(); addEventListener("pageshow", places);
 $("sim").addEventListener("click", () => {           // the break above, as A, whatever is in the places

@@ -62,10 +62,28 @@ export async function installedAgain(link, n) {      // the one the FM-1 was ins
   if (!r) throw err("old", OLD);
   return r[0] === 0;
 }
-export async function playing(link) {                // [{ sent, name }] for A, B and C
+export const PROJECT = ["D", "C", "B"];              // the Tessera project whose place a kept A, B or C takes (app/keep.c)
+const NOT = { 2: "The FM-1's memory refused the write, so it isn't kept. Try again; if it keeps failing, switch the FM-1 off and on.", 3: "The FM-1 has no memory to keep it in.",
+  5: "Rinse is playing. Press PLAY on the FM-1 to stop it, then try again." };
+/* what plays in place n, to stay there. over(who): may what is there go? who: 1 Tessera's or Melodee's, 2 another firmware's. -> false: it said no */
+export async function keepBreak(link, n, over) {
+  let r = await ask(link, 0x25, [n], 30000, 1);
+  if (r && r[0] === 4) { if (!over(r[1])) return false; r = await ask(link, 0x25, [n, 1], 30000, 1); }
+  if (!r) throw err("old", "Rinse didn't confirm. Switch the FM-1 off and on to see what it has. If it runs an older build, install the newest first.");
+  if (r[0] === 1) throw err("none", `No sent break is in ${SLOTS[n]} on the FM-1. SEND one first.`);
+  if (r[0] === 6) throw err("bits", `BITS has made break ${SLOTS[n]} 4-bit. Turn BITS to 8 on Rinse's SOUND page (FX), SEND it again, then keep it. You can turn BITS back after.`);
+  if (r[0]) throw err("keep", NOT[r[0]] || `The FM-1 answered ${r[0]}.`);
+  return true;
+}
+export async function forgetBreak(link, n) {         // the kept one off the FM-1, and the installed one plays
+  const r = await ask(link, 0x26, [n], 30000, 1);
+  if (!r) throw err("old", "Rinse didn't confirm. Switch the FM-1 off and on to see what it has.");
+  if (r[0] > 1) throw err("keep", NOT[r[0]] || `The FM-1 answered ${r[0]}.`);
+}
+export async function playing(link) {                // [{ sent, kept, same, name }] for A, B and C: same, it is the kept one that plays
   link.drain(); const r = await ask(link, 0x24);
   if (!r) throw err("old", OLD);
-  return [0, 1, 2].map((n) => ({ sent: r[n * 13] === 1, name: String.fromCharCode(...r.slice(n * 13 + 1, n * 13 + 13)).replace(/\0.*$/s, "") }));
+  return [0, 1, 2].map((n) => ({ sent: !!(r[n * 13] & 1), kept: !!(r[n * 13] & 2), same: !!(r[n * 13] & 4), name: String.fromCharCode(...r.slice(n * 13 + 1, n * 13 + 13)).replace(/\0.*$/s, "") }));
 }
 export async function withRinse(job, log = () => {}) {   // finds the FM-1 running Rinse, does the job with its link, and lets go of it
   if (!navigator.requestMIDIAccess) throw err("midi", "This browser has no Web MIDI. Use Chrome or Edge on a computer.");
