@@ -17,10 +17,11 @@ enum { SB_P = SB_C / 7u * 8u, SB_N = (BRK_N + SB_C - 1u) / SB_C };   /* a part a
 #define SB_Q 4u
 #define SB_WAIT 4000u                                   /* ms without a part: given up */
 typedef struct { uint8_t d[SB_C], c[3]; uint16_t i; } SbPart;
-static SbPart sb_q[SB_Q] __attribute__((section(".pool")));
+/* (all of this in .bss, never .pool: what .pool takes is taken from the breaks' arena, which has under 2 KB to spare) */
+static SbPart sb_q[SB_Q];
 static volatile uint32_t sb_w, sb_r;                    /* parts in (the USB interrupt), parts done (the main loop) */
-static uint8_t sb_head[BREAKS][BRK_HEAD] __attribute__((section(".pool"), aligned(4)));
-static uint8_t sb_new[BRK_HEAD + 4u] __attribute__((section(".pool"), aligned(4)));
+static uint8_t sb_head[BREAKS][BRK_HEAD] __attribute__((aligned(4)));
+static uint8_t sb_new[BRK_HEAD + 4u] __attribute__((aligned(4)));
 static uint8_t sb_got[(SB_N + 8u) / 8u];
 static uint8_t sb_hdr[5], sb_cmd;                       /* a message's first bytes, as they come */
 static uint16_t sb_at, sb_acc; static uint8_t sb_nb, sb_on;
