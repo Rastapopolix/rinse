@@ -51,16 +51,15 @@ static uint32_t kp_crc(uint32_t c, const uint8_t *p, uint32_t n)    /* zlib's, 4
     while (n--) { c ^= *p++; c = c >> 4 ^ T[c & 15u]; c = c >> 4 ^ T[c & 15u]; }
     return c;
 }
+static const RinseBreak *const volatile KP_IMAGE[BREAKS] = {&RINSE_BREAK, &RINSE_BREAK_B, &RINSE_BREAK_C};   /* (volatile: read from the image, never folded, as another break can be baked in) */
 static uint32_t kp_print(uint32_t n)                    /* the break this build has for n: its ring */
 {
-    const RinseBreak *b = n == 0u ? &RINSE_BREAK : n == 1u ? &RINSE_BREAK_B : &RINSE_BREAK_C;
-    __asm__ volatile("" : "+r"(b));
+    const RinseBreak *b = KP_IMAGE[n];
     return ~kp_crc(0xFFFFFFFFu, b->ring, sizeof b->ring);
 }
 static int kp_built(uint32_t n)                         /* and is it one of Rinse's own? */
 {
-    const RinseBreak *b = n == 0u ? &RINSE_BREAK : n == 1u ? &RINSE_BREAK_B : &RINSE_BREAK_C;
-    __asm__ volatile("" : "+r"(b));
+    const RinseBreak *b = KP_IMAGE[n];
     return !memcmp(b->name, "BUILT IN", 8);
 }
 static int kp_sound(uint32_t n, uint8_t *head, uint8_t *mu)  /* a whole one in the flash? head, mu: where it goes too (0: only looked at) */
