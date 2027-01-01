@@ -5,9 +5,10 @@
 #define FM1_TICKS_PER_US 24u
 #define SXQ 64u
 #define OFF 144u
-uint32_t sim_room = 0x40000u; static uint8_t nor[0x100000]; static int writes;
-int sim_erase(uint32_t o) { writes++; memset(nor + o, 0xFF, 4096); return 0; }
-int sim_prog(uint32_t o, const uint8_t *p, uint32_t n) { writes++; memcpy(nor + o, p, n); return 0; }
+uint32_t sim_room = 0x40000u; static uint8_t nor[0x100000]; static int writes, bad_at, bad_on, dead; static uint32_t lo = 0xFFFFFFFFu, hi;
+static void where(uint32_t o, uint32_t n) { writes++; if (o < lo) lo = o; if (o + n > hi) hi = o + n; if (!((o >= 0x93000u && o + n <= 0x9D000u) || (o >= 0xB4000u && o + n <= 0xD8000u) || (o >= 0xEA000u && o + n <= 0xF8000u))) bad_at++; }
+int sim_erase(uint32_t o) { where(o, 4096); if (dead) return 1; memset(nor + o, 0xFF, 4096); return 0; }
+int sim_prog(uint32_t o, const uint8_t *p, uint32_t n) { where(o, n); if (dead) return 1; for (uint32_t i = 0; i < n; i++) { if (~nor[o + i] & p[i]) bad_on++; nor[o + i] &= p[i]; } return 0; }
 int sim_read(uint32_t o, uint8_t *p, uint32_t n) { memcpy(p, nor + o, n); return 0; }
 static uint16_t scr[240 * 240];
 void sim_blit(uint32_t x, uint32_t y, uint32_t w, uint32_t h, const uint16_t *p) { for (uint32_t r = 0; r < h; r++) for (uint32_t c = 0; c < w; c++) scr[(y + r) * 240 + x + c] = p[r * w + c]; }
@@ -25,6 +26,34 @@ static int cmd(uint8_t c, int arg) { uint8_t m[7] = {0xF0, 0x7D, 'R', 'N', c, (u
 static int part(uint32_t i) { take(); msg(syx + at[i], at[i + 1] - at[i]); app_service(fm1_ms); take(); return rn == 8 && rx[4] == 0x31 ? rx[5] << 7 | rx[6] : -1; }
 static int same(uint32_t n, const uint8_t *mu) { return !memcmp(rn_ram + n * BRK_N, mu, BRK_N); }
 static uint32_t rd(const char *f, uint8_t *p, uint32_t n) { FILE *h = fopen(f, "rb"); if (!h) { printf("no %s\n", f); _Exit(2); } n = fread(p, 1, n, h); fclose(h); return n; }
+static int sent(uint32_t n) { if (cmd(0x20, n)) return 0; for (uint32_t i = 0; i < nm; i++) part(i); return cmd(0x22, -1) == 0; }
+static int keep2(uint8_t c, int n, int yes) { uint8_t m[8] = {0xF0, 0x7D, 'R', 'N', c, (uint8_t)n, 1, 0xF7}; if (!yes) m[6] = 0xF7; take(); msg(m, yes ? 8 : 7); app_service(fm1_ms); take(); for (int i = 0; !rn && i < 40; i++) { app_service(fm1_ms); take(); } return rn > 6 && rx[4] == c + 0x10 ? rx[5] : -1; }
+static uint8_t was[0x100000];
+static void kept_(void)
+{
+    power(); lo = 0xFFFFFFFFu; hi = 0; memset(nor, 0xFF, sizeof nor);
+    ok(keep2(0x25, 0, 0) == 1, "KEEP: nothing sent, nothing to keep"); ok(sent(0), "one sent"); writes = 0;
+    press(BTN_PLAY); run(100); ok(keep2(0x25, 0, 0) == 5 && !writes, "  while it plays: refused"); press(BTN_PLAY); run(300);
+    memcpy(nor + 0xD2000, "FELU", 4); ok(keep2(0x25, 0, 0) == 4 && rx[6] == 1 && !writes, "  a Tessera project there: asks, nothing written");
+    memset(nor + 0xD2000, 0xFF, 4); nor[0xF6123] = 7; ok(keep2(0x25, 0, 0) == 4 && rx[6] == 2 && !writes, "  another's: asks too");
+    memset(nor + 0xA0000, 0x5A, 0x14000); memset(nor + 0xF8000, 0x5A, 0x8000); memset(nor + 0x9D000, 0x5A, 0x3000); memset(nor + 0xD8000, 0x5A, 0x8000); memset(nor + 0xE5000, 0x5A, 0x5000); memcpy(was, nor, sizeof nor);
+    ok(keep2(0x25, 0, 1) == 0 && kp_has[0] && rn_kept[0] && !strcmp(rn_said, "KEPT A"), "  with a yes: KEPT A"); ok(same(0, brk + OFF), "  and it plays on as it was");
+    ok(!memcmp(was + 0xA0000, nor + 0xA0000, 0x32000) && !memcmp(was + 0x9D000, nor + 0x9D000, 0x3000) && !memcmp(was + 0xD8000, nor + 0xD8000, 0x1C000) && !memcmp(was + 0xF8000, nor + 0xF8000, 0x8000), "  the other projects, presets, settings and the key as they were");
+    { int b = 0; for (uint32_t i = 0; i < 20; i++) for (uint32_t k = 0; k < 80; k++) b += nor[kp_at(0, i) + 3840 + k] != 0xFF; ok(!b, "  where the update loader looks, all erased"); }
+    power(); ok(rn_sent[0] && rn_kept[0] && same(0, brk + OFF) && !strcmp(rinse_break(0)->name, "SENT ONE") && !memcmp(RN.cls, brk + 32, 16) && !rn_sent[1], "power off and on: it is there"); (void)cmd(0x24, -1); ok(rx[5] == 7 && rx[18] == 0, "  and says it is kept");
+    kn[K_BITS] = 1; run(2000); ok(!same(0, brk + OFF), "BITS 4"); kn[K_BITS] = 0; run(2000); ok(same(0, brk + OFF), "  BITS 8: a kept one is 8-bit again"); kn[K_BITS] = 1; run(100); kn[K_BITS] = 0; run(2000); ok(same(0, brk + OFF), "  turned back halfway too");
+    ok(sent(1) && sent(2) && keep2(0x25, 1, 0) == 0 && keep2(0x25, 2, 0) == 0, "B and C kept: free places, no question"); power(); ok(rn_kept[0] && rn_kept[1] && rn_kept[2] && same(1, brk + OFF) && same(2, brk + OFF), "  all three there at power-on"); { int w = writes; ok(keep2(0x25, 1, 0) == 0 && writes == w, "  kept already: not written again"); }
+    nor[0xC9000] ^= 1; nor[0xC9000] &= 0xFE; power(); ok(!rn_sent[1] && same(1, RINSE_BREAK_B.mu) && rn_kept[2], "Tessera saved over B's: the installed B plays, C stays");
+    { RinseBreak *b = (RinseBreak *)&RINSE_BREAK_C; mprotect((void *)((uintptr_t)b & ~4095ul), sizeof *b + 8192, 7); char nm_[12]; memcpy(nm_, b->name, 12); uint8_t r = b->ring[3]; b->ring[3] ^= 9; power(); ok(rn_kept[2], "an update of Rinse, another built-in C: the kept one stays"); memcpy(b->name, "MINE", 5); power(); ok(!rn_sent[2] && kp_has[2] && !strcmp(rinse_break(2)->name, "MINE"), "a break of yours installed after it: that one plays"); memcpy(b->name, nm_, 12); b->ring[3] = r; power(); ok(rn_kept[2], "  as before"); }
+    ok(cmd(0x23, 2) == 0 && same(2, RINSE_BREAK_C.mu) && kp_has[2], "the installed C for now"); power(); ok(rn_kept[2], "  the kept one again at power-on");
+    ok(keep2(0x26, 2, 0) == 0 && !rn_sent[2] && !kp_has[2] && same(2, RINSE_BREAK_C.mu), "taken off: the installed C"); { int b = 0; for (uint32_t i = 0xB4000; i < 0xC8000; i++) b += nor[i] != 0xFF; ok(!b, "  its place left empty"); } ok(keep2(0x26, 2, 0) == 1, "  once"); power(); ok(!rn_sent[2], "  for good");
+    /* cut off at every sector: never half a break */
+    { int b = 0; for (int cut = 0; cut < 21; cut++) { sent(2); uint8_t m[7] = {0xF0, 0x7D, 'R', 'N', 0x25, 2, 0xF7}; memset(nor + 0xB4000, 0xFF, 0x14000); msg(m, 7); for (int k = 0; k <= cut; k++) app_service(fm1_ms); kp_on = 0; power(); b += rn_sent[2] != 0 || !same(2, RINSE_BREAK_C.mu); } ok(!b, "a power cut at any sector: the installed one plays"); }
+    memset(nor + 0xB4000, 0xFF, 0x14000); power(); sent(2); dead = 1; ok(keep2(0x25, 2, 0) == 2 && !rn_kept[2] && same(2, brk + OFF), "the flash refuses: it says so, and the sent one plays on"); dead = 0; ok(keep2(0x25, 2, 0) == 0, "  again: kept");
+    { uint8_t m[7] = {0xF0, 0x7D, 'R', 'N', 0x26, 2, 0xF7}; msg(m, 7); app_service(fm1_ms); app_service(fm1_ms); RN.play = 1; take(); app_service(fm1_ms); take(); ok(rx[4] == 0x36 && rx[5] == 5 && !rn_kept[2] && same(2, brk + OFF), "PLAY while it is taken off: it stops there, still playing it"); RN.play = 0; power(); ok(!rn_sent[2], "  gone at power-on"); }
+    kn[K_BITS] = 1; sent(2); run(2000); ok(keep2(0x25, 2, 0) == 6, "4-bit already: send it again"); kn[K_BITS] = 0;
+    ok(!bad_at, "nothing written outside the three places"); ok(!bad_on, "nothing written over what wasn't erased");
+}
 int main(void)
 {
     static const uint32_t IO[][2] = {{0x10000u, 0x60000u}, {0x1C00000u, 0x80000u}, {0x1EE0000u, 0x10000u}};
@@ -55,5 +84,6 @@ int main(void)
     cmd(0x20, 0); part(1); cmd(0x20, 1); ok(same(0, RINSE_BREAK.mu) && rn_busy == 2, "another begun: the first is dropped"); cmd(0x23, 1); ok(!rn_busy && same(1, RINSE_BREAK_B.mu), "  and left");
     { const uint8_t ask[6] = {0xF0, 0x7D, 'R', 'N', 1, 0xF7}; take(); msg(ask, 6); app_service(fm1_ms); take(); ok(rn > 6 && rx[4] == 0x10, "the backup answers as before"); }
     run(2000); ok(!writes, "nothing written to the flash"); power(); ok(!rn_sent[2] && same(2, RINSE_BREAK_C.mu), "power off and on: the installed ones");
+    kept_();
     printf("send_test: %d checks, %d failed\n", checks, fails); return fails != 0;
 }

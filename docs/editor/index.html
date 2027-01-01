@@ -119,18 +119,22 @@ the FM-1 or install Rinse with it. It all happens in this browser: nothing is up
 <section aria-labelledby="put">
   <h2 id="put"><span class="no">04</span>PUT IT ON THE FM-1</h2>
   <p>Rinse holds three breaks, A, B and C, and mixes them. PUT IT HERE puts the break above in that place; any place you
-  leave keeps the one made for Rinse. Then there are two ways onto the FM-1:</p>
+  leave keeps the one made for Rinse. Then there are three ways onto the FM-1:</p>
   <p><b class="px">SEND</b> plays that row's break on the FM-1 at once, over USB, without an install. Rinse can go on playing. It
   lasts until you switch the FM-1 off.<br>
+  <b class="px">KEEP WHAT I SENT</b> keeps it on the FM-1 after that, and through updates of Rinse.<br>
   <b class="px">GO TO INSTALL</b> installs Rinse with all three, to stay.</p>
   <div class="places" id="places"></div>
   <div class="row">
     <button class="btn go" id="inst">GO TO INSTALL</button>
     <button class="btn" id="save" disabled>SAVE A COPY</button>
+    <button class="btn" id="hold">KEEP WHAT I SENT</button>
     <button class="btn" id="undo">INSTALLED ONES BACK</button>
   </div>
   <p class="note">SAVE A COPY downloads the break above as a <code>.rinse</code> file, to use again another day. It doesn't put
-  it in a place. INSTALLED ONES BACK takes what you sent off the FM-1: it plays the three it was installed with.</p>
+  it in a place. INSTALLED ONES BACK takes what you sent or kept off the FM-1: it plays the three it was installed with.</p>
+  <p class="note">If you use Tessera on this FM-1 too: a kept break goes where Tessera saves a project, A in project D's place, B in
+  C's and C in B's. Project A is never touched. This page asks before anything there is replaced. Back up your Tessera projects first.</p>
 </section>
 <div class="status" id="status" role="status" aria-live="polite"></div>
 <footer>Rinse is by <a href="https://rastapopolix.github.io/about.html">Theo Dainis</a>, made with Claude. GPL-3.0. The slices are made here as the firmware's own tools make the built-in break: 16 slices of

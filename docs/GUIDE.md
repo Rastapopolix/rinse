@@ -201,7 +201,7 @@ scene. Scenes play whatever breaks are installed as A, B and C.
 
 **Back them up.** The FM-1 keeps one copy, and a power cut while it saves can lose them all. The
 [install page](https://rastapopolix.github.io/rinse/install/#backup)'s BACK UP puts the scenes, the song and your settings in a `.syx` file, and RESTORE
-puts it back. Stop PLAY first. Your own breaks aren't in it: they are part of the install.
+puts it back. Stop PLAY first. Your own breaks aren't in it: keep their `.rinse` files.
 
 **Before you install another firmware.** Achuma, Carpincho, Insular, Reel, Rinse and Strofa save in the same place on
 the FM-1, so a SAVE in one replaces what another kept there. Before it installs, each one's [install
@@ -739,7 +739,7 @@ the devices by name, then the hub port by port (KNOB 2 scrolls).
 ## Your own breaks
 
 The [break editor](https://rastapopolix.github.io/rinse/editor/) cuts a break of your own in the browser and puts it in
-the place of A, B or C: sent to the FM-1 and played at once, or installed with Rinse, to stay. Nothing is uploaded anywhere: the file stays on your computer.
+the place of A, B or C: sent to the FM-1 and played at once, kept there if you like, or installed with Rinse. Nothing is uploaded anywhere: the file stays on your computer.
 
 1. **Open a recording**: WAV, AIFF, MP3, FLAC, whatever your browser plays. Mono or stereo, any rate.
 2. **Mark the loop**: the editor finds two bars in the recording, however long it is. If it has the tempo wrong, type
@@ -768,12 +768,33 @@ SEND is for trying breaks: change something in the editor, PUT IT HERE, SEND, an
 - **Rinse can go on playing.** The slices change as they arrive. The FM-1 shows how far it is, then **NEW A**, **NEW B** or
   **NEW C**.
 - **Turn it up:** if you don't hear B or C, turn up its knob on [BREAKS](#sel-breaks).
-- **It lasts until you switch the FM-1 off.** Then the break you installed is back. To keep one, install it. INSTALLED ONES
-  BACK in the editor brings all three back without switching off.
+- **It lasts until you switch the FM-1 off.** Then the break you installed is back, unless you [keep it](#keeping-a-sent-break).
+  INSTALLED ONES BACK in the editor brings all three back without switching off.
 - **If the cable comes out halfway,** Rinse says LOST after a few seconds and plays the installed one again.
 - **BITS at 4** makes a sent break 4-bit, and it stays so: the FM-1 has no room for both. For 8-bit again, turn BITS back and
-  press SEND once more.
+  press SEND once more. A kept one goes back to 8-bit by itself.
 - **USB HOST has to be off** (SAVE + SEQ), and no other app or page can be using the FM-1's MIDI port.
+
+### Keeping a sent break
+
+KEEP WHAT I SENT, in the editor, keeps the breaks you sent on the FM-1. They are there at power-on, and they stay when you
+update Rinse. Stop PLAY first. Each takes a few seconds: leave the FM-1 on and the cable in.
+
+**If you also use Tessera on this FM-1, back up its projects first.** A kept break goes where Tessera saves a project:
+
+| Kept break | Takes the place of |
+| --- | --- |
+| A | Tessera's project D |
+| B | Tessera's project C |
+| C | Tessera's project B |
+
+- Tessera's project A is never touched, and your Rinse scenes aren't either.
+- The editor asks before it replaces anything saved there. What it replaces is gone for good.
+- It works the other way too: saving that project in Tessera, Tessera MIDI or Melodee can replace the kept break. Rinse then plays the
+  installed one.
+- A break of yours that you install afterwards, in the same place, plays instead of the kept one.
+- INSTALLED ONES BACK takes the kept ones off the FM-1.
+- Switched off halfway through keeping? That break isn't kept, and the installed one plays. Send it again.
 
 Use recordings you're allowed to use: your own, or ones whose licence lets you.
 
