@@ -65,6 +65,31 @@ void rinse_decode4(const uint8_t *ad, uint8_t *mu, uint32_t from, uint32_t to)
     }
 }
 
+/* a block of a break that is here as 8-bit alone (sent over USB: app/send.c), through the same 4 bits and back, where it
+ * is. idx: the step's place, kept from block to block (0 before the first), as the encoders do (tools/make_break.py) */
+void rinse_crush4(uint8_t *mu, uint32_t b, int32_t *idx)
+{
+    uint32_t i;
+    int32_t pred = 0, x = *idx < 0 ? 0 : *idx > 88 ? 88 : *idx;
+    for (i = 0; i < 504u && b * 504u + i < BRK_N; i++) {
+        uint8_t *p = mu + b * 504u + i;
+        const uint32_t u = ~*p & 255u;
+        const int32_t m = (int32_t)(((u & 15u) << 3) + 0x84u << (u >> 4 & 7u)) - 0x84, s = u & 0x80u ? -m : m, st = RN_STEP[x];
+        int32_t d, q = st >> 3;
+        uint32_t n = 0;
+        if (!i) pred = s;
+        d = s - pred; if (d < 0) { n = 8u; d = -d; }
+        if (d >= st) { n |= 4u; d -= st; q += st; }
+        if (d >= st >> 1) { n |= 2u; d -= st >> 1; q += st >> 1; }
+        if (d >= st >> 2) { n |= 1u; q += st >> 2; }
+        pred += n & 8u ? -q : q;
+        pred = pred > 32767 ? 32767 : pred < -32768 ? -32768 : pred;
+        x += RN_IDX[n & 7u]; x = x < 0 ? 0 : x > 88 ? 88 : x;
+        *p = rn_to_mu(pred);
+    }
+    *idx = x;
+}
+
 /* ---- the chopper: every choice is drawn from the seed and the step, so CHOP turned up adds edits to the ones there
  * and turned back takes them away again, and a locked chop stays the same one ---- */
 static uint32_t rn_draw(uint32_t seed, uint32_t step, uint32_t what)   /* 0 .. 255 */
