@@ -121,6 +121,7 @@ static uint8_t ui_shut;                                 /* the screen is dark or
 #define UI_NOTES (ui_shut ? 0u : fm1_in.notes)
 #define UI_DARK() (ui_shut = (uint8_t)dev_frame())
 #define UI_SHOWN() dev_shown()
+#define RN_KEEP 1                                       /* breaks kept in the flash (keep.c) */
 #include "rinse_ui.c"
 
 /* ---- the platform's hooks: boot ---- */
@@ -220,6 +221,7 @@ static int bk_put(const uint8_t *im) { memcpy(sc_im, im, SC_LEN); return sc_put(
 #include "backup.c"
 #include "ota.c"
 #include "ota_hw.c"
+#include "keep.c"
 #include "send.c"                                       /* (after ota.c: its CRC-16) */
 
 static void app_boot_storage(void)                      /* as Tessera: writes only on the 1 MiB parts the FM-1 ships with */
