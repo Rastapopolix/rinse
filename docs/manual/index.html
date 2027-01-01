@@ -91,6 +91,7 @@ img.pix { display: block; width: 480px; max-width: 100%; height: auto; margin: 2
 <tr><td><b>REC</b></td><td>On the BASS pages: record the white keys into the bass steps</td></tr>
 <tr><td><b>SAVE</b></td><td>Tapped: opens <a href="#edit-scenes">SCENES</a>, where SAVE + one of the first eight white keys keeps your sound. Held: what it does here. It blinks while a scene kept during PLAY waits for you to stop, when it is written</td></tr>
 <tr><td><b>SAVE</b> + a white key</td><td>What that slice starts with: KICK, SNARE or HAT (the chopper swaps like for like). On SCENES: keeps a scene</td></tr>
+<tr><td><b>SAVE + PLAY</b>, held while it plays</td><td><a href="#rewind">REWIND</a></td></tr>
 <tr><td><b>SAVE + SEQ</b></td><td>USB HOST on or off</td></tr>
 <tr><td><b>SAVE + GLO</b></td><td>NIGHT or DAY: black, or dark inks on paper for a bright room</td></tr>
 <tr><td><b>SAVE + LFO</b></td><td>LIGHTS: how bright the buttons are that aren't lit. OFF, LOW, MID, HIGH, then the same with the keys glowing too. Kept once you have a scene</td></tr>
@@ -117,6 +118,10 @@ img.pix { display: block; width: 480px; max-width: 100%; height: auto; margin: 2
 <tr><td>9</td><td>MONO</td><td><b>HALF</b></td><td>Held: halftime, the slices twice as long</td></tr>
 <tr><td>10</td><td>POLY</td><td><b>BRK</b></td><td>The break muted, or back</td></tr>
 <tr><td>11</td><td>(none)</td><td><b>BASS</b></td><td>The bass muted, or back</td></tr></table></div>
+<h3 id="rewind">Rewind</h3>
+<p>The pull-up: the crowd wants that drop again. While Rinse plays, hold <b>SAVE</b> and press <b>PLAY</b>, and keep PLAY down.</p>
+<ul><li><b>The record spins back</b>, faster and higher the longer you hold. The bass, the pad and the drums are out. You hear it even where the break is at 0 or muted.</li><li><b>Let go</b>: a beat of silence, then the scene starts again from its first step, with the chop it came in with. In a <a href="#edit-again-song">song</a> it is the same row again.</li><li><b>Press another scene's key</b> on SCENES or PERFORM while it spins, and that one drops instead.</li><li><b>MIDI</b>: with CLK on, Rinse sends Stop as it spins and Start on the drop, so what follows it goes back with it. If Rinse follows a clock, it drops on the top of one of that clock's bars, at least a beat after you let go.</li></ul>
+<p>A quick tap still spins for a moment. REC on the BASS pages goes off.</p>
 <h2 id="the-pages">The pages</h2>
 <p class="shot"><img class="pix" src="../img/screen-mix.png" alt="The MIX page: BRK, BASS, PAD and DRUM with the break's slices under them"></p>
 <p>Every page but CHOP and BSTEP shows its four settings in a row, with the break's sixteen slices under them as bars (the one sounding lit) and the bass line under those (on the DRUMS pages, the drums).</p>
@@ -203,6 +208,16 @@ img.pix { display: block; width: 480px; max-width: 100%; height: auto; margin: 2
 <p><b>A turn</b> is cut from the break's own slices. It comes from the chop's seed and the bar, so it changes along the tune, and with EDIT on LOCK it is the same each time round. The slices on the page show it as it plays.</p>
 <p><b>A build</b> repeats the hit in quarters, then 8ths, then 16ths, louder and a little higher as it goes, while the chop and the bass thin out under it. The last hit goes into the echo. If DRUMS is up, its kick or snare plays along. You hear it even where the break is at 0 or muted, as loud as the scene to come has it.</p>
 <p>It comes only before a scene that is <b>fuller</b> than the one playing: more break, bass and drums. Going into a quieter one you get a turn. Rinse has to know what is coming: in a <a href="#edit-again-song">song</a> it always does; by hand, press the scene's key early enough, with WHEN on 4 or 8 bars.</p>
+<h3 id="edit-again-radio">EDIT again: RADIO</h3>
+<p class="shot"><img class="pix" src="../img/screen-radio.png" alt="The RADIO page: AIR on, LONG 8, STAT and DRFT, over a mast on a roof, ON AIR, the scene playing and the next"></p>
+<p>Rinse by itself, a pirate station heard from a few streets away. It goes from scene to scene, for as long as you leave it.</p>
+<div class="tbl"><table>
+<tr><th>Knob</th><th>Setting</th><th>What it does</th></tr>
+<tr><td>1</td><td>AIR</td><td><b>ON</b>: it plays. It needs two scenes kept, or it says KEEP TWO. <b>OFF</b>: the scene playing plays on</td></tr>
+<tr><td>2</td><td>LONG</td><td>How many bars it stays with a scene: 8, 16, 32 or 64</td></tr>
+<tr><td>3</td><td>STAT</td><td>The hiss, and how deep the music sinks into it when the signal slips. 0: a clean signal</td></tr>
+<tr><td>4</td><td>DRFT</td><td>How far the pitch of it all sways, up to about 20 cents. 0: steady</td></tr></table></div>
+<ul><li><b>The next scene</b> is any you have kept but the one playing, on the bar, with its build or fills if it has them. The chop changes now and then, even with EDIT on LOCK.</li><li><b>About one scene in six</b> gets a <a href="#rewind">rewind</a>.</li><li><b>To take it back</b>, press a scene's key, or turn PRESETS: that scene comes in and the RADIO is off.</li><li>It changes none of your scenes and writes nothing. The SONG rests while it is on. It is off at every power-on.</li><li>Over MIDI and to crow go the notes alone: the hiss and the drift are the FM-1's sound only.</li></ul>
 <h3 id="fx-sound">FX: SOUND</h3>
 <div class="tbl"><table>
 <tr><th>Knob</th><th>Setting</th><th>What it does</th></tr>

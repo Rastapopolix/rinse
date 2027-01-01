@@ -656,6 +656,32 @@ static void draw_groove(void)                           /* GROOVE: a bar's 16ths
         }
     }
 }
+static void draw_radio(void)                            /* the RADIO: its mast on a roof, the waves going out, fewer as the signal slips; the scene on air, the one to come and how far off */
+{
+    const uint32_t len = rd_len(), at = RN.bars ? RN.bars - 1u : 0u;
+    const int air = rd_on() && RN.play;
+    char b[16];
+    int32_t i, k;
+    for (i = 0; i < 22; i++) { c_px(24 - i / 4, 66 + i, c_ink); c_px(24 + i / 4, 66 + i, c_ink); if (i % 5 == 4) c_box(24 - i / 4, 66 + i, 2 * (i / 4) + 1, 1, c_dim); }
+    c_box(6, 88, 37, 1, c_ink); c_box(10, 89, 29, 16, c_dim);
+    for (i = 0; i < 6; i++) c_box(13 + 9 * (i % 3), 91 + 7 * (i / 3), 4, 4, c_ground);
+    if (air) {
+        const int32_t n = 3 - (int32_t)(RN.rd_loss * 3.0f + 0.4f);
+        for (k = 0; k < 3; k++) for (i = -(3 + k); i <= 3 + k; i++) {
+            const int32_t out = 6 + 5 * k - (i < 0 ? -i : i) / 2;
+            const uint16_t c = k >= n ? c_ground : (fm1_ms >> 8) % 3u == (uint32_t)k ? C_HOT : c_ink;
+            c_px(24 - out, 65 + i, c); c_px(24 + out, 65 + i, c);
+        }
+        c_box(23, 64, 3, 3, C_HOT);
+    } else c_box(23, 64, 3, 3, c_dim);
+    c_text(52, 55, air ? "ON AIR" : "OFF AIR", 1, air ? C_HOT : c_dim);
+    if (!rd_on()) { if (rd_count() < 2u) { c_text(52, 70, "KEEP TWO", 1, c_dim); c_text(52, 80, "SCENES", 1, c_dim); } return; }
+    str_cpy(b, "SCENE ", 8); if (sc_now) num(b + 6, sc_now); else str_cpy(b + 6, "-", 2);
+    c_text(52, 70, b, 1, c_ink);
+    str_cpy(b, "NEXT ", 8); if (rd_next) num(b + 5, rd_next); else str_cpy(b + 5, "-", 2);
+    c_text(52, 80, b, 1, c_dim);
+    c_frame(52, 93, 64, 6, c_dim); c_box(54, 95, (int32_t)(60u * (at < len ? at : len) / len), 2, c_ink);
+}
 static void c_knobs(void)                               /* the row of four: rows 12 .. 46 */
 {
     char v[4][16];
@@ -729,7 +755,7 @@ static void draw_page(void)
     if (rn_page == PG_CHOP) { strip_chop(); if (c_oy) c_foot(); return; }
     if (rn_page == PG_BSTEP) { draw_steps(); if (c_oy) c_foot(); return; }
 #endif
-    if (rn_page == PG_SCENE) draw_scenes(); else if (rn_page == PG_SONG) draw_song(); else if (rn_page == PG_CHORDS) draw_chords(); else if (rn_page == PG_GROOVE) draw_groove(); else if (rn_page == PG_PERF) draw_perf(); else if (rn_page == PG_MACRO || rn_page == PG_MMAP) draw_macros(); else if (rn_page == PG_FADERS) draw_faders(); else draw_score();
+    if (rn_page == PG_SCENE) draw_scenes(); else if (rn_page == PG_SONG) draw_song(); else if (rn_page == PG_CHORDS) draw_chords(); else if (rn_page == PG_GROOVE) draw_groove(); else if (rn_page == PG_PERF) draw_perf(); else if (rn_page == PG_MACRO || rn_page == PG_MMAP) draw_macros(); else if (rn_page == PG_RADIO) draw_radio(); else if (rn_page == PG_FADERS) draw_faders(); else draw_score();
     if (rn_page == PG_PAD5 && RN.pad.keep > 0) {        /* over the pad's own row: its chord, and whether it is home */
         char b[20]; pad_name(b); str_cpy(b + str_len(b), RN.ev ? " MOVED" : " HOME", 7);
         c_box(60 - c_tw(b) / 2 - 2, 98, c_tw(b) + 4, 10, c_ground); c_text(60 - c_tw(b) / 2, 99, b, 1, INK_PAD);

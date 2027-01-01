@@ -539,6 +539,7 @@ static RN_HOT void rn_bar(Rinse *r)                     /* a bar's top: DROP end
 {
     if (!r->h_drop) r->dropped = 0;
     if (r->every < 4u && r->bars && !(r->bars & ((1u << r->every) - 1u))) { r->seed = r->seed * 1664525u + 1013904223u; rinse_plan(r); }
+    if (!r->bars) { r->rw_seed = r->seed; r->rw_seed_on = 1; }           /* (what a REWIND goes back to) */
     const uint32_t pn = rinse_prog_len(r);
     if (pn) {                                           /* PROG: every CBAR bars its next chord, from the first as a scene comes in or PLAY starts; MOVE rests */
         const uint32_t n = r->bars >> (r->pgbar & 3u), i = n % pn, at = 1u + (n << 8 | i << 4 | r->prog);
@@ -601,9 +602,11 @@ static RN_HOT void rn_next(Rinse *r)                    /* the next step; after 
     for (n = rn_pulses(r); r->play && p >= n && r->step % 8u != 7u; p -= n) rn_step_on(r);
     r->pulse = p < n ? p : 0u; r->q8 = r->pulse * (rn_len(r) / n);
 }
+#include "rewind.c"
 RN_HOT void rinse_pulse(Rinse *r)
 {
     if (!r->play) return;
+    if (r->rw) { if (rw_pulse(r)) { r->pulse = 0; r->q8 = 0; rn_next(r); } return; }
     if (++r->pulse >= rn_pulses(r)) { r->pulse = 0; r->q8 = 0; rn_next(r); }
 }
 
@@ -616,8 +619,10 @@ static RN_HOT void rn_clock(Rinse *r)
         r->shut_was = (uint8_t)s;
         if (now) for (i = 0; i < RN_VOICES; i++) if (r->v[i].on && !r->v[i].key && now >> (uint32_t)r->v[i].slice / BRK_SLICES & 1u) r->v[i].denv = FADE_OUT;
     }
-    if (r->restart) { r->restart = 0; r->bt_at = -1; r->bt_skip = 0; r->bars = r->go_bars; r->go_bars = 0; r->step = r->bars % 2u ? 7u : RN_STEPS - 1u; r->q8 = len; r->dropped = 0; r->pulse = 23u; if (r->sync) r->q8 = 0; }
-    if (r->play) {
+    if (r->restart) { r->restart = 0; if (r->rw) { r->rw = RW_NO; r->hush = 0; rn_fade(r, RW_KEY); } r->rw_seed_on = 0; r->bt_at = -1; r->bt_skip = 0; r->bars = r->go_bars; r->go_bars = 0; r->step = r->bars % 2u ? 7u : RN_STEPS - 1u; r->q8 = len; r->dropped = 0; r->pulse = 23u; if (r->sync) r->q8 = 0; }
+    if (r->play ? !r->rw && (r->h_rew || r->rd_rew) && r->bars : r->rw != RW_NO) { if (r->play) rw_begin(r); else { r->rw = RW_NO; r->hush = 0; rn_fade(r, RW_KEY); r->hits = 1; } }   /* (stopped in it: as any stop) */
+    if (r->play && r->rw) rw_clock(r);
+    else if (r->play) {
         r->q8 += RN_BLOCK * 256u;
         if (r->sync) { if (r->q8 >= len) r->q8 = len - 1u; }
         else if (r->q8 >= len) { r->q8 -= len; if (r->q8 >= len) r->q8 = 0; rn_next(r); }
@@ -732,13 +737,14 @@ static RN_HOT void rn_voice(Rinse *r, RnVoice *v, float *mix, float *send, float
     v->fr = fr; v->at = at; v->env = env; v->denv = denv;
 }
 
+#include "radio.c"
 RN_HOT void rinse_block(Rinse *r, float *L, float *R)
 {
     static float wl[RN_BLOCK], wr[RN_BLOCK], mix[RN_BLOCK], send[RN_BLOCK], pl[RN_BLOCK], pr[RN_BLOCK], ps[RN_BLOCK], bl_[RN_BLOCK], br_[RN_BLOCK];
     uint32_t i, n = 0, any_key = r->keys != 0;
     rn_clock(r);
     /* under a build the break goes as loud as in the scene to come, or as here if that is louder: its hits by that, the chop at its own */
-    const uint32_t brk = r->mute_brk ? 0u : r->brk_level, top = r->bd_len && r->bd_lvl > brk ? r->bd_lvl : brk;
+    const uint32_t lvl = r->mute_brk ? 0u : r->brk_level, brk = r->rw == RW_SPIN && lvl < 12u ? 12u : lvl, top = r->bd_len && r->bd_lvl > brk ? r->bd_lvl : brk;
     const float own = r->bd_len && top ? (float)brk / (float)top : 1.0f;
     for (i = 0; i < RN_BLOCK; i++) mix[i] = send[i] = pl[i] = pr[i] = ps[i] = bl_[i] = br_[i] = 0.0f;
     /* PITCH: held, the break slows down as a record does; let go, back at once */
@@ -797,6 +803,8 @@ RN_HOT void rinse_block(Rinse *r, float *L, float *R)
     rn_bass_block(r, bl_, br_);
     if (r->bd_len) for (i = 0; i < RN_BLOCK; i++) { bl_[i] *= r->bd_bass; br_[i] *= r->bd_bass; }
     kit_block(r, bl_, br_, mix);
+    r->rw_out += ((r->rw ? 0.0f : 1.0f) - r->rw_out) * (r->rw ? 0.1f : 1.0f);      /* (a REWIND: the bass and the drums' tails out) */
+    if (r->rw) for (i = 0; i < RN_BLOCK; i++) { bl_[i] *= r->rw_out; br_[i] *= r->rw_out; }
     r->pad.level = (float)r->pad_level * (1.0f / 20.0f) * (r->pad_own ? 1.0f : 0.0f);
     r->pad.tone = (float)r->ptone * (1.0f / 20.0f); r->pad.swell = 0.05f + 0.01f * (float)r->swell * (float)r->swell;
     r->pad.duck = (float)r->pduck * (1.0f / 20.0f); r->pad.sc = r->ksc; r->ksc *= 0.9f;
@@ -832,4 +840,5 @@ RN_HOT void rinse_block(Rinse *r, float *L, float *R)
         r->verb.gate += ((r->hush ? 0.0f : 1.0f) - r->verb.gate) * 0.004f;     /* (GAP's silence is one: the wash is back on the drop) */
         L[i] = rn_soft(m + bl_[i] + pl[i] * r->pgain * 5.0f + e * 0.9f + wl[i] * r->verb.gate); R[i] = rn_soft(m + br_[i] + pr[i] * r->pgain * 5.0f + e * 0.7f + wr[i] * r->verb.gate);
     }
+    rn_radio(r, L, R);
 }
