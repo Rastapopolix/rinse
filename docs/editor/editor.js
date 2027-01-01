@@ -5,6 +5,7 @@
 import { SLOTS, keep, kept, makeBlock, readBlock, unmu, SLICES, SLICE, N, RATE, KINDS } from "../rinsebreak.js";
 import { analyse, findLoop, kindsAt } from "./loopfind.js";
 import { match } from "./loudness.js";
+import { sendBreak, installedAgain, withRinse } from "../sendbreak.js";
 
 const $ = (id) => document.getElementById(id);
 const say = (s) => { $("status").textContent = s; };
@@ -480,6 +481,7 @@ $("play").addEventListener("click", () => { if (playing && playing.what === "blk
 /* the three places as the install page will have them (this tab's storage), always on the page */
 const BUILT = ["136", "160", "90"], from = [null, null, null];   // from: the recording each was put there from, if it was in this visit
 const alike = (a, b) => a && b && a.length === b.length && a.every((v, i) => v === b[i]);
+let sending = false;                                 // a break is on its way to the FM-1
 let leaving = false;                                 // told once that the break above isn't in a place
 function places() {
   const box = $("places"); box.textContent = "";
@@ -499,10 +501,26 @@ function places() {
       try { keep(n, block); } catch (e) { say(`This browser wouldn't keep the break for the next page (${e.message}). Save a copy, and pick the file there.`); return; }
       from[n] = src; places(); say(`${readBlock(block).name} is break ${c}. Open another recording for the next place, or go to install.`);
     });
+    if (b) button("SEND", sending, () => sendTo(n));
     row.append(l, t, go); box.append(row);
   });
-  $("save").disabled = !block; leaving = false;
+  $("save").disabled = !block; $("undo").disabled = sending; leaving = false;
 }
+/* to an FM-1 that runs Rinse, over USB, played at once (../sendbreak.js) */
+async function onFm1(job) {
+  if (sending) return;
+  sending = true; places(); say("Looking for the FM-1...");
+  try { say(await withRinse(job)); } catch (e) { say(e.message); }
+  sending = false; places();
+}
+const sendTo = (n) => onFm1(async (link) => {
+  const b = kept(n), name = readBlock(b).name || "MY BREAK";
+  let was = -1;
+  await sendBreak(link, n, b, (p) => { const now = Math.floor(p * 100); if (now !== was) { was = now; say(`Sending ${name} to ${SLOTS[n]}: ${now} %`); } });
+  return `${name} is break ${SLOTS[n]} on the FM-1 now, until you switch it off.${n ? ` Not hearing it? Turn ${SLOTS[n]} up on Rinse's BREAKS page (SEL).` : ""}`;
+});
+$("undo").addEventListener("click", () => onFm1(async (link) => { for (const n of [0, 1, 2]) await installedAgain(link, n); return "The FM-1 plays the breaks it was installed with again."; }));
+addEventListener("beforeunload", (e) => { if (sending) { e.preventDefault(); e.returnValue = ""; } });
 places(); addEventListener("pageshow", places);
 $("sim").addEventListener("click", () => {           // the break above, as A, whatever is in the places
   if (!block) return;
