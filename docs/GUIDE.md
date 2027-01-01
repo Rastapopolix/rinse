@@ -194,14 +194,27 @@ levels of the break, the drums, the bass and the pad.
 don't switch off before that. The MIDI and crow set-up and the colours are kept too, by themselves, once you have kept a
 scene. Scenes play whatever breaks are installed as A, B and C.
 
-> Rinse keeps its scenes in a place that Reel, Insular, Carpincho, Achuma, Ferric and Tessera MIDI also use for theirs, as
-> the FM-1 has too little room for all. If another's are there, Rinse says whose and asks for the same key again before it
+> Rinse keeps its scenes in a place that Reel, Insular, Carpincho, Achuma, Strofa, Ferric and Tessera MIDI also use for
+> theirs, as the FM-1 has too little room for all. If another's are there, Rinse says whose and asks for the same key again before it
 > replaces them; they are gone then. Going back to one of those can replace Rinse's in the same way. There is one copy, so
 > don't switch off in the moment after a stop while it saves.
 
 **Back them up.** The FM-1 keeps one copy, and a power cut while it saves can lose them all. The
 [install page](https://rastapopolix.github.io/rinse/install/#backup)'s BACK UP puts the scenes, the song and your settings in a `.syx` file, and RESTORE
 puts it back. Stop PLAY first. Your own breaks aren't in it: they are part of the install.
+
+**Before you install another firmware.** Achuma, Carpincho, Insular, Reel, Rinse and Strofa save in the same place on
+the FM-1, so a SAVE in one replaces what another kept there. Before it installs, each one's [install
+page](https://rastapopolix.github.io/rinse/install/#saves) reads what is saved on the FM-1, whichever of the six it is
+from, and keeps it in your browser with the date. When you come back to Rinse, the page offers to put your scenes and
+song back. It asks first.
+
+The newest three saves of each firmware are in a list on that page, under Kept saves. **PUT BACK** puts one on the
+FM-1 at any time, on the page of the firmware it is from.
+
+**Keep a file as well.** The list is only in that browser, on that computer, and clearing the browser's data takes it
+away. **FILE** saves one as a `.syx` file. Only what you kept with SAVE is in it. The page can't read what Ferric or
+Tessera MIDI saved: back those up yourself before you install.
 
 ### EDIT again: SONG
 
