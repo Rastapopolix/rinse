@@ -4,11 +4,14 @@
  * pad and the drums are out. Let go: a beat of nothing, then the scene again from its first step, with the chop it came in with.
  * Following a MIDI clock it is back at the top of one of that clock's bars, a beat away at the least, so nothing it plays with is left behind.
  * The pattern stands still meanwhile: play stays 1, and rn_clock comes here instead. */
+#ifndef RN_COLD
+#define RN_COLD __attribute__((noinline))               /* from the flash, not RAM: the RAM the audio's code takes is taken from the breaks (rinse_ui.c rn_have) */
+#endif
 enum { RW_KEY = 62 };                                   /* the spinning record's voice */
 #define RW_LEAST 0.35f                                  /* a tap still spins this long, seconds */
 enum { RW_NO, RW_SPIN, RW_SILENT };
 
-static RN_HOT void rw_begin(Rinse *r)
+static RN_COLD void rw_begin(Rinse *r)
 {
     uint32_t i;
     r->rw = RW_SPIN; r->rw_t = 0.0f; r->rw_slice = r->head < BRK_ALL ? r->head : r->pat_now;
@@ -18,13 +21,13 @@ static RN_HOT void rw_begin(Rinse *r)
     ev_slice_off(); rinse_bass_off(r); pad_off(&r->pad);
     r->rw_next = 1; r->rw_going = 0;
 }
-static RN_HOT void rw_top(Rinse *r)                     /* from the top: the first step is the next one */
+static RN_COLD void rw_top(Rinse *r)                     /* from the top: the first step is the next one */
 {
     if (r->rw_seed_on) { r->seed = r->rw_seed; rinse_plan(r); }
     r->rw = RW_NO; r->rw_again = 1; r->hush = 0; r->head = 255;
     r->bars = 0; r->step = RN_STEPS - 1u; r->bt_at = -1; r->bt_skip = 0; r->kit.at = -1;
 }
-static RN_HOT void rw_clock(Rinse *r)                   /* the clock's part of a block, while it is on */
+static RN_COLD void rw_clock(Rinse *r)                   /* the clock's part of a block, while it is on */
 {
     r->rw_t += (float)RN_BLOCK / (float)RN_SR;
     if (r->rw == RW_SPIN) {
@@ -51,7 +54,7 @@ static RN_HOT void rw_clock(Rinse *r)                   /* the clock's part of a
         r->pulse = 23u;
     }
 }
-static RN_HOT int rw_pulse(Rinse *r)                    /* a pulse of the clock followed: 1, the bar's top, and off it goes */
+static RN_COLD int rw_pulse(Rinse *r)                    /* a pulse of the clock followed: 1, the bar's top, and off it goes */
 {
     r->rw_pos++;
     if (r->rw != RW_SILENT) return 0;

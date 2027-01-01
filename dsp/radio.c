@@ -2,12 +2,12 @@
  * Copyright (C) 2026 Theo Dainis
  * Rinse: the RADIO's sound, the last thing before the way out: a pirate station heard from a few streets away. A hiss that is always there a
  * little; every so often the signal slips: the hiss comes up, the two sides fall together, the music sinks into it, and it finds its way back.
- * And its pitch drifts, all of it as one: a short delay whose length sways. All made here, from noise and slow sines. Off, it costs nothing. */
+ * And its pitch drifts, all of it as one: a short delay whose length sways. All made here, from noise and slow sines. Off, it costs nothing. From the flash (RN_COLD, rewind.c): in RAM it pushed the third break out. */
 #define RD_LN 512u                                      /* 11.6 ms, two sides: 2 KB of .bss */
 #define RD_MID 240.0f
 static int16_t rd_ln[RD_LN][2];
 RN_INLINE float rd_rnd(Rinse *r) { r->rd_rng = r->rd_rng * 1664525u + 1013904223u; return (float)(int32_t)r->rd_rng * (1.0f / 2147483648.0f); }   /* -1 .. 1 */
-static RN_HOT void rn_radio(Rinse *r, float *L, float *R)
+static RN_COLD void rn_radio(Rinse *r, float *L, float *R)
 {
     const float to = r->rd_on && r->play ? 1.0f : 0.0f, sec = (float)RN_BLOCK / (float)RN_SR;
     uint32_t i;

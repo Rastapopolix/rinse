@@ -60,6 +60,9 @@ jobs:
         run: |
           set -o pipefail
           python3 tessera/tools/build.py --app . 2>&1 | tee build.log
+          # the three breaks (3 x 77824 B) play from the arena: with less, Rinse starts with two of them and says nothing (app/rinse_ui.c rn_have)
+          arena=$(sed -n 's/.*audio working arena \([0-9]*\) B.*/\1/p' build.log | head -1)
+          [ "${arena:-0}" -ge 233472 ] || { echo "::error::the audio arena is ${arena:-not found} B: room for the three breaks is 233472"; exit 1; }
       - name: Sizes as notices
         if: always()
         run: |
