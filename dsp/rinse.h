@@ -205,5 +205,6 @@ int rinse_bass_root(const Rinse *r);                    /* the degree the bass s
 int rinse_chord_notes(const Rinse *r, int root, uint32_t m, float *f, int *top);   /* rinse_pad_notes, on any degree */
 void rinse_chord(Rinse *r);                             /* the pad to the harmony's chord now */
 int rinse_note(const Rinse *r, int deg, int low);       /* a degree as a MIDI note: low 1 the bass's octave, 0 the pad's */
+void rinse_crush4(uint8_t *mu, uint32_t b, int32_t *idx);   /* block b of it through 4 bits and back, in place */
 void rinse_decode4(const uint8_t *ad, uint8_t *mu, uint32_t from, uint32_t to);   /* 4-bit blocks from .. to into mu-law */
 #endif

@@ -72,7 +72,8 @@
 #include "midi_uart.c"
 
 static void bk_byte(uint8_t b);                          /* the backup (backup.c) */
-static void app_sysex_byte(uint8_t b) { bk_byte(b); }
+static void sb_byte(uint8_t b);                          /* a break sent from the editor (send.c) */
+static void app_sysex_byte(uint8_t b) { bk_byte(b); sb_byte(b); }
 static int app_sysex_short(const uint8_t *m, uint32_t n) { (void)m; (void)n; return 0; }
 
 static void hexs(char *b, uint32_t v)                  /* v as 8 hex digits (the platform's crash screen) */
@@ -168,7 +169,8 @@ static void app_usb_host(void)                          /* after uh_task: what t
 }
 #endif
 static void bk_loop(void);
-static void app_service(uint32_t ms) { (void)ms; bk_loop(); }
+static void sb_loop(void);
+static void app_service(uint32_t ms) { (void)ms; bk_loop(); sb_loop(); }
 static void app_service_after(uint32_t ms) { (void)ms; }
 static void app_quiet(void) { RN.play = 0; RN.keys = 0; }
 static void app_redraw(void) { gfx_forget(); }
@@ -218,6 +220,7 @@ static int bk_put(const uint8_t *im) { memcpy(sc_im, im, SC_LEN); return sc_put(
 #include "backup.c"
 #include "ota.c"
 #include "ota_hw.c"
+#include "send.c"                                       /* (after ota.c: its CRC-16) */
 
 static void app_boot_storage(void)                      /* as Tessera: writes only on the 1 MiB parts the FM-1 ships with */
 {

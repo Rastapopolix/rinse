@@ -251,6 +251,12 @@ static void cx_boot(void);
 static void look_set(void);
 static void sc_boot(void);
 static void mc_seen(void);
+/* a break sent over USB (send.c): its 8 bits are in rn_ram alone, its head (name, tempo, kinds, ring) here. Gone at power-off */
+#define BRK_HEAD 144u                                   /* RinseBreak up to its mu */
+_Static_assert(__builtin_offsetof(RinseBreak, mu) == BRK_HEAD, "a break's head");
+static uint8_t rn_sent[BREAKS];                         /* 1: this place plays a sent one */
+static uint8_t rn_busy;                                 /* the place one is arriving in (+ 1): BITS leaves it alone */
+static uint8_t rn_sent4[BREAKS]; static int32_t rn_sent_x[BREAKS];   /* how many of its blocks BITS has made 4-bit: there's no way back, but to send it again */
 static void app_boot_state(void)
 {
     cw_boot(); cx_boot(); look_set();
@@ -258,6 +264,8 @@ static void app_boot_state(void)
     rn_ram = _resource_start;
     rn_have = (uint32_t)((uintptr_t)_resource_end - (uintptr_t)_resource_start) / BRK_N;   /* (three, unless the firmware grows into the arena) */
     if (rn_have > BREAKS) rn_have = BREAKS;
+    for (i = 0; i < BREAKS; i++) { rn_sent[i] = 0; rinse_use_break(&RN, i, 0); }
+    rn_busy = 0;
     for (i = 0; i < rn_have; i++) memcpy(rn_ram + i * BRK_N, rinse_break(i)->mu, BRK_N);
     rn_dec = rn_have * RN_BLKS;
     rinse_init(&RN, rn_ram, rn_echo);
@@ -265,14 +273,15 @@ static void app_boot_state(void)
     kn_apply();
     sc_boot(); mc_seen();
 }
-__attribute__((unused)) static void app_break_set(uint32_t n, const RinseBreak *b)   /* another break (the browser's editor, in the simulator): its slices now */
+__attribute__((unused)) static void app_break_set(uint32_t n, const RinseBreak *b)   /* another break (the simulator's, from the editor; 0: the one installed): its slices now */
 {
     if (n >= rn_have) return;
     uint32_t f = irq_save();
+    rn_sent[n] = 0;
     rinse_use_break(&RN, n, b);
-    memcpy(rn_ram + n * BRK_N, rinse_break(n)->mu, BRK_N);
     rinse_plan(&RN);
     irq_restore(f);
+    memcpy(rn_ram + n * BRK_N, rinse_break(n)->mu, BRK_N);   /* (the sound goes on: too long to hold it off) */
     rn_bits = 0;                                        /* (its 4-bit unpacked again if BITS is 4) */
     kn_apply();
 }
@@ -283,7 +292,9 @@ static void brk_bits(void)                              /* BITS turned: the brea
     for (n = 0; n < 12u && rn_dec < rn_have * RN_BLKS; n++, rn_dec++) {
         const uint32_t k = rn_dec / RN_BLKS, b = rn_dec % RN_BLKS, at = b * 504u;
         uint8_t *to = rn_ram + k * BRK_N;
-        if (rn_bits) rinse_decode4(rinse_break(k)->ad, to, b, b + 1u);
+        if (rn_busy == k + 1u) continue;
+        if (rn_sent[k]) { if (rn_bits && b == rn_sent4[k]) { rinse_crush4(to, b, &rn_sent_x[k]); rn_sent4[k]++; } }
+        else if (rn_bits) rinse_decode4(rinse_break(k)->ad, to, b, b + 1u);
         else memcpy(to + at, rinse_break(k)->mu + at, at + 504u > BRK_N ? BRK_N - at : 504u);
     }
 }

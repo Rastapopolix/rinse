@@ -58,7 +58,7 @@ def main():
            "void sim_blit(unsigned, unsigned, unsigned, unsigned, const unsigned short *);\n")
     # (the preprocessed text has lost the macros: the app's own plain ones again, for the test)
     defs = {}
-    for f in ("app/app.c", "app/rinse_ui.c", "app/scenes.c", "dsp/rinse.h", "dsp/break_data.h", "dsp/pad.h"):
+    for f in ("app/app.c", "app/rinse_ui.c", "app/scenes.c", "app/send.c", "dsp/rinse.h", "dsp/break_data.h", "dsp/pad.h"):
         for n, v in re.findall(r"^#define (\w+) ([^\n/]*)", (ROOT / f).read_text(), re.M):
             if n != "dev_t":                                                    # (app.c takes that one back: the system has a dev_t)
                 defs[n] = v.strip()

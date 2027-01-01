@@ -13,6 +13,10 @@ test:
 	python3 tests/app_host.py tests/live_test.c build/live_test
 	./build/live_test
 	./build/live_test day > /dev/null
+	node tests/send_dump.mjs build/sent
+	python3 tests/app_host.py tests/send_test.c build/send_test
+	./build/send_test
+	node web/send_test.mjs
 	python3 tests/about_qr_test.py
 sim:
 	web/sim/build.sh
