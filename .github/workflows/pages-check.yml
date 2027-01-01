@@ -41,6 +41,9 @@ jobs:
           job=$(gh api "repos/$R/actions/runs/$run/jobs?filter=latest" --jq '.jobs[] | select(.name=="pages") | "\(.id) \(.conclusion)"')
           echo "pages job: $job"
           case "$job" in
-            *" cancelled"|*" failure"|*" skipped") gh api -X POST "repos/$R/actions/jobs/${job%% *}/rerun" && echo "ran it again" ;;
+            *" cancelled"|*" skipped") gh api -X POST "repos/$R/actions/jobs/${job%% *}/rerun" && echo "ran the job again" ;;
+            # (a failed deploy has already left its github-pages artifact in this run: the job on its own would add a
+            # second, which deploy-pages refuses, so the whole build runs again)
+            *" failure") gh api -X POST "repos/$R/actions/runs/$run/rerun" && echo "ran the build again" ;;
             *) echo "nothing to run again: look at run $run" ;;
           esac
