@@ -192,7 +192,7 @@ img.pix { display: block; width: 480px; max-width: 100%; height: auto; margin: 2
 @BODY@
 </main>
 </div>
-<footer>Rinse is by <a href="https://rastapopolix.github.io/about.html">Theo Dainis</a>, made with Claude. GPL-3.0, built on <a href="https://github.com/Rastapopolix/tessera">Tessera</a>'s FM-1 platform. This
+<footer>Rinse is by <a href="https://rastapopolix.github.io/about.html">Theo Dainis</a>. Coded by Claude; designed with love and an obsessive attention to detail. GPL-3.0, built on <a href="https://github.com/Rastapopolix/tessera">Tessera</a>'s FM-1 platform. This
 manual is the <a href="https://github.com/Rastapopolix/rinse/blob/main/docs/GUIDE.md">user guide</a> in the
 repository, as a page. M-VAVE and FM-1 are trademarks of their respective owners.</footer>
 </div>

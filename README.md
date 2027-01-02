@@ -29,7 +29,7 @@ Part of **[the Tessera family](https://rastapopolix.github.io/)**, free instrume
 - The load is in the header, and in the middle of CHOP's ring. The scenes are the only thing saved.
 
 `make test` (gcc, clang), `make sim` (a page to play in the browser), `./build.sh` (the FM-1; CI does it on every push).
-By Theo Dainis, made with Claude. GPL-3.0.
+By Theo Dainis. Coded by Claude; designed with love and an obsessive attention to detail. GPL-3.0.
 
 ## The site
 
